@@ -423,7 +423,7 @@ main { overflow: hidden auto; overscroll-behavior: contain; padding: 24px var(--
         <a id="route-up" class="icon-button" href="#home-view" aria-label="Back" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-arrow-left"></use></svg></a>
         <a class="brand" href="#home-view">Starship EFB</a>
       </div>
-      <span class="version">v1.42</span>
+      <span class="version">v1.43</span>
       <span class="sim-badge" aria-label="Simulation only">SIM</span>
     </header>
     <main id="app-content">
@@ -793,8 +793,13 @@ main { overflow: hidden auto; overscroll-behavior: contain; padding: 24px var(--
       </section>
       <section id="two-climb-view" data-tab="perf-menu" data-up="perf-menu" aria-labelledby="two-climb-title" hidden>
         <h1 id="two-climb-title" tabindex="-1">Two-engine climb</h1>
-        <p class="chart-conditions">Flaps retracted · Gear up · MCP</p>
+        <p class="chart-conditions">Gear up · MCP</p>
         <form id="two-engine-climb" novalidate>
+          <p class="field-label" id="two-climb-flaps-label">Flaps</p>
+          <fieldset class="modes" aria-labelledby="two-climb-flaps-label">
+            <label><input type="radio" name="flaps" value="retracted" checked><span>Retracted</span></label>
+            <label><input type="radio" name="flaps" value="extended"><span>Extended</span></label>
+          </fieldset>
           <p class="field-label" id="two-climb-anti-ice-label">Engine anti-ice</p>
           <fieldset class="modes" aria-labelledby="two-climb-anti-ice-label">
             <label><input type="radio" name="antiIce" value="off" checked><span>OFF</span></label>
@@ -862,9 +867,10 @@ main { overflow: hidden auto; overscroll-behavior: contain; padding: 24px var(--
           </div>
         </form>
         <details class="source">
-          <summary><span>Chart reference</span><span class="source-meta">AFM 5-64</span></summary>
-          <p>Beechcraft Model 2000 · AFM 5-64 · Two-engine climb</p>
-          <p>Maximum continuous power. Gear up. Flaps retracted. Airspeed V<sub>Y</sub> (blue line + 10 KIAS).</p>
+          <summary><span>Chart reference</span></summary>
+          <p data-two-climb-flaps="retracted">Beechcraft Model 2000 · AFM 5-64 · Flaps retracted</p>
+          <p data-two-climb-flaps="extended" hidden>Beechcraft Model 2000 · AFM 5-65 · Flaps extended</p>
+          <p>Maximum continuous power. Gear up. Airspeed V<sub>Y</sub> (blue line + 10 KIAS).</p>
           <p>Engine anti-ice ON reduces rate of climb by 300 ft/min. The corrected rate is read on the same gradient scale.</p>
         </details>
       </section>
@@ -5622,6 +5628,120 @@ export function mountFlapTakeoffSegment(document, limits, { formId, prefix, outp
   });
 }
 
+// AFM 5-65. Trace stations are pressure altitude in ft and [OAT °C, scan ordinate].
+const extendedPressureLines = [
+  [0, [
+    [-15, 556.5], [-11, 557], [-7, 560], [-3, 561.5], [-1, 562.5], [1, 563.5], [5, 566],
+    [9, 568], [13, 571], [17, 572], [21, 573], [25, 574], [29, 575], [33, 577], [37, 580],
+    [41, 587], [45, 613.5], [49, 653], [52, 686],
+  ]],
+  [2000, [
+    [-19, 565], [-15, 566], [-11, 568.5], [-7, 570], [-3, 571], [-1, 572], [1, 573], [5, 575.5],
+    [9, 576.5], [13, 578], [17, 580.5], [21, 582], [25, 583], [29, 586], [33, 588.5],
+    [37, 604.5], [41, 634], [45, 666.5], [48, 695],
+  ]],
+  [4000, [
+    [-23, 572], [-19, 572.5], [-15, 573.5], [-11, 578], [-7, 579], [-3, 581.5], [-1, 582],
+    [1, 583], [5, 585.5], [9, 588], [13, 589], [17, 590.5], [21, 590.5], [25, 592], [29, 608],
+    [33, 626], [37, 653.5], [41, 683], [44, 709],
+  ]],
+  [6000, [
+    [-27, 580], [-23, 581], [-19, 585], [-15, 587.5], [-11, 588.5], [-7, 589], [-3, 590.5],
+    [-1, 591], [1, 593], [5, 596], [9, 598.5], [13, 600], [17, 608], [21, 611], [25, 630],
+    [29, 650.5], [33, 674.5], [37, 703], [40, 729],
+  ]],
+  [8000, [
+    [-31, 589], [-27, 589.5], [-23, 591], [-19, 595], [-15, 597], [-11, 599], [-7, 601.5],
+    [-3, 603], [-1, 606], [1, 606.5], [5, 607.5], [9, 611], [13, 614], [17, 637.5], [21, 656.5],
+    [25, 676], [29, 698.5], [33, 725], [36, 749],
+  ]],
+  [10000, [
+    [-35, 598], [-31, 600], [-27, 602], [-23, 605], [-19, 607], [-15, 608.5], [-11, 609],
+    [-7, 611], [-3, 615], [-1, 618], [1, 620], [5, 625.5], [9, 644.5], [13, 665], [17, 685],
+    [21, 703.5], [25, 724], [29, 748.5], [32, 771],
+  ]],
+  [12000, [
+    [-39, 607], [-35, 609.5], [-31, 609.5], [-27, 614.5], [-23, 617], [-19, 619], [-15, 622],
+    [-11, 623.5], [-7, 628], [-3, 641.5], [-1, 646], [1, 659.5], [5, 675], [9, 691], [13, 709],
+    [17, 728.5], [21, 750.5], [25, 776], [28, 796],
+  ]],
+  [14000, [
+    [-43, 617], [-39, 619], [-35, 622.5], [-31, 624], [-27, 625.5], [-23, 629.5], [-19, 636],
+    [-15, 649.5], [-11, 663], [-7, 677], [-3, 692], [-1, 697.5], [1, 704], [5, 717], [9, 733.5],
+    [13, 755.5], [17, 779], [21, 802], [24, 824],
+  ]],
+  [16000, [
+    [-47, 626], [-43, 629], [-39, 632.5], [-35, 635.5], [-31, 640], [-27, 650.5], [-23, 665],
+    [-19, 680.5], [-15, 697], [-11, 710.5], [-7, 725], [-3, 736], [-1, 741], [1, 748.5],
+    [5, 764.5], [9, 786], [13, 808.5], [17, 833], [20, 852],
+  ]],
+  [18000, [
+    [-50, 639], [-47, 641], [-43, 649], [-39, 659.5], [-35, 674], [-31, 686], [-27, 700],
+    [-23, 713], [-19, 728.5], [-15, 744], [-11, 758.5], [-7, 770], [-3, 782], [-1, 795],
+    [1, 797.5], [5, 817.5], [9, 839.5], [13, 862], [16, 880],
+  ]],
+  [20000, [
+    [-54.5, 656], [-51, 662], [-47, 675], [-43, 690], [-39, 705.5], [-35, 720.5], [-31, 734],
+    [-27, 747.5], [-23, 761], [-19, 776], [-15, 791], [-11, 803], [-7, 815.5], [-3, 830],
+    [-1, 839], [1, 849], [5, 869], [9, 890.5], [12, 907],
+  ]],
+  [22000, [
+    [-58, 694], [-55, 700], [-51, 711.5], [-47, 726.5], [-43, 740], [-39, 752], [-35, 767.5],
+    [-31, 779.5], [-27, 793.5], [-23, 808], [-19, 823], [-15, 835.5], [-11, 848.5], [-7, 863.5],
+    [-3, 881], [-1, 890], [1, 899.5], [5, 919], [8, 938],
+  ]],
+  [24000, [
+    [-61, 731], [-59, 736.5], [-55, 748.5], [-51, 761.5], [-47, 775.5], [-43, 788.5], [-39, 800],
+    [-35, 813], [-31, 826.5], [-27, 841], [-23, 855], [-19, 868], [-15, 882.5], [-11, 897.5],
+    [-7, 913], [-3, 931], [-1, 940], [1, 949.5], [4, 967],
+  ]],
+  [26000, [
+    [-65.5, 769], [-63, 776.5], [-59, 786.5], [-55, 799], [-51, 812], [-47, 824], [-43, 835.5],
+    [-39, 847.5], [-35, 861.5], [-31, 874], [-27, 888], [-23, 900.5], [-19, 914.5], [-15, 929.5],
+    [-11, 945.5], [-7, 963.5], [-3, 982], [-1, 991], [0, 999],
+  ]],
+  [28000, [
+    [-70, 808], [-67, 814.5], [-63, 824], [-59, 835.5], [-55, 848], [-51, 860], [-47, 872.5],
+    [-43, 884], [-39, 895.5], [-35, 908], [-31, 921], [-27, 934], [-23, 948], [-19, 961],
+    [-15, 978.5], [-11, 996.5], [-7, 1014.5], [-3.5, 1031],
+  ]],
+  [29000, [
+    [-72, 828], [-71, 829.5], [-67, 838.5], [-63, 848], [-59, 860], [-55, 872], [-51, 883.5],
+    [-47, 895.5], [-43, 906.5], [-39, 918], [-35, 931.5], [-31, 945], [-27, 956], [-23, 971],
+    [-19, 985.5], [-15, 1003.5], [-11, 1021], [-7, 1039.5], [-5.5, 1047],
+  ]],
+  [31000, [
+    [-76, 866], [-75, 869.5], [-71, 879], [-67, 888], [-63, 898], [-59, 907], [-55, 917.5],
+    [-51, 928], [-47, 939], [-43, 950], [-39, 963], [-35, 975], [-31, 987.5], [-27, 1001],
+    [-23, 1016], [-19, 1032.5], [-15, 1050.5], [-11, 1069], [-9.5, 1077],
+  ]],
+];
+
+export const extendedClimbData = {
+  page: '5-65',
+  pressureLines: extendedPressureLines,
+  pixelsPer500Fpm: 85.925,
+  ambientZero: 1018,
+  weightZero: 1018,
+  gradientZero: 1018,
+  // Reference climb rate followed by ordinates from 12,000 to 14,500 lb.
+  weightLines: [
+    [-500, [1029, 1041.5, 1054.5, 1068.5, 1082, 1093]],
+    [0, [934, 949.5, 965.5, 980, 994, 1007]],
+    [500, [837, 855.5, 872.5, 889.5, 905.5, 920]],
+    [1000, [739, 759.5, 778.5, 797.5, 815, 832]],
+    [1500, [641, 665.5, 687.5, 708, 726.5, 745.5]],
+    [2000, [546, 571.5, 594.5, 618, 639, 659]],
+    [2500, [436, 467.5, 496.5, 521.5, 547.5, 570]],
+    [3000, [321, 356.5, 390, 421, 451.5, 480]],
+  ],
+  gradientTicks: [
+    [1104, -2], [1018, 0], [816, 5], [683.5, 10], [578, 15],
+    [484, 20], [415, 25], [385, 30], [325, 40],
+  ],
+  referenceSample: { oat: -1, altitude: 9000, ordinate: 611.5, oatBounds: [-3, 1], altitudeBounds: [8000, 10000] },
+};
+
 
 // AFM 5-64. Trace stations are pressure altitude in ft and [OAT °C, scan ordinate].
 const pressureLines = [
@@ -5729,51 +5849,88 @@ const pressureLines = [
   ]],
 ];
 
-const altitudeLimits = { min: 0, max: pressureLines.at(-1)[0], dimension: 'length' };
 const weightLimits = { ...takeoffSegmentLimits.weight, dimension: 'weight' };
-const feetPerMinutePerPixel = 500 / 90.5;
-const scaleAmbientY = y => (1017.5 - y) * feetPerMinutePerPixel;
-const scaleWeightY = y => (1018.5 - y) * feetPerMinutePerPixel;
 const weights = [12000, 12500, 13000, 13500, 14000, 14500, 14900];
-// Reference climb rate and the projected weight guide ordinates.
-const weightGuides = [
-  [-500, [1032, 1045, 1058, 1072, 1086.5, 1098]],
-  [0, [929, 945.5, 960.5, 978.5, 991.5, 1005]],
-  [500, [828.5, 842, 864.5, 883.5, 897.5, 912.5]],
-  [1000, [724, 745, 765.5, 788, 803, 820.5]],
-  [1500, [618, 641.5, 667.5, 690.5, 709, 728.5]],
-  [2000, [512.5, 540.5, 567, 592.5, 615, 637]],
-  [2500, [405, 438, 468, 494.5, 521, 546.5]],
-  [3000, [294, 336, 368.5, 397, 426, 455.5]],
-].map(([reference, ordinates]) => [
-  reference,
-  weights.map((weight, index) => [weight, index < ordinates.length ? scaleWeightY(ordinates[index]) : reference]),
+
+function createClimbChart({
+  page, pressureLines, pixelsPer500Fpm, ambientZero, weightZero, gradientZero,
+  weightLines, gradientTicks, referenceSample,
+}) {
+  const pressureAltitudes = pressureLines.map(([altitude]) => altitude);
+  const feetPerMinutePerPixel = 500 / pixelsPer500Fpm;
+  const weightGuides = weightLines.map(([reference, ordinates]) => [
+    reference,
+    weights.map((weight, index) => [
+      weight, index < ordinates.length ? (weightZero - ordinates[index]) * feetPerMinutePerPixel : reference,
+    ]),
+  ]);
+  const chart = createTakeoffSegment({
+    page,
+    pressureAltitudes,
+    pressureTraces: pressureLines.map(([, trace]) => trace),
+    scaleY: y => (ambientZero - y) * feetPerMinutePerPixel,
+    referenceWeight: weights.at(-1),
+    weightGuides,
+    correctForAntiIce: rate => rate - 300,
+    referenceSample,
+  });
+  return {
+    ...chart,
+    altitudeLimits: { min: 0, max: pressureAltitudes.at(-1), dimension: 'length' },
+    temperatureLimits: {
+      min: Math.min(...pressureLines.map(([, trace]) => trace[0][0])),
+      max: Math.max(...pressureLines.map(([, trace]) => trace.at(-1)[0])),
+    },
+    // Each chart has its own nonlinear gradient ruler and zero tick.
+    gradientScale: gradientTicks.map(([y, gradient]) => [(gradientZero - y) * feetPerMinutePerPixel, gradient]),
+  };
+}
+
+const climbCharts = new Map([
+  ['retracted', createClimbChart({
+    page: '5-64',
+    pressureLines,
+    pixelsPer500Fpm: 90.5,
+    ambientZero: 1017.5,
+    weightZero: 1018.5,
+    gradientZero: 1017,
+    weightLines: [
+      [-500, [1032, 1045, 1058, 1072, 1086.5, 1098]],
+      [0, [929, 945.5, 960.5, 978.5, 991.5, 1005]],
+      [500, [828.5, 842, 864.5, 883.5, 897.5, 912.5]],
+      [1000, [724, 745, 765.5, 788, 803, 820.5]],
+      [1500, [618, 641.5, 667.5, 690.5, 709, 728.5]],
+      [2000, [512.5, 540.5, 567, 592.5, 615, 637]],
+      [2500, [405, 438, 468, 494.5, 521, 546.5]],
+      [3000, [294, 336, 368.5, 397, 426, 455.5]],
+    ],
+    gradientTicks: [
+      [1248, -5], [1017, 0], [839.5, 5], [689.5, 10], [544, 15],
+      [428, 20], [350, 25], [310.5, 30],
+    ],
+    referenceSample: {
+      oat: -1, altitude: 12500, ordinate: 619, oatBounds: [-2, 2], altitudeBounds: [12000, 14000],
+    },
+  })],
+  ['extended', createClimbChart(extendedClimbData)],
 ]);
 
-// The chart's gradient ruler is nonlinear and has its own zero tick.
-const gradientScale = [
-  [1248, -5], [1017, 0], [839.5, 5], [689.5, 10], [544, 15],
-  [428, 20], [350, 25], [310.5, 30],
-].map(([ordinate, gradient]) => [(1017 - ordinate) * feetPerMinutePerPixel, gradient]);
+function climbChartForFlaps(flaps) {
+  const chart = climbCharts.get(flaps);
+  if (!chart) throw new RangeError('Invalid flap configuration for two-engine climb.');
+  return chart;
+}
 
-const chart = createTakeoffSegment({
-  page: '5-64',
-  pressureAltitudes: pressureLines.map(([altitude]) => altitude),
-  pressureTraces: pressureLines.map(([, trace]) => trace),
-  scaleY: scaleAmbientY,
-  referenceWeight: 14900,
-  weightGuides,
-  correctForAntiIce: rate => rate - 300,
-  referenceSample: { oat: -1, altitude: 12500, ordinate: 619, oatBounds: [-2, 2], altitudeBounds: [12000, 14000] },
-});
+export function twoEngineClimbTemperatureRange(altitude, flaps = 'retracted') {
+  return climbChartForFlaps(flaps).temperatureRange(altitude);
+}
 
-export const twoEngineClimbTemperatureRange = chart.temperatureRange;
-
-export function twoEngineClimb({ oat, altitude, weight, antiIce }) {
+export function twoEngineClimb({ oat, altitude, weight, antiIce, flaps = 'retracted' }) {
+  const chart = climbChartForFlaps(flaps);
   const rate = chart.calculate({ oat, altitude, weight, antiIce, wind: 0 });
   if (rate === null) return null;
-  const gradient = readTrace(gradientScale, rate);
-  return gradient === null ? null : { rate, gradient };
+  const gradient = readTrace(chart.gradientScale, rate);
+  return { rate, gradient };
 }
 
 export function mountTwoEngineClimb(document, units, limits) {
@@ -5781,6 +5938,7 @@ export function mountTwoEngineClimb(document, units, limits) {
   const rate = document.getElementById('two-climb-rate');
   const gradient = document.getElementById('two-climb-gradient');
   const status = document.getElementById('two-climb-status');
+  const sources = form.closest('section').querySelectorAll('[data-two-climb-flaps]');
   const read = (name, bounds) => limits.read(
     document.getElementById('two-climb-' + name),
     document.getElementById('two-climb-' + name + '-help'),
@@ -5788,8 +5946,11 @@ export function mountTwoEngineClimb(document, units, limits) {
   );
 
   function update() {
-    const altitude = read('altitude', altitudeLimits);
-    const temperature = Number.isFinite(altitude) ? chart.temperatureRange(altitude) : { min: -86, max: 52 };
+    const flaps = form.elements.flaps.value;
+    const chart = climbChartForFlaps(flaps);
+    for (const source of sources) source.hidden = source.dataset.twoClimbFlaps !== flaps;
+    const altitude = read('altitude', chart.altitudeLimits);
+    const temperature = Number.isFinite(altitude) ? chart.temperatureRange(altitude) : chart.temperatureLimits;
     const oat = read('oat', {
       min: Math.ceil((temperature.min - 1e-9) * 10) / 10,
       max: Math.floor((temperature.max + 1e-9) * 10) / 10,
@@ -5800,13 +5961,17 @@ export function mountTwoEngineClimb(document, units, limits) {
     gradient.value = '—';
     status.textContent = '';
     if (![oat, altitude, weight].every(Number.isFinite)) return;
-    const result = twoEngineClimb({ oat, altitude, weight, antiIce: form.elements.antiIce.value });
+    const result = twoEngineClimb({ oat, altitude, weight, flaps, antiIce: form.elements.antiIce.value });
     if (result === null) {
       status.textContent = 'Outside digitized guides.';
       return;
     }
     const displayRate = units.label('length') === 'ft' ? Math.round(result.rate) : result.rate;
     rate.value = `≈${units.result(displayRate, 'length', Math.round)}`;
+    if (result.gradient === null) {
+      status.textContent = 'Rate outside the climb gradient scale.';
+      return;
+    }
     gradient.value = `≈${result.gradient.toFixed(1)}`;
   }
 
@@ -6193,7 +6358,7 @@ const provenance = {
   'wind-view': ['Chart limits', 'Trigonometric projection along and across the flight path.', 'Wind input accuracy controls the result accuracy. Components display to 0.1 kt.'],
   'torque-view': ['Scan estimate', 'Interpolation between digitized temperature and pressure-altitude traces.', 'Digitization uncertainty has not been quantified.'],
   'climb-view': ['Climb criterion only', 'Interpolation of digitized climb-limited weight traces.', 'Digitization uncertainty has not been quantified.'],
-  'two-climb-view': ['AFM 5-64', 'Digitized temperature and altitude traces followed by weight projection and interpolation on the climb gradient scale.', 'Digitization uncertainty has not been quantified.'],
+  'two-climb-view': ['Scan estimate', 'Flap-specific temperature and altitude traces, weight projection and interpolation on the chart’s climb gradient scale.', 'Digitization uncertainty has not been quantified.'],
   'tire-view': ['Tire criterion only', 'Digitized weight traces followed by chart wind correction and the structural cap.', 'Digitization uncertainty has not been quantified.'],
   'first-segment-view': ['First segment', 'Digitized OAT and pressure-altitude traces followed by proportional weight and wind corrections.', 'Digitization uncertainty has not been quantified. Applies to the first segment.'],
   'second-segment-view': ['Second segment', 'Flap-specific OAT and pressure-altitude traces followed by proportional weight and wind corrections.', 'Digitization uncertainty has not been quantified. Applies to the second segment.'],
