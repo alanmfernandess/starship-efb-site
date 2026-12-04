@@ -373,7 +373,7 @@ output[data-state="bad"] { color: var(--danger); }
 output[data-state="partial"] { color: var(--warning); }
 .status[data-state="ok"] { color: var(--success); }
 .status[data-state="bad"], #ldg-distance-status[data-state="partial"] { color: var(--danger); }
-.status[data-state="partial"] { color: var(--warning); }
+.status[data-state="partial"], .status[data-state="estimate"] { color: var(--warning); }
 
 .disclosure {
   min-inline-size: 0;
@@ -533,6 +533,7 @@ footer span:last-child { justify-self: end; }
   overflow-wrap: anywhere;
 }
 .card-row output[data-state="bad"] { color: var(--danger); }
+.card-row output[data-state="estimate"] { color: var(--warning); }
 
 .card-speed {
   grid-template-columns: auto minmax(0, 1fr);

@@ -75,7 +75,7 @@ export function createLandingView(form, units, format) {
     $('ldg-distance').textContent = length(result.distance, 'ceil');
     $('ldg-lda-result').textContent = length(ldaFt > 0 ? ldaFt : null, 'floor');
     $('ldg-margin').textContent = length(result.margin, 'floor');
-    const distanceSeverity = dryEstimate && result.distanceState === 'meets' ? 'partial' : severity[result.distanceState];
+    const distanceSeverity = dryEstimate && result.distanceState === 'meets' ? 'estimate' : severity[result.distanceState];
     $('ldg-margin').dataset.state = distanceSeverity;
     $('ldg-weight-result').textContent = `${format(units.display(weightLb, 'weight'), 0, 'ceil')} / ${format(units.display(result.limit ?? MAX_LANDING_WEIGHT_LB, 'weight'), 0, 'floor')}`;
     $('ldg-weight-source').textContent = [Number.isFinite(weightLb) ? weightSource : '', result.limit === null ? 'STRUCTURAL CAP' : 'CLIMB LIMIT']
