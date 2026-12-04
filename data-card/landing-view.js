@@ -1,0 +1,90 @@
+import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
+
+const stateText = { waiting: 'DATA REQUIRED', outside: 'OUT OF CHART', fails: 'DOES NOT MEET', meets: 'MEETS' };
+const severity = { waiting: '', outside: 'partial', fails: 'bad', meets: 'ok' };
+const runwayFields = ['ldg-lda','ldg-heading','ldg-slope'];
+const fields = [...runwayFields, 'ldg-runway','ldg-oat','ldg-alt','ldg-wind-dir','ldg-wind','ldg-weight',
+  'ldg-ext-oat','ldg-ext-alt','ldg-ret-oat','ldg-ret-alt'];
+
+export function createLandingView(form, units, format) {
+  const $ = id => form.querySelector('#' + id);
+  const read = id => units.read($(id));
+  const set = (id, value) => units.write($(id), value);
+  let imported = null;
+  let manualWeight = false;
+
+  function resetRunway() {
+    for (const id of runwayFields) set(id);
+    $('ldg-surface').value = 'unknown';
+  }
+
+  function clear() {
+    imported = null;
+    manualWeight = false;
+    for (const id of fields) set(id);
+    $('ldg-surface').value = 'unknown';
+    form.elements.landingAntiIce.value = 'off';
+    form.elements.landingAntiSkid.value = 'on';
+  }
+
+  function load(data, origin, destination) {
+    clear();
+    if (!data) return;
+    imported = { ...data, origin, destination };
+    $('ldg-runway').value = data.runway ?? '';
+    set('ldg-lda', data.ldaFt);
+    set('ldg-heading', data.headingTrue);
+    set('ldg-slope', data.slopePct);
+    set('ldg-oat', data.weather?.oatC);
+    set('ldg-alt', data.weather?.pressureAltitudeFt);
+    set('ldg-wind-dir', data.weather?.windDirectionDeg);
+    set('ldg-wind', data.weather?.windSpeedKt);
+  }
+
+  function inputChanged(id) {
+    if (id === 'ldg-weight') manualWeight = true;
+    if (id === 'ldg-runway') resetRunway();
+    if (imported && (id === 'origin' || id === 'destination') && $(id).value.trim().toUpperCase() !== imported[id]) clear();
+  }
+
+  function render(cruiseAntiIce) {
+    let weightSource = manualWeight ? 'MANUAL' : '';
+    if (imported && !manualWeight) {
+      const forecast = imported.forecastWeightLb?.[cruiseAntiIce];
+      const planned = imported.plannedWeightLb;
+      weightSource = Number.isFinite(forecast) ? 'CRUISE EST.' : Number.isFinite(planned) ? 'PLAN EST.' : '';
+      const weight = forecast ?? planned;
+      if (read('ldg-weight') !== weight) set('ldg-weight', weight);
+    }
+    const weightLb = read('ldg-weight');
+    const ldaFt = read('ldg-lda');
+    const runway = $('ldg-runway').value.trim().toUpperCase();
+    const result = analyzeLanding({
+      runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
+      oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: read('ldg-wind-dir'),
+      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface: $('ldg-surface').value,
+      gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
+      gearRetractionAltitudeFt: read('ldg-ret-alt'), gearRetractionOatC: read('ldg-ret-oat'),
+    });
+    const length = (value, rounding) => format(units.display(value, 'length'), 0, rounding);
+    $('ldg-vref').textContent = format(result.vref);
+    $('ldg-distance').textContent = length(result.distance, 'ceil');
+    $('ldg-lda-result').textContent = length(ldaFt > 0 ? ldaFt : null, 'floor');
+    $('ldg-margin').textContent = length(result.margin, 'floor');
+    $('ldg-margin').dataset.state = severity[result.distanceState];
+    $('ldg-weight-result').textContent = `${format(units.display(weightLb, 'weight'), 0, 'ceil')} / ${format(units.display(result.limit ?? MAX_LANDING_WEIGHT_LB, 'weight'), 0, 'floor')}`;
+    $('ldg-weight-source').textContent = [Number.isFinite(weightLb) ? weightSource : '', result.limit === null ? 'STRUCTURAL CAP' : 'CLIMB LIMIT']
+      .filter(Boolean).join(' · ');
+    $('ldg-along').textContent = format(result.wind?.along, 1);
+    $('ldg-crosswind').textContent = format(Math.abs(result.wind?.across), 1);
+    $('ldg-balked-rate').textContent = length(result.climb.balkedRate, 'floor');
+    $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient, 2);
+    $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient, 2);
+    $('ldg-distance-status').textContent = stateText[result.distanceState];
+    $('ldg-distance-status').dataset.state = severity[result.distanceState];
+    $('ldg-weight-status').textContent = stateText[result.weightState];
+    $('ldg-weight-status').dataset.state = severity[result.weightState];
+  }
+
+  return { render, load, clear, inputChanged };
+}

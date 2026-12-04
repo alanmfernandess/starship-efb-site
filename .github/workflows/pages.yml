@@ -3,7 +3,7 @@ name: Deploy Starship EFB
 on:
   push:
     branches: [main]
-    paths: [index.html]
+    paths: [index.html, data-card/**, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/index.html
+          cp -R data-card _site/data-card
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

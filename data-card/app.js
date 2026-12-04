@@ -1,0 +1,257 @@
+import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
+import { nadpProfile } from './src/nadp.js';
+import { OBSTACLE_CLEARANCE_FT } from './src/oei.js';
+import { createUnitControls, readDecimal } from './units.js';
+import { createLandingView } from './landing-view.js';
+
+const $ = id => document.getElementById(id);
+const form = $('takeoff');
+const units = createUnitControls(form);
+const numeric = id => units.read($(id));
+const format = (value, digits = 0, mode = 'round') => value == null || !Number.isFinite(value) ? '—'
+  : (mode === 'ceil' ? Math.ceil(value - 1e-9) : mode === 'floor' ? Math.floor(value + 1e-9) : value).toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const landing = createLandingView(form, units, format);
+const set = (id, value, digits = 0, mode) => { $(id).textContent = format(value, digits, mode); };
+const setDimensional = (id, value, kind, rounding) => set(id, units.display(value, kind), 0, rounding);
+const lengthText = value => units.display(value, 'length').toLocaleString('en-US', { maximumFractionDigits: 2 });
+const clear = () => ['v1','vr','v2','v35','tofl','margin','headwind','crosswind','climb-limit','tire-limit','two-rate','two-gradient'].forEach(id => $(id).textContent = '—');
+const importedValue = (id, value) => units.write($(id), value);
+let importedFlight = false;
+let cruisePlan = null;
+
+function displayedRange(min, max, formatter) {
+  const low = formatter(min);
+  const high = formatter(max);
+  return low === high ? low : `${low}–${high}`;
+}
+
+function plannedLevel(altitudeFt) {
+  if (altitudeFt % 100 === 0) return `FL${String(altitudeFt / 100).padStart(3, '0')}`;
+  return `${lengthText(altitudeFt)} ${units.label('length')}`;
+}
+
+function renderCruise() {
+  const antiIce = form.elements.cruiseAntiIce.value;
+  const hasRoute = cruisePlan?.origin === $('origin').value.trim().toUpperCase()
+    && cruisePlan?.destination === $('destination').value.trim().toUpperCase();
+  const plan = hasRoute ? cruisePlan.result[antiIce] : null;
+  const status = $('cruise-status');
+  const margin = $('cruise-margin');
+  const levelRows = $('cruise-levels');
+  levelRows.replaceChildren();
+  $('cruise-detail').hidden = !plan || plan.levels.length < 2;
+  $('cruise-assumption').hidden = !plan;
+  if (!plan) {
+    status.textContent = 'DATA UNAVAILABLE';
+    status.dataset.state = '';
+    margin.dataset.state = '';
+    for (const id of ['cruise-torque', 'cruise-flow', 'cruise-arrival', 'cruise-margin',
+      'cruise-level', 'cruise-tas', 'cruise-gs', 'cruise-isa']) $(id).textContent = '—';
+    $('cruise-rpm').textContent = '';
+    $('cruise-detail').open = false;
+    return;
+  }
+  const weight = value => units.display(value, 'weight');
+  const torque = x => format(x, 0, 'floor');
+  const flow = x => format(weight(x), 0, 'ceil');
+  const isa = x => (x > 0 ? '+' : '') + format(x);
+  const belowPlan = plan.vsPlanLb < 0;
+  status.textContent = plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? 'BELOW PLAN' : 'ON PLAN';
+  status.dataset.state = belowPlan ? 'bad' : 'ok';
+  margin.dataset.state = belowPlan ? 'bad' : 'ok';
+  const { levels } = plan;
+  const range = (key, formatter) => displayedRange(
+    Math.min(...levels.map(x => x['min' + key])), Math.max(...levels.map(x => x['max' + key])), formatter,
+  );
+  $('cruise-torque').textContent = range('Torque', torque) + '%';
+  $('cruise-rpm').textContent = `${format(plan.propellerRpm)} RPM`;
+  $('cruise-flow').textContent = range('FuelFlow', flow);
+  $('cruise-level').textContent = levels.length > 2 ? `${plannedLevel(levels[0].altitudeFt)} +${levels.length - 1}`
+    : levels.map(x => plannedLevel(x.altitudeFt)).join(' → ');
+  $('cruise-tas').textContent = range('Tas', format);
+  $('cruise-gs').textContent = range('Gs', format);
+  $('cruise-isa').textContent = range('Isa', isa);
+  $('cruise-arrival').textContent = plan.arrivalFuelLb >= 0 ? format(weight(plan.arrivalFuelLb), 0, 'floor') : '—';
+  const shownMargin = format(weight(plan.vsPlanLb), 0, 'floor');
+  margin.textContent = weight(plan.vsPlanLb) >= 1 ? `+${shownMargin}` : shownMargin;
+  for (const level of levels) {
+    const row = levelRows.insertRow();
+    row.insertCell().textContent = plannedLevel(level.altitudeFt);
+    row.insertCell().textContent = `${displayedRange(level.minTorque, level.maxTorque, torque)}%`;
+    row.insertCell().textContent = `${displayedRange(level.minFuelFlow, level.maxFuelFlow, flow)} ${units.label('weight')}/h`;
+    row.insertCell().textContent = `${displayedRange(level.minTas, level.maxTas, format)} kt`;
+    row.insertCell().textContent = `${displayedRange(level.minGs, level.maxGs, format)} kt`;
+    row.insertCell().textContent = `${displayedRange(level.minIsa, level.maxIsa, isa)} °C`;
+  }
+}
+
+function clearObstacle() {
+  units.write($('obstacle-height'));
+  units.write($('obstacle-distance'));
+}
+
+function clearImportedFlight() {
+  for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'runway-heading', 'tora', 'gradient', 'ceiling-oat']) units.write($(id));
+  clearObstacle();
+  $('origin-metar').textContent = '—';
+  $('destination-metar').textContent = '—';
+  importedFlight = false;
+  cruisePlan = null;
+  landing.clear();
+  refresh();
+}
+
+const obstacleLabels = {
+  waiting: 'NOT ASSESSED', outside: 'OUT OF CHART', meets: 'MEETS', fails: 'DOES NOT MEET',
+};
+const segmentLabels = { first: '1ST SEG.', second: '2ND SEG.', third: 'BEFORE FINAL CLIMB', final: 'FINAL SEG.' };
+const SERVICE_CEILING_CLIMB_FPM = 50;
+
+function renderOei({ segments, state, obstacle, ceiling }) {
+  for (const id of ['first', 'second', 'third', 'final']) set(id, segments?.[id], 2);
+  $('oei-status').hidden = state !== 'outside';
+  $('oei-status').textContent = state === 'outside' ? 'OUT OF CHART' : '';
+  $('oei-status').dataset.state = 'partial';
+  const obstacleStarted = $('obstacle-height').value !== '' || $('obstacle-distance').value !== '';
+  $('obstacle-status').textContent = obstacle.state === 'waiting' && obstacleStarted
+    ? 'MISSING DATA' : obstacleLabels[obstacle.state];
+  const severity = { meets: 'ok', fails: 'bad', outside: 'partial' }[obstacle.state] ?? '';
+  $('obstacle-status').dataset.state = severity;
+  $('obstacle-comparison').hidden = !obstacle.segment;
+  $('obstacle-gradients').hidden = !Number.isFinite(obstacle.required) || !Number.isFinite(obstacle.available);
+  $('obstacle-segment').textContent = segmentLabels[obstacle.segment] ?? '—';
+  $('obstacle-required').textContent = Number.isFinite(obstacle.required) ? `${format(obstacle.required, 2)}%` : '—';
+  $('obstacle-available').textContent = Number.isFinite(obstacle.available) ? `${format(obstacle.available, 2)}%` : '—';
+  const hasMargin = Number.isFinite(obstacle.margin);
+  const distanceMargin = obstacle.unit === 'ft';
+  const lengthUnit = units.label('length');
+  const marginValue = distanceMargin ? units.display(obstacle.margin, 'length') : obstacle.margin;
+  $('obstacle-margin-group').hidden = !hasMargin;
+  $('obstacle-margin').dataset.state = severity;
+  $('obstacle-margin').textContent = hasMargin
+    ? `${marginValue > 0 ? '+' : ''}${format(marginValue, distanceMargin ? 0 : 2)} ${distanceMargin ? lengthUnit : 'pp'}` : '';
+  const ceilingRoundedFt = Math.round(ceiling / 100) * 100;
+  const shownCeiling = lengthUnit === 'ft' ? ceilingRoundedFt : Math.round(units.display(ceilingRoundedFt, 'length') / 10) * 10;
+  $('oei-ceiling').textContent = Number.isFinite(ceiling) ? `≈${format(shownCeiling)} ${lengthUnit}`
+    : Number.isFinite(numeric('ceiling-oat')) && Number.isFinite(numeric('weight')) ? 'OUT OF CHART' : '—';
+  $('obstacle-clearance').textContent = `${lengthText(OBSTACLE_CLEARANCE_FT)} ${lengthUnit}`;
+  $('ceiling-climb-rate').textContent = `${lengthText(SERVICE_CEILING_CLIMB_FPM)} ${lengthUnit}/min`;
+}
+
+function refresh() {
+  $('takeoff-card-runway').textContent = $('runway').value.trim().toUpperCase() || '—';
+  $('landing-card-runway').textContent = $('ldg-runway').value.trim().toUpperCase() || '—';
+  renderCruise();
+  landing.render(form.elements.cruiseAntiIce.value);
+  const torque = calculateTakeoffTorque({
+    oat: numeric('oat'), altitude: numeric('altitude'), antiIce: form.elements.antiIce.value,
+  });
+  set('torque', torque?.torquePercent, 1);
+  const result = analyzeTakeoff({
+    oat: numeric('oat'), altitude: numeric('altitude'), weight: numeric('weight'),
+    windSpeed: numeric('wind-speed'), windDirection: numeric('wind-direction'), runwayHeading: numeric('runway-heading'),
+    tora: numeric('tora'), runwayGradient: numeric('gradient'),
+    flaps: form.elements.flaps.value, antiIce: form.elements.antiIce.value, antiSkid: form.elements.antiSkid.value,
+    nadp: form.elements.nadp.value,
+    obstacleHeight: numeric('obstacle-height'), obstacleDistance: numeric('obstacle-distance'),
+    ceilingOat: numeric('ceiling-oat'),
+  });
+  renderOei(result.oei);
+  const profile = nadpProfile(form.elements.nadp.value);
+  const aalUnit = `${units.label('length')} AAL`;
+  $('profile-mnop').textContent = profile ? `${profile.mnop.torquePercent}% · ${format(profile.mnop.propellerRpm)} RPM` : '—';
+  $('profile-start').textContent = profile ? `≥${lengthText(profile.earliestNoiseProcedureAalFt)} ${aalUnit}` : '—';
+  $('profile-altitude').textContent = '—';
+  if (profile) {
+    const { min, max } = profile.accelerationAalFt;
+    const acceleration = min === max ? lengthText(min) : `${lengthText(min)}–${lengthText(max)}`;
+    $('profile-altitude').textContent = `${acceleration} ${aalUnit}`;
+  }
+  const margin = $('margin');
+  margin.dataset.state = !result.valid || !Number.isFinite(result.runway.margin) ? ''
+    : result.runway.margin < 0 ? 'bad' : 'ok';
+  if (!result.valid) { clear(); $('status').textContent = result.reason; $('status').dataset.state = ''; return; }
+  $('status').textContent = result.dispatch;
+  $('status').dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
+  set('v1', result.speeds.v1, result.speeds.v1 == null ? 0 : Number.isInteger(result.speeds.v1) ? 0 : 1);
+  set('vr', result.speeds.vr); set('v2', result.speeds.v2); set('v35', result.speeds.v35);
+  setDimensional('tofl', result.runway.tofl, 'length', 'ceil');
+  const runwayMargin = units.display(result.runway.margin, 'length');
+  margin.textContent = (runwayMargin >= 1 ? '+' : '') + format(runwayMargin, 0, 'floor');
+  set('torque', result.power.torque, 1); set('headwind', result.wind.headwind, 1); set('crosswind', Math.abs(result.wind.crosswind), 1);
+  setDimensional('climb-limit', result.limits.climb, 'weight', 'floor');
+  setDimensional('tire-limit', result.limits.tire, 'weight', 'floor');
+  setDimensional('two-rate', result.segments.twoRate, 'length', 'floor');
+  set('two-gradient', result.segments.twoGradient, 2);
+}
+
+function uplinkValid(valid) {
+  $('led').classList.toggle('valid', valid);
+  $('led').setAttribute('aria-label', valid ? 'Valid data imported' : 'No valid data');
+}
+
+$('uplink').addEventListener('click', async () => {
+  const button = $('uplink'); button.disabled = true; uplinkValid(false);
+  cruisePlan = null;
+  renderCruise();
+  try {
+    const response = await fetch('./api/uplink', { method: 'POST' });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error('uplink');
+    const data = payload.data;
+    $('origin').value = data.origin; $('destination').value = data.destination;
+    importedValue('weight', data.weightLb);
+    $('runway').value = data.runway || '';
+    $('runway-heading').value = '';
+    units.write($('tora'));
+    $('gradient').value = '';
+    clearObstacle();
+    $('ceiling-oat').value = '';
+    $('origin-metar').textContent = data.originMetar || '—';
+    $('destination-metar').textContent = data.destinationMetar || '—';
+    const weather = data.departureWeather;
+    importedValue('oat', weather?.oatC);
+    importedValue('altitude', weather?.pressureAltitudeFt);
+    importedValue('wind-direction', weather?.windDirectionDeg);
+    importedValue('wind-speed', weather?.windSpeedKt);
+    if (data.cruise) cruisePlan = { origin: data.origin, destination: data.destination, result: data.cruise };
+    landing.load(data.landing, data.origin, data.destination);
+    importedFlight = true;
+    uplinkValid(true); refresh();
+  } catch { uplinkValid(false); if (importedFlight) clearImportedFlight(); }
+  finally { button.disabled = false; }
+});
+
+form.addEventListener('input', event => {
+  if (event.target.tagName === 'SELECT') return;
+  units.forget(event.target);
+  landing.inputChanged(event.target.id);
+  if (event.target.id === 'origin' || event.target.id === 'runway') clearObstacle();
+  refresh();
+});
+form.addEventListener('change', event => {
+  if (event.target.id === 'length-unit') units.select('length', event.target.value);
+  if (event.target.id === 'weight-unit') units.select('weight', event.target.value);
+  if (event.target.matches('[data-number]') && Number.isFinite(readDecimal(event.target.value))) {
+    event.target.value = event.target.value.trim().replace(',', '.');
+  }
+  refresh();
+});
+form.addEventListener('submit', event => event.preventDefault());
+
+const phaseControls = [...document.querySelectorAll('.phase-control')];
+for (const control of phaseControls) {
+  control.addEventListener('click', () => {
+    const phase = control.dataset.phase;
+    const cruise = phase === 'cruise';
+    $('takeoff-view').hidden = phase !== 'takeoff';
+    $('cruise-view').hidden = !cruise;
+    $('landing-view').hidden = phase !== 'landing';
+    $('origin').readOnly = cruise;
+    $('destination').readOnly = cruise;
+    document.querySelector('main').scrollTop = 0;
+    for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
+  });
+}
+$('landing-climb').open = matchMedia('(min-width: 681px)').matches;
+refresh();
