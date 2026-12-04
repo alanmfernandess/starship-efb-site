@@ -190,12 +190,33 @@ function uplinkValid(valid) {
   $('led').setAttribute('aria-label', valid ? 'Valid data imported' : 'No valid data');
 }
 
-$('uplink').addEventListener('click', async () => {
-  const button = $('uplink'); button.disabled = true; uplinkValid(false);
+const uplinkForm = $('uplink-form');
+const pilotIdField = $('pilot-id');
+pilotIdField.addEventListener('input', () => {
+  uplinkValid(false);
+  if (importedFlight) clearImportedFlight();
+});
+
+uplinkForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('uplink');
+  if (button.disabled) return;
+  button.disabled = true;
+  pilotIdField.readOnly = true;
+  uplinkValid(false);
   cruisePlan = null;
   renderCruise();
   try {
-    const response = await fetch('./api/uplink', { method: 'POST' });
+    const { endpoint, apiKey } = uplinkForm.dataset;
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) {
+      headers.apikey = apiKey;
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+    const input = pilotIdField.value ? { pilotId: pilotIdField.value } : {};
+    const response = await fetch(endpoint, {
+      method: 'POST', headers, body: JSON.stringify(input),
+    });
     const payload = await response.json();
     if (!response.ok || !payload.ok) throw new Error('uplink');
     const data = payload.data;
@@ -219,7 +240,7 @@ $('uplink').addEventListener('click', async () => {
     importedFlight = true;
     uplinkValid(true); refresh();
   } catch { uplinkValid(false); if (importedFlight) clearImportedFlight(); }
-  finally { button.disabled = false; }
+  finally { button.disabled = false; pilotIdField.readOnly = false; }
 });
 
 form.addEventListener('input', event => {
@@ -253,5 +274,9 @@ for (const control of phaseControls) {
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
   });
 }
+$('phosphor').addEventListener('change', event => {
+  document.documentElement.dataset.phosphor = event.target.value;
+});
+
 $('landing-climb').open = matchMedia('(min-width: 681px)').matches;
 refresh();

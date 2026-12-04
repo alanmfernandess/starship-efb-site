@@ -1,4 +1,11 @@
 @font-face {
+  font-family: 'Terminal 3270';
+  src: url('./assets/3270-regular.woff') format('woff');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Atkinson Hyperlegible Next';
   src: url('./assets/atkinson-hyperlegible-next.woff2') format('woff2');
   font-weight: 400 800;
@@ -20,26 +27,27 @@
 }
 
 :root {
-  color-scheme: light;
-  --background: #fcfcfc;
-  --panel: #f8f7ee;
-  --field: #fdfcf6;
-  --border: #67665d;
-  --text: #191b22;
-  --muted: #4a4943;
-  --focus: #294c70;
-  --selected: #e8e5d8;
-  --success: #256438;
-  --warning: #79550c;
-  --danger: #a12630;
-  --soft-rule: #a5a194;
+  color-scheme: dark;
+  --background: #07120d;
+  --panel: #0c1b13;
+  --field: #09160f;
+  --border: #41654e;
+  --text: #b6ffd0;
+  --bright: #86f5a9;
+  --muted: #a5cfaf;
+  --focus: var(--bright);
+  --selected: #86f5a9;
+  --success: #80efa0;
+  --warning: #ffcf83;
+  --danger: #ff9393;
+  --soft-rule: #355541;
   --gap: 8px;
   --padding: 12px;
   --control-height: 44px;
   --field-height: 56px;
   --metric-height: 65px;
-  --font-interface: 'Atkinson Hyperlegible Next', Inter, system-ui, sans-serif;
-  --font-values: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-interface: 'Terminal 3270', 'Atkinson Hyperlegible Next', monospace;
+  --font-values: 'Terminal 3270', 'Atkinson Hyperlegible Mono', monospace;
   --font-label: 11px;
   --font-control: 12px;
   --font-input: 16px;
@@ -48,12 +56,25 @@
   background: var(--background);
   font: 500 14px/1.35 var(--font-interface);
   font-variant-numeric: tabular-nums;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+}
+
+html[data-phosphor="amber"] {
+  --background: #181008;
+  --panel: #24190e;
+  --field: #1b1209;
+  --border: #8a6039;
+  --text: #ffdda7;
+  --bright: #ffc477;
+  --muted: #dcb685;
+  --selected: #ffc477;
+  --soft-rule: #694929;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; }
+body { margin: 0; overflow: hidden; }
 h2, h3, p, dl, dd, fieldset { margin: 0; }
 button, input, select { min-inline-size: 0; color: inherit; font: inherit; }
 button, select, summary, .switches label { cursor: pointer; }
@@ -65,6 +86,7 @@ button:disabled { cursor: wait; opacity: .65; }
 input::placeholder { color: var(--muted); opacity: 1; }
 
 .route input,
+.pilot-id,
 .field input,
 .data-card output,
 .metric output:not(.status),
@@ -74,11 +96,41 @@ input::placeholder { color: var(--muted); opacity: 1; }
   font-family: var(--font-values);
 }
 
+.crt-cabinet {
+  display: grid;
+  block-size: 100dvh;
+  padding: clamp(6px, 1.7vw, 22px);
+  background: linear-gradient(142deg, #e2d8be, #cfc3a7 52%, #b8ac90);
+  box-shadow: inset 0 1px 0 #fcf1d4, inset 0 -3px 4px #9f9376;
+}
 .app {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  block-size: 100dvh;
+  min-block-size: 0;
   overflow: hidden;
+  border: 1px solid #10180e;
+  border-radius: clamp(7px, 1.4vw, 17px) / clamp(9px, 1.9vw, 22px);
+  background: var(--background);
+  box-shadow: 0 0 0 3px #24291f, 0 2px 7px 3px #141812b0;
+}
+.app::before, .app::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.app::before {
+  background: repeating-linear-gradient(180deg, transparent 0 2px, #0003 3px 4px);
+  opacity: .42;
+}
+.app::after {
+  background:
+    radial-gradient(ellipse at 47% 0%, rgb(255 252 225 / 6%), transparent 48%),
+    radial-gradient(ellipse at 50% 49%, transparent 57%, rgb(0 0 0 / 12%) 84%, rgb(0 0 0 / 40%));
 }
 
 .topbar, .flight-strip, footer {
@@ -103,21 +155,28 @@ input::placeholder { color: var(--muted); opacity: 1; }
   grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
 }
-.phase-control, .uplink, .unit-controls select, .switches span, .route input {
+.phase-control, .uplink, .pilot-id, .unit-controls select, .switches span, .route input {
   min-block-size: var(--control-height);
   padding: 4px 9px;
   border: 1px solid var(--border);
   background: var(--field);
 }
 .phase-control[aria-pressed="true"], .switches input:checked + span {
-  border-color: var(--text);
-  box-shadow: inset 0 -2px var(--text);
+  border-color: var(--bright);
+  color: var(--background);
   background: var(--selected);
 }
+.uplink-form {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-self: end;
+}
+.pilot-id { inline-size: 108px; font-size: 12px; }
 .uplink {
   display: flex;
   align-items: center;
-  justify-self: end;
+  white-space: nowrap;
   gap: var(--gap);
 }
 .led {
@@ -371,8 +430,16 @@ output[data-state="partial"] { color: var(--warning); }
 .cruise-levels th { color: var(--muted); font-size: var(--font-label); }
 
 footer {
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   border-block-start: 1px solid var(--border);
+}
+footer span:last-child { justify-self: end; }
+#phosphor {
+  min-block-size: var(--control-height);
+  background: var(--field);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding-inline: 5px;
 }
 
 .card-frame {
@@ -384,14 +451,14 @@ footer {
 
 /* The takeoff card dimensions follow the reference at its 1035 px frame width. */
 .data-card {
-  --card-rule: max(1px, .29cqi);
+  --card-rule: 1px;
   --card-rows: 3;
   --card-row-height: max(62px, 15.42cqi);
   --card-column-split: 41.5% minmax(0, 1fr);
   --card-value-size: max(20px, 6.35cqi);
   min-inline-size: 0;
   padding: 2.8cqi 2.9cqi;
-  border: max(2px, .58cqi) solid var(--border);
+  border: 1px solid var(--bright);
   background: var(--panel);
 }
 
@@ -410,7 +477,7 @@ footer {
   line-height: 1.2;
   letter-spacing: .055em;
 }
-.card-heading > span { white-space: nowrap; }
+.card-heading > span { white-space: nowrap; color: var(--bright); }
 
 .card-body {
   display: grid;
@@ -457,7 +524,8 @@ footer {
   min-inline-size: 0;
 }
 .card-row output {
-  color: var(--text);
+  color: var(--bright);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--bright) 26%, transparent);
   font-size: var(--card-value-size);
   font-weight: 600;
   line-height: 1.06;
@@ -521,11 +589,11 @@ footer {
     --padding: 8px;
     --font-metric: 18px;
   }
+  .pilot-id { inline-size: 82px; padding-inline: 5px; }
+  .uplink { font-size: 11px; padding-inline: 5px; gap: 4px; }
   .columns-three, .columns-four { --columns: 2; }
   .climb-grid, .oei-summary { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 350px) {
   .field select { font-size: 13px; }
 }
-
-.uplink:disabled { cursor: not-allowed; }

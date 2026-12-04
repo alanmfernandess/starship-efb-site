@@ -1,324 +1,333 @@
 <!doctype html>
-<html lang="en-US">
+<html lang="en-US" data-phosphor="green">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#fcfcfc">
+  <meta name="theme-color" content="#07120d">
   <title>Starship EFB</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">STARSHIP</div>
-      <nav class="phase-nav" aria-label="Flight phase">
-        <button class="phase-control" type="button" data-phase="takeoff" aria-pressed="true" aria-controls="takeoff-view">TAKEOFF</button>
-        <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view">CRUISE</button>
-        <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view">LANDING</button>
-      </nav>
-      <button id="uplink" class="uplink" type="button" disabled><span id="led" class="led" role="img" aria-label="Uplink unavailable"></span>SimBrief Uplink</button>
-    </header>
+  <div class="crt-cabinet">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">STARSHIP</div>
+        <nav class="phase-nav" aria-label="Flight phase">
+          <button class="phase-control" type="button" data-phase="takeoff" aria-pressed="true" aria-controls="takeoff-view">TAKEOFF</button>
+          <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view">CRUISE</button>
+          <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view">LANDING</button>
+        </nav>
+        <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
+          <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false">
+          <button id="uplink" class="uplink" type="submit"><span id="led" class="led" role="img" aria-label="No valid data"></span>SimBrief Uplink</button>
+        </form>
+      </header>
 
-    <main>
-      <form id="takeoff" autocomplete="off">
-        <section class="flight-strip" aria-label="Flight">
-          <div class="route">
-            <input id="origin" aria-label="Origin" maxlength="4" placeholder="ICAO" inputmode="text">
-            <span class="route-arrow" aria-hidden="true">→</span>
-            <input id="destination" aria-label="Destination" maxlength="4" placeholder="ICAO" inputmode="text">
-          </div>
-          <div class="metars">
-            <div><span class="label">DEP METAR</span><output id="origin-metar">—</output></div>
-            <div><span class="label">ARR METAR</span><output id="destination-metar">—</output></div>
-          </div>
-          <div class="unit-controls" role="group" aria-label="Measurement units">
-            <select id="weight-unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select>
-            <select id="length-unit" aria-label="Length unit"><option value="ft">ft</option><option value="m">m</option></select>
-          </div>
-        </section>
+      <main>
+        <form id="takeoff" autocomplete="off">
+          <section class="flight-strip" aria-label="Flight">
+            <div class="route">
+              <input id="origin" aria-label="Origin" maxlength="4" placeholder="ICAO" inputmode="text">
+              <span class="route-arrow" aria-hidden="true">→</span>
+              <input id="destination" aria-label="Destination" maxlength="4" placeholder="ICAO" inputmode="text">
+            </div>
+            <div class="metars">
+              <div><span class="label">DEP METAR</span><output id="origin-metar">—</output></div>
+              <div><span class="label">ARR METAR</span><output id="destination-metar">—</output></div>
+            </div>
+            <div class="unit-controls" role="group" aria-label="Measurement units">
+              <select id="weight-unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select>
+              <select id="length-unit" aria-label="Length unit"><option value="ft">ft</option><option value="m">m</option></select>
+            </div>
+          </section>
 
-        <div id="takeoff-view" class="phase-layout" data-phase-view>
-          <div class="card-frame phase-card">
-            <section class="data-card takeoff-card" aria-labelledby="takeoff-title">
-              <header class="card-heading">
-                <h2 id="takeoff-title">TAKEOFF DATA CARD</h2>
-                <span>RWY <output id="takeoff-card-runway">—</output></span>
-              </header>
-              <div class="card-body">
-                <dl class="card-column" aria-label="Takeoff speeds">
-                  <div class="card-row card-speed"><dt>V<sub>1</sub></dt><dd><output id="v1">—</output><small>KIAS</small></dd></div>
-                  <div class="card-row card-speed"><dt>V<sub>R</sub></dt><dd><output id="vr">—</output><small>KIAS</small></dd></div>
-                  <div class="card-row card-speed"><dt>V<sub>2</sub></dt><dd><output id="v2">—</output><small>KIAS</small></dd></div>
+          <div id="takeoff-view" class="phase-layout" data-phase-view>
+            <div class="card-frame phase-card">
+              <section class="data-card takeoff-card" aria-labelledby="takeoff-title">
+                <header class="card-heading">
+                  <h2 id="takeoff-title">TAKEOFF DATA CARD</h2>
+                  <span>RWY <output id="takeoff-card-runway">—</output></span>
+                </header>
+                <div class="card-body">
+                  <dl class="card-column" aria-label="Takeoff speeds">
+                    <div class="card-row card-speed"><dt>V<sub>1</sub></dt><dd><output id="v1">—</output><small>KIAS</small></dd></div>
+                    <div class="card-row card-speed"><dt>V<sub>R</sub></dt><dd><output id="vr">—</output><small>KIAS</small></dd></div>
+                    <div class="card-row card-speed"><dt>V<sub>2</sub></dt><dd><output id="v2">—</output><small>KIAS</small></dd></div>
+                  </dl>
+                  <dl class="card-column" aria-label="Runway performance">
+                    <div class="card-row"><dt>TOFL</dt><dd><output id="tofl">—</output><small data-unit-label="length">ft</small></dd></div>
+                    <div class="card-row"><dt>T/O TORQUE</dt><dd><output id="torque">—</output><small>%</small></dd></div>
+                    <div class="card-row"><dt>RWY MARGIN</dt><dd><output id="margin">—</output><small data-unit-label="length">ft</small></dd></div>
+                  </dl>
+                </div>
+              </section>
+              <div class="card-meta"><output id="status" class="status">WAITING</output></div>
+            </div>
+            <div class="column phase-inputs">
+              <section class="panel" aria-labelledby="takeoff-conditions">
+                <h2 id="takeoff-conditions">CONDITIONS</h2>
+                <div class="field-grid">
+                  <label class="field" id="runway-label"><span class="label">TAKEOFF RWY</span><input id="runway" maxlength="3" placeholder="—"></label>
+                  <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
+                  <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
+                  <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="-2000" data-max="10000" placeholder="—"></label>
+                  <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" inputmode="numeric" data-number placeholder="—"></label>
+                  <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" inputmode="decimal" data-number placeholder="—"></label>
+                  <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="runway-heading" type="text" inputmode="numeric" data-number placeholder="—"></label>
+                  <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" inputmode="decimal" data-number value="0"></label>
+                  <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-input-unit="weight" type="text" inputmode="decimal" data-number data-min="12000" data-max="14900" placeholder="—"></label>
+                </div>
+                <div class="control-grid">
+                  <fieldset class="control">
+                    <legend>FLAPS</legend>
+                    <div class="switches">
+                      <label><input name="flaps" type="radio" value="extended" checked><span>EXT</span></label>
+                      <label><input name="flaps" type="radio" value="retracted"><span>RET</span></label>
+                    </div>
+                  </fieldset>
+                  <fieldset class="control">
+                    <legend>ANTI-ICE</legend>
+                    <div class="switches">
+                      <label><input name="antiIce" type="radio" value="off" checked><span>OFF</span></label>
+                      <label><input name="antiIce" type="radio" value="on"><span>ON</span></label>
+                    </div>
+                  </fieldset>
+                  <fieldset class="control">
+                    <legend>ANTI-SKID</legend>
+                    <div class="switches">
+                      <label><input name="antiSkid" type="radio" value="on" checked><span>ON</span></label>
+                      <label><input name="antiSkid" type="radio" value="off"><span>OFF</span></label>
+                    </div>
+                  </fieldset>
+                </div>
+              </section>
+              <section class="panel" aria-labelledby="nadp-title">
+                <h2 id="nadp-title">NADP PROFILE</h2>
+                <fieldset class="control">
+                  <legend>PROFILE</legend>
+                  <div class="switches">
+                    <label><input name="nadp" type="radio" value="standard" checked><span>STANDARD</span></label>
+                    <label><input name="nadp" type="radio" value="nadp1"><span>NADP 1</span></label>
+                    <label><input name="nadp" type="radio" value="nadp2"><span>NADP 2</span></label>
+                  </div>
+                </fieldset>
+                <dl class="metrics columns-three">
+                  <div class="metric metric-compact"><dt>MNOP</dt><dd><output id="profile-mnop">—</output></dd></div>
+                  <div class="metric metric-compact"><dt>MNOP START</dt><dd><output id="profile-start">—</output></dd></div>
+                  <div class="metric metric-compact"><dt>ACCELERATION</dt><dd><output id="profile-altitude">—</output></dd></div>
                 </dl>
-                <dl class="card-column" aria-label="Runway performance">
-                  <div class="card-row"><dt>TOFL</dt><dd><output id="tofl">—</output><small data-unit-label="length">ft</small></dd></div>
-                  <div class="card-row"><dt>T/O TORQUE</dt><dd><output id="torque">—</output><small>%</small></dd></div>
-                  <div class="card-row"><dt>RWY MARGIN</dt><dd><output id="margin">—</output><small data-unit-label="length">ft</small></dd></div>
+              </section>
+            </div>
+            <div class="column phase-details">
+              <section class="panel" aria-labelledby="takeoff-details-title">
+                <h2 id="takeoff-details-title">ADDITIONAL PERFORMANCE</h2>
+                <dl class="metrics columns-four">
+                  <div class="metric"><dt>V₃₅</dt><dd><output id="v35">—</output><small>KIAS</small></dd></div>
+                  <div class="metric"><dt>ALONG RWY</dt><dd><output id="headwind">—</output><small>kt</small></dd></div>
+                  <div class="metric"><dt>CROSSWIND</dt><dd><output id="crosswind">—</output><small>kt</small></dd></div>
+                  <div class="metric"><dt>CLIMB LIMIT</dt><dd><output id="climb-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  <div class="metric"><dt>TIRE LIMIT</dt><dd><output id="tire-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  <div class="metric"><dt>TWO-ENGINE RATE</dt><dd><output id="two-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
+                  <div class="metric"><dt>TWO-ENGINE GRAD</dt><dd><output id="two-gradient">—</output><small>%</small></dd></div>
                 </dl>
+              </section>
+              <section class="panel oei" aria-labelledby="oei-title">
+                <div class="panel-head"><h2 id="oei-title">OEI TAKEOFF</h2><output id="oei-status" class="status" hidden></output></div>
+                <details class="disclosure" id="oei-details">
+                  <summary>
+                    <span>OBSTACLE</span>
+                    <output id="obstacle-status" class="status">NOT ASSESSED</output>
+                    <span id="obstacle-margin-group" class="disclosure-margin" hidden>MARGIN <output id="obstacle-margin" class="disclosure-value" aria-label="Obstacle margin"></output></span>
+                  </summary>
+                  <div class="disclosure-body">
+                    <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
+                    <div class="field-grid">
+                      <label class="field"><span class="label">REL. HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="0" data-max="1465" placeholder="—"></label>
+                      <label class="field"><span class="label">HORIZ. DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
+                    </div>
+                    <div class="oei-comparison" id="obstacle-comparison" hidden>
+                      <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
+                      <dl id="obstacle-gradients" aria-label="Net climb gradient">
+                        <div><dt>AVAILABLE</dt><dd><output id="obstacle-available">—</output></dd></div>
+                        <div><dt>REQUIRED</dt><dd><output id="obstacle-required">—</output></dd></div>
+                      </dl>
+                    </div>
+                  </div>
+                </details>
+                <div class="oei-summary">
+                  <section class="column">
+                    <h3>NET CLIMB GRADIENT</h3>
+                    <dl class="metrics columns-three">
+                      <div class="metric"><dt>1ST SEG.</dt><dd><output id="first">—</output><small>%</small></dd></div>
+                      <div class="metric"><dt>2ND SEG.</dt><dd><output id="second">—</output><small>%</small></dd></div>
+                      <div class="metric"><dt>FINAL</dt><dd><output id="final">—</output><small>%</small></dd></div>
+                    </dl>
+                  </section>
+                  <dl class="metrics">
+                    <div class="metric"><dt>3RD SEG. · ACCEL. DIST.</dt><dd><output id="third">—</output><small>NM</small></dd></div>
+                  </dl>
+                </div>
+                <details class="disclosure ceiling" id="oei-ceiling-details">
+                  <summary><span>OEI SERVICE CEILING</span><output id="oei-ceiling" class="disclosure-value">—</output></summary>
+                  <div class="disclosure-body">
+                    <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
+                    <div class="field-grid">
+                      <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
+                    </div>
+                  </div>
+                </details>
+              </section>
+            </div>
+          </div>
+
+          <div id="cruise-view" class="phase-layout cruise-layout" data-phase-view hidden>
+            <div class="card-frame phase-card">
+              <section class="data-card cruise-card" aria-labelledby="cruise-title">
+                <header class="card-heading">
+                  <h2 id="cruise-title">CRUISE DATA CARD</h2>
+                  <span>MNOP</span>
+                </header>
+                <div class="card-body">
+                  <dl class="card-column" aria-label="Flight conditions">
+                    <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="cruise-level">—</output></dd></div>
+                    <div class="card-row"><dt>TAS</dt><dd><output id="cruise-tas">—</output><small>KTAS</small></dd></div>
+                    <div class="card-row"><dt>GROUND SPEED</dt><dd><output id="cruise-gs">—</output><small>kt</small></dd></div>
+                    <div class="card-row"><dt>ISA DEV</dt><dd><output id="cruise-isa">—</output><small>°C</small></dd></div>
+                  </dl>
+                  <dl class="card-column" aria-label="Engine and fuel">
+                    <div class="card-row"><dt>MNOP SETTING</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
+                    <div class="card-row"><dt>TOTAL FUEL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
+                    <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt>VS PLAN</dt><dd><output id="cruise-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  </dl>
+                </div>
+              </section>
+              <div class="card-meta cruise-meta">
+                <div class="column">
+                  <output id="cruise-status" class="status">DATA UNAVAILABLE</output>
+                  <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUMULATION</p>
+                </div>
+                <fieldset class="control">
+                  <legend>ENGINE ANTI-ICE</legend>
+                  <div class="switches">
+                    <label><input name="cruiseAntiIce" type="radio" value="off" checked><span>OFF</span></label>
+                    <label><input name="cruiseAntiIce" type="radio" value="on"><span>ON</span></label>
+                  </div>
+                </fieldset>
               </div>
-            </section>
-            <div class="card-meta"><output id="status" class="status">WAITING</output></div>
+            </div>
+            <details class="disclosure cruise-levels phase-details" id="cruise-detail" hidden>
+              <summary>DETAILS BY LEVEL</summary>
+              <div class="disclosure-body" role="region" aria-label="Cruise performance by level">
+                <table>
+                  <thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead>
+                  <tbody id="cruise-levels"></tbody>
+                </table>
+              </div>
+            </details>
           </div>
-          <div class="column phase-inputs">
-            <section class="panel" aria-labelledby="takeoff-conditions">
-              <h2 id="takeoff-conditions">CONDITIONS</h2>
+
+          <div id="landing-view" class="phase-layout" data-phase-view hidden>
+            <div class="card-frame phase-card">
+              <section class="data-card landing-card" aria-labelledby="landing-title">
+                <header class="card-heading">
+                  <h2 id="landing-title">LANDING DATA CARD</h2>
+                  <span>RWY <output id="landing-card-runway">—</output></span>
+                </header>
+                <div class="card-body">
+                  <dl class="card-column" aria-label="Approach speed and wind">
+                    <div class="card-row"><dt>VREF</dt><dd><output id="ldg-vref">—</output><small>KIAS</small></dd></div>
+                    <div class="card-row"><dt>ALONG RWY</dt><dd><output id="ldg-along">—</output><small>kt</small></dd></div>
+                    <div class="card-row"><dt>CROSSWIND</dt><dd><output id="ldg-crosswind">—</output><small>kt</small></dd></div>
+                  </dl>
+                  <dl class="card-column" aria-label="Runway performance">
+                    <div class="card-row"><dt>LDG DIST · 50 FT</dt><dd><output id="ldg-distance">—</output><small data-unit-label="length">ft</small></dd></div>
+                    <div class="card-row"><dt>LDA</dt><dd><output id="ldg-lda-result">—</output><small data-unit-label="length">ft</small></dd></div>
+                    <div class="card-row"><dt>RWY MARGIN</dt><dd><output id="ldg-margin">—</output><small data-unit-label="length">ft</small></dd></div>
+                  </dl>
+                </div>
+              </section>
+              <div class="card-meta">
+                <p class="footnote">FLAPS EXT · GROUND FINE · NO ICE ACCUMULATION</p>
+                <output id="ldg-distance-status" class="status">DATA REQUIRED</output>
+              </div>
+            </div>
+            <section class="panel phase-inputs" aria-labelledby="landing-conditions-title">
+              <h2 id="landing-conditions-title">ARRIVAL CONDITIONS</h2>
               <div class="field-grid">
-                <label class="field" id="runway-label"><span class="label">TAKEOFF RWY</span><input id="runway" maxlength="3" placeholder="—"></label>
-                <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
-                <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="-2000" data-max="10000" placeholder="—"></label>
-                <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" inputmode="numeric" data-number placeholder="—"></label>
-                <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="runway-heading" type="text" inputmode="numeric" data-number placeholder="—"></label>
-                <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" inputmode="decimal" data-number value="0"></label>
-                <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-input-unit="weight" type="text" inputmode="decimal" data-number data-min="12000" data-max="14900" placeholder="—"></label>
+                <label class="field"><span class="label">LANDING RWY</span><input id="ldg-runway" maxlength="3" placeholder="—"></label>
+                <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="ldg-heading" inputmode="numeric" data-number placeholder="—"></label>
+                <label class="field"><span class="label">LDA</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-lda" data-input-unit="length" data-min="1" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="ldg-slope" inputmode="decimal" data-number aria-label="Landing runway slope in percent, uphill positive" placeholder="—"></label>
+                <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-oat" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="ldg-wind-dir" inputmode="numeric" data-number placeholder="—"></label>
+                <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="ldg-wind" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">LDG WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="ldg-weight" data-input-unit="weight" data-min="11000" data-max="14900" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">SURFACE</span><select id="ldg-surface"><option value="unknown">UNCONFIRMED</option><option value="dry">DRY PAVED</option><option value="wet">WET</option><option value="contaminated">CONTAMINATED</option></select></label>
               </div>
               <div class="control-grid">
                 <fieldset class="control">
-                  <legend>FLAPS</legend>
+                  <legend>ENGINE ANTI-ICE</legend>
                   <div class="switches">
-                    <label><input name="flaps" type="radio" value="extended" checked><span>EXT</span></label>
-                    <label><input name="flaps" type="radio" value="retracted"><span>RET</span></label>
-                  </div>
-                </fieldset>
-                <fieldset class="control">
-                  <legend>ANTI-ICE</legend>
-                  <div class="switches">
-                    <label><input name="antiIce" type="radio" value="off" checked><span>OFF</span></label>
-                    <label><input name="antiIce" type="radio" value="on"><span>ON</span></label>
+                    <label><input name="landingAntiIce" type="radio" value="off" checked><span>OFF</span></label>
+                    <label><input name="landingAntiIce" type="radio" value="on"><span>ON</span></label>
                   </div>
                 </fieldset>
                 <fieldset class="control">
                   <legend>ANTI-SKID</legend>
                   <div class="switches">
-                    <label><input name="antiSkid" type="radio" value="on" checked><span>ON</span></label>
-                    <label><input name="antiSkid" type="radio" value="off"><span>OFF</span></label>
+                    <label><input name="landingAntiSkid" type="radio" value="on" checked><span>ON</span></label>
+                    <label><input name="landingAntiSkid" type="radio" value="off"><span>OFF</span></label>
                   </div>
                 </fieldset>
               </div>
             </section>
-            <section class="panel" aria-labelledby="nadp-title">
-              <h2 id="nadp-title">NADP PROFILE</h2>
-              <fieldset class="control">
-                <legend>PROFILE</legend>
-                <div class="switches">
-                  <label><input name="nadp" type="radio" value="standard" checked><span>STANDARD</span></label>
-                  <label><input name="nadp" type="radio" value="nadp1"><span>NADP 1</span></label>
-                  <label><input name="nadp" type="radio" value="nadp2"><span>NADP 2</span></label>
-                </div>
-              </fieldset>
-              <dl class="metrics columns-three">
-                <div class="metric metric-compact"><dt>MNOP</dt><dd><output id="profile-mnop">—</output></dd></div>
-                <div class="metric metric-compact"><dt>MNOP START</dt><dd><output id="profile-start">—</output></dd></div>
-                <div class="metric metric-compact"><dt>ACCELERATION</dt><dd><output id="profile-altitude">—</output></dd></div>
-              </dl>
-            </section>
-          </div>
-          <div class="column phase-details">
-            <section class="panel" aria-labelledby="takeoff-details-title">
-              <h2 id="takeoff-details-title">ADDITIONAL PERFORMANCE</h2>
-              <dl class="metrics columns-four">
-                <div class="metric"><dt>V₃₅</dt><dd><output id="v35">—</output><small>KIAS</small></dd></div>
-                <div class="metric"><dt>ALONG RWY</dt><dd><output id="headwind">—</output><small>kt</small></dd></div>
-                <div class="metric"><dt>CROSSWIND</dt><dd><output id="crosswind">—</output><small>kt</small></dd></div>
-                <div class="metric"><dt>CLIMB LIMIT</dt><dd><output id="climb-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
-                <div class="metric"><dt>TIRE LIMIT</dt><dd><output id="tire-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
-                <div class="metric"><dt>TWO-ENGINE RATE</dt><dd><output id="two-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
-                <div class="metric"><dt>TWO-ENGINE GRAD</dt><dd><output id="two-gradient">—</output><small>%</small></dd></div>
-              </dl>
-            </section>
-            <section class="panel oei" aria-labelledby="oei-title">
-              <div class="panel-head"><h2 id="oei-title">OEI TAKEOFF</h2><output id="oei-status" class="status" hidden></output></div>
-              <details class="disclosure" id="oei-details">
-                <summary>
-                  <span>OBSTACLE</span>
-                  <output id="obstacle-status" class="status">NOT ASSESSED</output>
-                  <span id="obstacle-margin-group" class="disclosure-margin" hidden>MARGIN <output id="obstacle-margin" class="disclosure-value" aria-label="Obstacle margin"></output></span>
-                </summary>
-                <div class="disclosure-body">
-                  <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
-                  <div class="field-grid">
-                    <label class="field"><span class="label">REL. HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="0" data-max="1465" placeholder="—"></label>
-                    <label class="field"><span class="label">HORIZ. DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
-                  </div>
-                  <div class="oei-comparison" id="obstacle-comparison" hidden>
-                    <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
-                    <dl id="obstacle-gradients" aria-label="Net climb gradient">
-                      <div><dt>AVAILABLE</dt><dd><output id="obstacle-available">—</output></dd></div>
-                      <div><dt>REQUIRED</dt><dd><output id="obstacle-required">—</output></dd></div>
+            <div class="column phase-details">
+              <section class="panel landing-results" aria-labelledby="landing-weight-title">
+                <h2 id="landing-weight-title">LANDING WEIGHT</h2>
+                <dl class="metrics columns-two">
+                  <div class="metric metric-compact"><dt>LDG WT / LIMIT</dt><dd><output id="ldg-weight-result">—</output><small data-unit-label="weight">lb</small><small id="ldg-weight-source" class="metric-note"></small></dd></div>
+                  <div class="metric"><dt>WEIGHT CHECK</dt><dd><output id="ldg-weight-status" class="status">DATA REQUIRED</output></dd></div>
+                </dl>
+              </section>
+              <details class="disclosure landing-climb" id="landing-climb">
+                <summary>CLIMB CHECKS</summary>
+                <div class="disclosure-body climb-grid">
+                  <section class="column" aria-label="Gear extension conditions">
+                    <h3>GEAR EXTENSION</h3>
+                    <div class="field-grid">
+                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ext-oat" inputmode="decimal" data-number placeholder="—"></label>
+                    </div>
+                    <dl class="metrics columns-two">
+                      <div class="metric"><dt>BALKED LDG RATE</dt><dd><output id="ldg-balked-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
+                      <div class="metric"><dt>BALKED LDG GRAD</dt><dd><output id="ldg-balked-gradient">—</output><small>%</small></dd></div>
                     </dl>
-                  </div>
+                  </section>
+                  <section class="column" aria-label="Gear retraction conditions">
+                    <h3>GEAR RETRACTION</h3>
+                    <div class="field-grid">
+                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ret-oat" inputmode="decimal" data-number placeholder="—"></label>
+                    </div>
+                    <dl class="metrics">
+                      <div class="metric"><dt>OEI APPROACH CLIMB</dt><dd><output id="ldg-oei-gradient">—</output><small>%</small></dd></div>
+                    </dl>
+                  </section>
                 </div>
               </details>
-              <div class="oei-summary">
-                <section class="column">
-                  <h3>NET CLIMB GRADIENT</h3>
-                  <dl class="metrics columns-three">
-                    <div class="metric"><dt>1ST SEG.</dt><dd><output id="first">—</output><small>%</small></dd></div>
-                    <div class="metric"><dt>2ND SEG.</dt><dd><output id="second">—</output><small>%</small></dd></div>
-                    <div class="metric"><dt>FINAL</dt><dd><output id="final">—</output><small>%</small></dd></div>
-                  </dl>
-                </section>
-                <dl class="metrics">
-                  <div class="metric"><dt>3RD SEG. · ACCEL. DIST.</dt><dd><output id="third">—</output><small>NM</small></dd></div>
-                </dl>
-              </div>
-              <details class="disclosure ceiling" id="oei-ceiling-details">
-                <summary><span>OEI SERVICE CEILING</span><output id="oei-ceiling" class="disclosure-value">—</output></summary>
-                <div class="disclosure-body">
-                  <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
-                  <div class="field-grid">
-                    <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                  </div>
-                </div>
-              </details>
-            </section>
-          </div>
-        </div>
-
-        <div id="cruise-view" class="phase-layout cruise-layout" data-phase-view hidden>
-          <div class="card-frame phase-card">
-            <section class="data-card cruise-card" aria-labelledby="cruise-title">
-              <header class="card-heading">
-                <h2 id="cruise-title">CRUISE DATA CARD</h2>
-                <span>MNOP</span>
-              </header>
-              <div class="card-body">
-                <dl class="card-column" aria-label="Flight conditions">
-                  <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="cruise-level">—</output></dd></div>
-                  <div class="card-row"><dt>TAS</dt><dd><output id="cruise-tas">—</output><small>KTAS</small></dd></div>
-                  <div class="card-row"><dt>GROUND SPEED</dt><dd><output id="cruise-gs">—</output><small>kt</small></dd></div>
-                  <div class="card-row"><dt>ISA DEV</dt><dd><output id="cruise-isa">—</output><small>°C</small></dd></div>
-                </dl>
-                <dl class="card-column" aria-label="Engine and fuel">
-                  <div class="card-row"><dt>MNOP SETTING</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
-                  <div class="card-row"><dt>TOTAL FUEL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
-                  <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
-                  <div class="card-row"><dt>VS PLAN</dt><dd><output id="cruise-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
-                </dl>
-              </div>
-            </section>
-            <div class="card-meta cruise-meta">
-              <div class="column">
-                <output id="cruise-status" class="status">DATA UNAVAILABLE</output>
-                <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUMULATION</p>
-              </div>
-              <fieldset class="control">
-                <legend>ENGINE ANTI-ICE</legend>
-                <div class="switches">
-                  <label><input name="cruiseAntiIce" type="radio" value="off" checked><span>OFF</span></label>
-                  <label><input name="cruiseAntiIce" type="radio" value="on"><span>ON</span></label>
-                </div>
-              </fieldset>
             </div>
           </div>
-          <details class="disclosure cruise-levels phase-details" id="cruise-detail" hidden>
-            <summary>DETAILS BY LEVEL</summary>
-            <div class="disclosure-body" role="region" aria-label="Cruise performance by level">
-              <table>
-                <thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead>
-                <tbody id="cruise-levels"></tbody>
-              </table>
-            </div>
-          </details>
-        </div>
-
-        <div id="landing-view" class="phase-layout" data-phase-view hidden>
-          <div class="card-frame phase-card">
-            <section class="data-card landing-card" aria-labelledby="landing-title">
-              <header class="card-heading">
-                <h2 id="landing-title">LANDING DATA CARD</h2>
-                <span>RWY <output id="landing-card-runway">—</output></span>
-              </header>
-              <div class="card-body">
-                <dl class="card-column" aria-label="Approach speed and wind">
-                  <div class="card-row"><dt>VREF</dt><dd><output id="ldg-vref">—</output><small>KIAS</small></dd></div>
-                  <div class="card-row"><dt>ALONG RWY</dt><dd><output id="ldg-along">—</output><small>kt</small></dd></div>
-                  <div class="card-row"><dt>CROSSWIND</dt><dd><output id="ldg-crosswind">—</output><small>kt</small></dd></div>
-                </dl>
-                <dl class="card-column" aria-label="Runway performance">
-                  <div class="card-row"><dt>LDG DIST · 50 FT</dt><dd><output id="ldg-distance">—</output><small data-unit-label="length">ft</small></dd></div>
-                  <div class="card-row"><dt>LDA</dt><dd><output id="ldg-lda-result">—</output><small data-unit-label="length">ft</small></dd></div>
-                  <div class="card-row"><dt>RWY MARGIN</dt><dd><output id="ldg-margin">—</output><small data-unit-label="length">ft</small></dd></div>
-                </dl>
-              </div>
-            </section>
-            <div class="card-meta">
-              <p class="footnote">FLAPS EXT · GROUND FINE · NO ICE ACCUMULATION</p>
-              <output id="ldg-distance-status" class="status">DATA REQUIRED</output>
-            </div>
-          </div>
-          <section class="panel phase-inputs" aria-labelledby="landing-conditions-title">
-            <h2 id="landing-conditions-title">ARRIVAL CONDITIONS</h2>
-            <div class="field-grid">
-              <label class="field"><span class="label">LANDING RWY</span><input id="ldg-runway" maxlength="3" placeholder="—"></label>
-              <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="ldg-heading" inputmode="numeric" data-number placeholder="—"></label>
-              <label class="field"><span class="label">LDA</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-lda" data-input-unit="length" data-min="1" inputmode="decimal" data-number placeholder="—"></label>
-              <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="ldg-slope" inputmode="decimal" data-number aria-label="Landing runway slope in percent, uphill positive" placeholder="—"></label>
-              <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-oat" inputmode="decimal" data-number placeholder="—"></label>
-              <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-              <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="ldg-wind-dir" inputmode="numeric" data-number placeholder="—"></label>
-              <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="ldg-wind" inputmode="decimal" data-number placeholder="—"></label>
-              <label class="field"><span class="label">LDG WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="ldg-weight" data-input-unit="weight" data-min="11000" data-max="14900" inputmode="decimal" data-number placeholder="—"></label>
-              <label class="field"><span class="label">SURFACE</span><select id="ldg-surface"><option value="unknown">UNCONFIRMED</option><option value="dry">DRY PAVED</option><option value="wet">WET</option><option value="contaminated">CONTAMINATED</option></select></label>
-            </div>
-            <div class="control-grid">
-              <fieldset class="control">
-                <legend>ENGINE ANTI-ICE</legend>
-                <div class="switches">
-                  <label><input name="landingAntiIce" type="radio" value="off" checked><span>OFF</span></label>
-                  <label><input name="landingAntiIce" type="radio" value="on"><span>ON</span></label>
-                </div>
-              </fieldset>
-              <fieldset class="control">
-                <legend>ANTI-SKID</legend>
-                <div class="switches">
-                  <label><input name="landingAntiSkid" type="radio" value="on" checked><span>ON</span></label>
-                  <label><input name="landingAntiSkid" type="radio" value="off"><span>OFF</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </section>
-          <div class="column phase-details">
-            <section class="panel landing-results" aria-labelledby="landing-weight-title">
-              <h2 id="landing-weight-title">LANDING WEIGHT</h2>
-              <dl class="metrics columns-two">
-                <div class="metric metric-compact"><dt>LDG WT / LIMIT</dt><dd><output id="ldg-weight-result">—</output><small data-unit-label="weight">lb</small><small id="ldg-weight-source" class="metric-note"></small></dd></div>
-                <div class="metric"><dt>WEIGHT CHECK</dt><dd><output id="ldg-weight-status" class="status">DATA REQUIRED</output></dd></div>
-              </dl>
-            </section>
-            <details class="disclosure landing-climb" id="landing-climb">
-              <summary>CLIMB CHECKS</summary>
-              <div class="disclosure-body climb-grid">
-                <section class="column" aria-label="Gear extension conditions">
-                  <h3>GEAR EXTENSION</h3>
-                  <div class="field-grid">
-                    <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-                    <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ext-oat" inputmode="decimal" data-number placeholder="—"></label>
-                  </div>
-                  <dl class="metrics columns-two">
-                    <div class="metric"><dt>BALKED LDG RATE</dt><dd><output id="ldg-balked-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
-                    <div class="metric"><dt>BALKED LDG GRAD</dt><dd><output id="ldg-balked-gradient">—</output><small>%</small></dd></div>
-                  </dl>
-                </section>
-                <section class="column" aria-label="Gear retraction conditions">
-                  <h3>GEAR RETRACTION</h3>
-                  <div class="field-grid">
-                    <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-                    <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ret-oat" inputmode="decimal" data-number placeholder="—"></label>
-                  </div>
-                  <dl class="metrics">
-                    <div class="metric"><dt>OEI APPROACH CLIMB</dt><dd><output id="ldg-oei-gradient">—</output><small>%</small></dd></div>
-                  </dl>
-                </section>
-              </div>
-            </details>
-          </div>
-        </div>
-      </form>
-    </main>
-    <footer><span>BEECHCRAFT 2000</span><span>SIM ONLY</span></footer>
+        </form>
+      </main>
+      <footer>
+        <span>BEECHCRAFT 2000</span>
+        <select id="phosphor" aria-label="Phosphor color"><option value="green">GREEN</option><option value="amber">AMBER</option></select>
+        <span>SIM ONLY</span>
+      </footer>
+    </div>
   </div>
   <script type="module" src="./app.js"></script>
 </body>
