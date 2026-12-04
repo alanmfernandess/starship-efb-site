@@ -75,7 +75,16 @@ function atSetting(rows, setting, guide) {
 
 function projectV1(value, setting, rows, reducesSpeed, { references, minimumV1 }) {
   if (setting === 0 || (value === minimumV1 && reducesSpeed)) return value;
-  if (value < references[0] || value > references.at(-1)) return null;
+  if (value < references[0]) {
+    if (!reducesSpeed || value < minimumV1) return null;
+    // For reductions, the printed minimum bounds the panel below the first guide.
+    const firstTarget = atSetting(rows, setting, 0);
+    if (firstTarget === null) return null;
+    return projectBetweenGuides(value,
+      { lower: minimumV1, upper: references[0] },
+      { lower: minimumV1, upper: Math.max(minimumV1, firstTarget) });
+  }
+  if (value > references.at(-1)) return null;
 
   const upper = references.findIndex(speed => speed >= value);
   const upperTarget = atSetting(rows, setting, upper);

@@ -95,6 +95,7 @@ const topWeight = 18000;
 const structuralLimit = 14900;
 const tailwindReferenceMinimum = 15000;
 const maximumTailwind = 10;
+const maximumTakeoffHeadwind = 30;
 const tireCharts = new Map([
   ['extended', { traces: extendedTraces, minAltitude: 6000, minOat: -10, maxHeadwind: 10 }],
   ['retracted', { traces: retractedTraces, minAltitude: 1000, minOat: -40, maxHeadwind: 20 }],
@@ -176,21 +177,22 @@ export function takeoffTireLimit(oat, pressureAltitudeFt, windComponent = 0, fla
   const { altitude } = section;
   const { min: minOat, max: maxOat } = oatBounds(section, chart.minOat);
   if (!Number.isFinite(oat) || oat > maxOat) throw new RangeError('OAT is outside the chart for this altitude.');
-  if (!Number.isFinite(windComponent) || windComponent < -maximumTailwind || windComponent > chart.maxHeadwind) {
+  if (!Number.isFinite(windComponent) || windComponent < -maximumTailwind || windComponent > maximumTakeoffHeadwind) {
     throw new RangeError('Wind component is outside the chart.');
   }
 
   const chartOat = Math.max(minOat, oat);
   const reference = referenceWeight(chartOat, section);
+  // At or above the cap in calm wind, no headwind credit is needed.
+  if (windComponent >= 0 && reference >= structuralLimit) return { weight: structuralLimit, altitude, chartOat };
+  if (windComponent > chart.maxHeadwind) throw new RangeError('Wind component is outside the chart.');
   if (flaps === 'retracted' && windComponent < 0 && reference < tailwindReferenceMinimum) {
     return { weight: null, altitude, chartOat };
   }
 
   let corrected = reference;
   if (flaps === 'retracted') {
-    if (windComponent < 0 || reference < structuralLimit) {
-      corrected = correctRetractedWind(reference, windComponent);
-    }
+    corrected = correctRetractedWind(reference, windComponent);
   } else if (windComponent < 0) {
     corrected = mix(reference, interpolate(extendedTailwind, reference), -windComponent / maximumTailwind);
   }
