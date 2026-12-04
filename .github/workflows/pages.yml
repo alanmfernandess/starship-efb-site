@@ -30,8 +30,7 @@ jobs:
           mkdir _site
           cp index.html _site/index.html
           cp -R data-card _site/data-card
-          # Version each module URL, including static imports, so a new page
-          # cannot run a calculation module cached during a previous release.
+          # Keep the stylesheet and all modules on the same version as the page.
           python3 - <<'PY'
           import os
           import re
@@ -41,7 +40,9 @@ jobs:
           version = os.environ['GITHUB_SHA'][:12]
           entry = card / 'index.html'
           html = entry.read_text(encoding='utf-8')
-          entry.write_text(html.replace('src="./app.js"', f'src="./app.js?v={version}"'), encoding='utf-8')
+          html = html.replace('src="./app.js"', f'src="./app.js?v={version}"')
+          html = html.replace('href="./app.css"', f'href="./app.css?v={version}"')
+          entry.write_text(html, encoding='utf-8')
 
           module_import = re.compile(r"""(\b(?:from|import)\s+)(['"])(\.\.?/[^'"\r\n]+\.js)\2""")
           for module in card.rglob('*.js'):

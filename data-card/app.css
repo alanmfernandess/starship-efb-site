@@ -74,6 +74,7 @@ html[data-phosphor="amber"] {
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+:root, main { touch-action: pan-x pan-y; }
 body { margin: 0; overflow: hidden; }
 h2, h3, p, dl, dd, fieldset { margin: 0; }
 button, input, select { min-inline-size: 0; color: inherit; font: inherit; }

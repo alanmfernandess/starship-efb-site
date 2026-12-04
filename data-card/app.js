@@ -212,7 +212,19 @@ function uplinkValid(valid) {
 
 const uplinkForm = $('uplink-form');
 const pilotIdField = $('pilot-id');
+const pilotIdKey = 'starship.efb.simbrief-pilot-id';
+const pilotIdPattern = /^\d{1,12}$/;
+try {
+  const savedPilotId = localStorage.getItem(pilotIdKey);
+  if (savedPilotId && pilotIdPattern.test(savedPilotId)) pilotIdField.value = savedPilotId;
+} catch { /* Uplink still works if browser storage is unavailable. */ }
+
 pilotIdField.addEventListener('input', () => {
+  const pilotId = pilotIdField.value;
+  try {
+    if (pilotId === '') localStorage.removeItem(pilotIdKey);
+    else if (pilotIdPattern.test(pilotId)) localStorage.setItem(pilotIdKey, pilotId);
+  } catch { /* Keep the current input if browser storage is unavailable. */ }
   uplinkValid(false);
   if (importedFlight) clearImportedFlight();
 });
