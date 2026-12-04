@@ -423,7 +423,7 @@ main { overflow: hidden auto; overscroll-behavior: contain; padding: 24px var(--
         <a id="route-up" class="icon-button" href="#home-view" aria-label="Back" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-arrow-left"></use></svg></a>
         <a class="brand" href="#home-view">Starship EFB</a>
       </div>
-      <span class="version">v1.40</span>
+      <span class="version">v1.41</span>
       <span class="sim-badge" aria-label="Simulation only">SIM</span>
     </header>
     <main id="app-content">
@@ -1353,8 +1353,8 @@ main { overflow: hidden auto; overscroll-behavior: contain; padding: 24px var(--
           </div>
         </form>
         <details class="source">
-          <summary><span>Chart reference</span><span class="source-meta">AFM 5-41</span></summary>
-          <p>Beechcraft Model 2000 · Section V · AFM 5-41</p>
+          <summary><span>Chart reference</span><span class="source-meta">Section V</span></summary>
+          <p>Beechcraft Model 2000 · AFM 5-41 and 5-63</p>
           <p>Maximum continuous power. Inoperative propeller feathered. Gear up and flaps retracted. Airspeed V<sub>YSE</sub> (blue line).</p>
           <p>Engine anti-ice ON subtracts 1.10 percentage points after wind correction. The plotted example is used as a local interpolation point.</p>
         </details>
@@ -5280,7 +5280,7 @@ export function mountFlapTakeoffSegment(document, limits, { formId, prefix, outp
 }
 
 
-// AFM 5-41 scan. [OAT °C, ordinate in the scan], every 2,000 ft from sea level.
+// AFM 5-41 scan, repeated on AFM 5-63. [OAT °C, ordinate], every 2,000 ft from sea level.
 const pressureTraces = [
   [[-15, 651], [-10, 658.5], [-5, 667], [0, 674.5], [5, 682], [10, 691], [15, 698.5],
     [20, 704], [25, 712], [30, 724], [35, 746.5], [40, 787.5], [44, 822], [48, 862.5], [52, 914]],
@@ -5731,7 +5731,7 @@ const provenance = {
   'first-segment-view': ['First segment', 'Digitized OAT and pressure-altitude traces followed by proportional weight and wind corrections.', 'Digitization uncertainty has not been quantified. Applies to the first segment.'],
   'second-segment-view': ['Second segment', 'Flap-specific OAT and pressure-altitude traces followed by proportional weight and wind corrections.', 'Digitization uncertainty has not been quantified. Applies to the second segment.'],
   'third-segment-view': ['Third segment', 'Flap-specific temperature, pressure-altitude, weight and wind guides, including the plotted example as an ambient interpolation point.', 'Digitization uncertainty has not been quantified. Applies to third-segment acceleration distance.'],
-  'final-segment-view': ['AFM 5-41', 'Digitized temperature, pressure-altitude, weight and wind guides, including the plotted example as an ambient interpolation point.', 'Digitization uncertainty has not been quantified. Applies to OEI final-segment net climb.'],
+  'final-segment-view': ['Final segment', 'Digitized temperature, pressure-altitude, weight and wind guides, including the plotted example as an ambient interpolation point.', 'Digitization uncertainty has not been quantified. Applies to OEI final-segment net climb.'],
   'close-in-view': ['Close-in', 'Flap-specific shading selects the segment. The required gradient follows the rays from the chart origin or interpolation between the second-segment guides.', 'Digitization uncertainty has not been quantified, including near the segment boundary.'],
   'flight-path-view': ['AFM 5-39–40', 'Digitized straight guides for the second-segment requirement and the inverse 400 ft distance. Close-in inputs use the digitized shading and guides from AFM 5-39.', 'Digitization uncertainty has not been quantified. The graph assumes level runway and flaps extended.'],
   'field-view': ['Table performance', 'Table lookup or interpolation, followed by projection between the applicable correction guides.', 'Estimated values are marked with ≈. Digitization uncertainty for chart corrections has not been quantified.'],
