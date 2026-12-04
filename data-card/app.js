@@ -8,12 +8,18 @@ const $ = id => document.getElementById(id);
 const form = $('takeoff');
 const units = createUnitControls(form);
 const numeric = id => units.read($(id));
-const format = (value, digits = 0, mode = 'round') => value == null || !Number.isFinite(value) ? '—'
-  : (mode === 'ceil' ? Math.ceil(value - 1e-9) : mode === 'floor' ? Math.floor(value + 1e-9) : value).toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+function format(value, digits = 0, mode = 'round') {
+  if (!Number.isFinite(value)) return '—';
+  const scale = 10 ** digits;
+  const scaled = value * scale;
+  const rounded = mode === 'ceil' ? Math.ceil(scaled - 1e-9) : mode === 'floor' ? Math.floor(scaled + 1e-9)
+    : Math.sign(scaled) * Math.round(Math.abs(scaled));
+  return ((rounded || 0) / scale).toFixed(digits);
+}
 const landing = createLandingView(form, units, format);
 const set = (id, value, digits = 0, mode) => { $(id).textContent = format(value, digits, mode); };
 const setDimensional = (id, value, kind, rounding) => set(id, units.display(value, kind), 0, rounding);
-const lengthText = value => units.display(value, 'length').toLocaleString('en-US', { maximumFractionDigits: 2 });
+const lengthText = value => format(units.display(value, 'length'));
 const clear = () => ['v1','vr','v2','v35','tofl','margin','headwind','crosswind','climb-limit','tire-limit','two-rate','two-gradient'].forEach(id => $(id).textContent = '—');
 const importedValue = (id, value) => units.write($(id), value);
 let importedFlight = false;
@@ -57,9 +63,9 @@ function renderCruise() {
     return;
   }
   const weight = value => units.display(value, 'weight');
-  const torque = x => format(x, 0, 'floor');
+  const torque = x => format(x, 1, 'floor');
   const flow = x => format(weight(x), 0, 'ceil');
-  const isa = x => (x > 0 ? '+' : '') + format(x);
+  const isa = x => (x >= 0.5 ? '+' : '') + format(x);
   const belowPlan = plan.vsPlanLb < 0;
   status.textContent = plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? 'BELOW PLAN' : 'ON PLAN';
   status.dataset.state = belowPlan ? 'bad' : 'ok';
@@ -119,7 +125,8 @@ const segmentLabels = { first: '1ST SEG.', second: '2ND SEG.', third: 'BEFORE FI
 const SERVICE_CEILING_CLIMB_FPM = 50;
 
 function renderOei({ segments, state, obstacle, ceiling }) {
-  for (const id of ['first', 'second', 'third', 'final']) set(id, segments?.[id], 2);
+  for (const id of ['first', 'second', 'final']) set(id, segments?.[id]);
+  set('third', segments?.third, 0, 'ceil');
   $('oei-status').hidden = state !== 'outside';
   $('oei-status').textContent = state === 'outside' ? 'OUT OF CHART' : '';
   $('oei-status').dataset.state = 'partial';
@@ -131,8 +138,8 @@ function renderOei({ segments, state, obstacle, ceiling }) {
   $('obstacle-comparison').hidden = !obstacle.segment;
   $('obstacle-gradients').hidden = !Number.isFinite(obstacle.required) || !Number.isFinite(obstacle.available);
   $('obstacle-segment').textContent = segmentLabels[obstacle.segment] ?? '—';
-  $('obstacle-required').textContent = Number.isFinite(obstacle.required) ? `${format(obstacle.required, 2)}%` : '—';
-  $('obstacle-available').textContent = Number.isFinite(obstacle.available) ? `${format(obstacle.available, 2)}%` : '—';
+  $('obstacle-required').textContent = Number.isFinite(obstacle.required) ? `${format(obstacle.required, 0, 'ceil')}%` : '—';
+  $('obstacle-available').textContent = Number.isFinite(obstacle.available) ? `${format(obstacle.available, 0, 'floor')}%` : '—';
   const hasMargin = Number.isFinite(obstacle.margin);
   const distanceMargin = obstacle.unit === 'ft';
   const lengthUnit = units.label('length');
@@ -140,7 +147,7 @@ function renderOei({ segments, state, obstacle, ceiling }) {
   $('obstacle-margin-group').hidden = !hasMargin;
   $('obstacle-margin').dataset.state = severity;
   $('obstacle-margin').textContent = hasMargin
-    ? `${marginValue > 0 ? '+' : ''}${format(marginValue, distanceMargin ? 0 : 2)} ${distanceMargin ? lengthUnit : 'pp'}` : '';
+    ? `${marginValue >= 1 ? '+' : ''}${format(marginValue, 0, 'floor')} ${distanceMargin ? lengthUnit : 'pp'}` : '';
   const ceilingRoundedFt = Math.round(ceiling / 100) * 100;
   const shownCeiling = lengthUnit === 'ft' ? ceilingRoundedFt : Math.round(units.display(ceilingRoundedFt, 'length') / 10) * 10;
   $('oei-ceiling').textContent = Number.isFinite(ceiling) ? `≈${format(shownCeiling)} ${lengthUnit}`
@@ -193,16 +200,16 @@ function refresh() {
   const needsTora = result.dispatch === 'INCOMPLETE' && result.runway.tofl !== null && !(result.runway.tora > 0);
   status.textContent = needsTora ? 'ENTER · TORA' : result.dispatch;
   status.dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
-  set('v1', result.speeds.v1, result.speeds.v1 == null ? 0 : Number.isInteger(result.speeds.v1) ? 0 : 1);
+  set('v1', result.speeds.v1);
   set('vr', result.speeds.vr); set('v2', result.speeds.v2); set('v35', result.speeds.v35);
   setDimensional('tofl', result.runway.tofl, 'length', 'ceil');
   const runwayMargin = units.display(result.runway.margin, 'length');
   margin.textContent = (runwayMargin >= 1 ? '+' : '') + format(runwayMargin, 0, 'floor');
-  set('torque', result.power.torque, 1); set('headwind', result.wind.headwind, 1); set('crosswind', Math.abs(result.wind.crosswind), 1);
+  set('torque', result.power.torque, 1); set('headwind', result.wind.headwind); set('crosswind', Math.abs(result.wind.crosswind));
   setDimensional('climb-limit', result.limits.climb, 'weight', 'floor');
   setDimensional('tire-limit', result.limits.tire, 'weight', 'floor');
   setDimensional('two-rate', result.segments.twoRate, 'length', 'floor');
-  set('two-gradient', result.segments.twoGradient, 2);
+  set('two-gradient', result.segments.twoGradient);
 }
 
 function uplinkValid(valid) {

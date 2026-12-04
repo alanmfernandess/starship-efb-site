@@ -16,6 +16,7 @@ export function createLandingView(form, units, format) {
   function resetRunway() {
     for (const id of runwayFields) set(id);
     $('ldg-surface').value = 'unknown';
+    if (imported) imported.plannedSurface = null;
   }
 
   function clear() {
@@ -39,6 +40,7 @@ export function createLandingView(form, units, format) {
     set('ldg-alt', data.weather?.pressureAltitudeFt);
     set('ldg-wind-dir', data.weather?.windDirectionDeg);
     set('ldg-wind', data.weather?.windSpeedKt);
+    if (data.plannedSurface === 'wet' || data.plannedSurface === 'contaminated') $('ldg-surface').value = data.plannedSurface;
   }
 
   function inputChanged(id) {
@@ -59,10 +61,12 @@ export function createLandingView(form, units, format) {
     const weightLb = read('ldg-weight');
     const ldaFt = read('ldg-lda');
     const runway = $('ldg-runway').value.trim().toUpperCase();
+    const surface = $('ldg-surface').value;
+    const dryEstimate = surface === 'unknown' && imported?.plannedSurface === 'dry';
     const result = analyzeLanding({
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: read('ldg-wind-dir'),
-      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface: $('ldg-surface').value,
+      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface: dryEstimate ? 'dry' : surface,
       gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
       gearRetractionAltitudeFt: read('ldg-ret-alt'), gearRetractionOatC: read('ldg-ret-oat'),
     });
@@ -71,18 +75,23 @@ export function createLandingView(form, units, format) {
     $('ldg-distance').textContent = length(result.distance, 'ceil');
     $('ldg-lda-result').textContent = length(ldaFt > 0 ? ldaFt : null, 'floor');
     $('ldg-margin').textContent = length(result.margin, 'floor');
-    $('ldg-margin').dataset.state = severity[result.distanceState];
+    const distanceSeverity = dryEstimate && result.distanceState === 'meets' ? 'partial' : severity[result.distanceState];
+    $('ldg-margin').dataset.state = distanceSeverity;
     $('ldg-weight-result').textContent = `${format(units.display(weightLb, 'weight'), 0, 'ceil')} / ${format(units.display(result.limit ?? MAX_LANDING_WEIGHT_LB, 'weight'), 0, 'floor')}`;
     $('ldg-weight-source').textContent = [Number.isFinite(weightLb) ? weightSource : '', result.limit === null ? 'STRUCTURAL CAP' : 'CLIMB LIMIT']
       .filter(Boolean).join(' · ');
-    $('ldg-along').textContent = format(result.wind?.along, 1);
-    $('ldg-crosswind').textContent = format(Math.abs(result.wind?.across), 1);
+    $('ldg-along').textContent = format(result.wind?.along);
+    $('ldg-crosswind').textContent = format(Math.abs(result.wind?.across));
     $('ldg-balked-rate').textContent = length(result.climb.balkedRate, 'floor');
-    $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient, 2);
-    $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient, 2);
-    $('ldg-distance-status').textContent = stateText[result.distanceState];
-    $('ldg-distance-status').dataset.state = severity[result.distanceState];
-    $('ldg-weight-status').textContent = stateText[result.weightState];
+    $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient);
+    $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient);
+    const surfaceStatus = { wet: 'NO WET DATA', contaminated: 'NO CONTAM. DATA' }[surface];
+    const dryStatus = dryEstimate && result.distanceState === 'meets' ? 'DRY PAVED EST.'
+      : dryEstimate && result.distanceState === 'fails' ? 'DRY EST. · SHORT' : null;
+    $('ldg-distance-status').textContent = dryStatus ?? surfaceStatus
+      ?? (!dryEstimate && imported && surface === 'unknown' ? 'CONFIRM SURFACE' : stateText[result.distanceState]);
+    $('ldg-distance-status').dataset.state = distanceSeverity;
+    $('ldg-weight-status').textContent = Number.isFinite(weightLb) && result.weightState === 'waiting' ? 'ENTER · GEAR EXT' : stateText[result.weightState];
     $('ldg-weight-status').dataset.state = severity[result.weightState];
   }
 

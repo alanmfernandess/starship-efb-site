@@ -59,7 +59,7 @@ export function createUnitControls(form) {
       return;
     }
     const converted = display(value, kind);
-    const rounded = Number(converted.toFixed(2));
+    const rounded = input.dataset.roundInput === 'ceil' ? Math.ceil(converted - 1e-9) : Number(converted.toFixed(2));
     const min = Number(input.dataset.min);
     const max = Number(input.dataset.max);
     const atLimit = converted <= min || rounded < min || converted >= max || rounded > max;
