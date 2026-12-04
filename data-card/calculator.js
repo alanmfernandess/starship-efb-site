@@ -11,6 +11,7 @@ import { nadpProfile } from './src/nadp.js';
 
 const tryChart = fn => { try { const value = fn(); return value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value)) ? null : value; } catch { return null; } };
 const finite = value => Number.isFinite(value);
+const outsideRange = ([, value, min = -Infinity, max = Infinity]) => finite(value) && (value < min || value > max);
 
 export function calculateTakeoffTorque({ oat, altitude, antiIce }) {
   if (!finite(oat) || !finite(altitude) || altitude < -2000 || altitude > 10000 || !['on', 'off'].includes(antiIce)) return null;
@@ -40,16 +41,20 @@ export function analyzeTakeoff(input) {
     obstacle: { state: 'waiting' },
     ceiling: oeiServiceCeiling({ oat: ceilingOat, weight, antiIce }),
   };
-  if (![oat, altitude, weight, runwayGradient, windSpeed].every(finite)
-      || (windSpeed !== 0 && ![windDirection, runwayHeading].every(finite))
-      || !['extended', 'retracted'].includes(flaps) || !['on', 'off'].includes(antiIce) || !['on', 'off'].includes(antiSkid)
-      || !['standard', 'nadp1', 'nadp2'].includes(nadp)
-      || altitude < 0 || altitude > 10000 || weight < 12000 || weight > 14900 || runwayGradient < -1 || runwayGradient > 2
-      || windSpeed < 0 || windSpeed > 60 || windDirection < 0 || windDirection > 360 || runwayHeading < 0 || runwayHeading > 360) {
-    return { valid: false, reason: 'WAITING', oei };
-  }
-  if (!wind) return { valid: false, reason: 'WIND OUT OF RANGE', oei };
-  const table = tryChart(() => takeoffFieldPerformance(oat, altitude, weight, flaps));
+  const tableInputs = [['oat', oat], ['altitude', altitude, 0, 10000], ['weight', weight, 12000, 14900]];
+  const correctionInputs = [['gradient', runwayGradient, -1, 2], ['wind-speed', windSpeed, 0, 60]];
+  if (windSpeed > 0) correctionInputs.push(['wind-direction', windDirection, 0, 360], ['runway-heading', runwayHeading, 0, 360]);
+  const inputs = [...tableInputs, ...correctionInputs];
+  if (!['extended', 'retracted'].includes(flaps) || !['on', 'off'].includes(antiIce) || !['on', 'off'].includes(antiSkid)
+      || !['standard', 'nadp1', 'nadp2'].includes(nadp)) return { valid: false, reason: 'CHECK CONFIGURATION', oei };
+  const table = tableInputs.every(field => finite(field[1]) && !outsideRange(field))
+    ? tryChart(() => takeoffFieldPerformance(oat, altitude, weight, flaps)) : null;
+  const speeds = table ? { vr: table.vr, v2: table.v2, v35: table.v35 } : null;
+  const outside = inputs.filter(outsideRange).map(([id]) => id);
+  if (outside.length) return { valid: false, reason: 'OUT OF RANGE', fields: outside, speeds, oei };
+  const missing = inputs.filter(([, value]) => !finite(value)).map(([id]) => id);
+  if (missing.length) return { valid: false, reason: 'ENTER', fields: missing, speeds, oei };
+  if (!wind) return { valid: false, reason: 'WIND OUT OF RANGE', speeds, oei };
   if (!table) return { valid: false, reason: 'OUT OF TABLE', oei };
   const correction = { runwayGradient, windComponent: headwind, antiSkid, antiIce };
   const baseline = runwayGradient === 0 && Math.abs(headwind) < 0.000001 && antiSkid === 'on';
@@ -70,7 +75,7 @@ export function analyzeTakeoff(input) {
     || oei.state !== 'available' || oei.obstacle.state === 'outside';
   const dispatch = fails ? 'DOES NOT MEET' : incomplete ? 'INCOMPLETE' : 'PARTIAL';
   return { valid: true, dispatch, profile: nadpProfile(nadp), wind: { headwind, crosswind: wind.across },
-    speeds: { v1, vr: table.vr, v2: table.v2, v35: table.v35 },
+    speeds: { v1, ...speeds },
     runway: { tofl, tora, margin: runwayMargin },
     limits: { climb: climbLimit, tire: tireLimit, limitingWeight },
     power: { torque }, oei, segments: { first, second, third, final, twoRate: two?.rate ?? null, twoGradient: two?.gradient ?? null },

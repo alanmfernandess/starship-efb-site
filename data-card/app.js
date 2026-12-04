@@ -18,6 +18,11 @@ const clear = () => ['v1','vr','v2','v35','tofl','margin','headwind','crosswind'
 const importedValue = (id, value) => units.write($(id), value);
 let importedFlight = false;
 let cruisePlan = null;
+let departureReference = null;
+const takeoffFieldLabels = {
+  oat: 'OAT', altitude: 'PRESS ALT', weight: 'T/O WEIGHT', gradient: 'RWY SLOPE',
+  'wind-speed': 'WIND', 'wind-direction': 'WIND FROM', 'runway-heading': 'RWY HEADING',
+};
 
 function displayedRange(min, max, formatter) {
   const low = formatter(min);
@@ -90,8 +95,14 @@ function clearObstacle() {
   units.write($('obstacle-distance'));
 }
 
+function clearDepartureRunway() {
+  departureReference = null;
+  for (const id of ['runway-heading', 'tora', 'gradient']) units.write($(id));
+}
+
 function clearImportedFlight() {
-  for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'runway-heading', 'tora', 'gradient', 'ceiling-oat']) units.write($(id));
+  for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
+  clearDepartureRunway();
   clearObstacle();
   $('origin-metar').textContent = '—';
   $('destination-metar').textContent = '—';
@@ -170,9 +181,18 @@ function refresh() {
   const margin = $('margin');
   margin.dataset.state = !result.valid || !Number.isFinite(result.runway.margin) ? ''
     : result.runway.margin < 0 ? 'bad' : 'ok';
-  if (!result.valid) { clear(); $('status').textContent = result.reason; $('status').dataset.state = ''; return; }
-  $('status').textContent = result.dispatch;
-  $('status').dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
+  const status = $('status');
+  if (!result.valid) {
+    clear();
+    for (const [id, value] of Object.entries(result.speeds ?? {})) set(id, value);
+    const fields = result.fields?.map(id => takeoffFieldLabels[id]).join(' / ');
+    status.textContent = fields ? `${result.reason} · ${fields}` : result.reason;
+    status.dataset.state = 'partial';
+    return;
+  }
+  const needsTora = result.dispatch === 'INCOMPLETE' && result.runway.tofl !== null && !(result.runway.tora > 0);
+  status.textContent = needsTora ? 'ENTER · TORA' : result.dispatch;
+  status.dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
   set('v1', result.speeds.v1, result.speeds.v1 == null ? 0 : Number.isInteger(result.speeds.v1) ? 0 : 1);
   set('vr', result.speeds.vr); set('v2', result.speeds.v2); set('v35', result.speeds.v35);
   setDimensional('tofl', result.runway.tofl, 'length', 'ceil');
@@ -223,9 +243,12 @@ uplinkForm.addEventListener('submit', async event => {
     $('origin').value = data.origin; $('destination').value = data.destination;
     importedValue('weight', data.weightLb);
     $('runway').value = data.runway || '';
-    $('runway-heading').value = '';
-    units.write($('tora'));
-    $('gradient').value = '';
+    const departure = data.departureRunway;
+    importedValue('runway-heading', departure?.headingTrue);
+    importedValue('tora', departure?.toraFt);
+    importedValue('gradient', departure?.slopePct);
+    departureReference = departure && Object.values(departure).some(Number.isFinite)
+      ? { origin: data.origin, runway: data.runway } : null;
     clearObstacle();
     $('ceiling-oat').value = '';
     $('origin-metar').textContent = data.originMetar || '—';
@@ -247,7 +270,11 @@ form.addEventListener('input', event => {
   if (event.target.tagName === 'SELECT') return;
   units.forget(event.target);
   landing.inputChanged(event.target.id);
-  if (event.target.id === 'origin' || event.target.id === 'runway') clearObstacle();
+  const { id, value } = event.target;
+  if (id === 'origin' || id === 'runway') {
+    clearObstacle();
+    if (departureReference && value.trim().toUpperCase() !== departureReference[id]) clearDepartureRunway();
+  }
   refresh();
 });
 form.addEventListener('change', event => {
