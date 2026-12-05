@@ -3,6 +3,7 @@ import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from 
 
 const stateText = { waiting: 'DATA REQUIRED', outside: 'OUT OF CHART', fails: 'DOES NOT MEET', meets: 'MEETS' };
 const severity = { waiting: '', outside: 'partial', fails: 'bad', meets: 'ok' };
+const landingIssues = { rwycc: 'SELECT RWYCC', nil: 'RWYCC 0 · NIL', 'anti-skid': 'LDF N/A · ANTI-SKID OFF' };
 const plannedSurfaceLabels = { dry: 'DRY (PLAN)', wet: 'WET (PLAN)', contaminated: 'CONTAM. (PLAN)' };
 const runwayFields = ['ldg-lda','ldg-heading','ldg-slope'];
 const fields = [...runwayFields, 'ldg-runway','ldg-oat','ldg-alt','ldg-wind-dir','ldg-wind','ldg-weight',
@@ -13,6 +14,8 @@ export function createLandingView(form, units, format) {
   const read = id => units.read($(id));
   const set = (id, value) => units.write($(id), value);
   const surfaceInput = $('ldg-surface');
+  const rwyccInput = $('ldg-rwycc');
+  surfaceInput.addEventListener('change', () => { rwyccInput.value = ''; });
   const plannedOption = new Option('', 'planned');
   let imported = null;
   let manualWeight = false;
@@ -20,6 +23,7 @@ export function createLandingView(form, units, format) {
   function resetSurface() {
     plannedOption.remove();
     surfaceInput.value = 'unknown';
+    rwyccInput.value = '';
   }
 
   function resetRunway() {
@@ -76,10 +80,13 @@ export function createLandingView(form, units, format) {
     const usePlannedSurface = surfaceInput.value === 'planned';
     const surface = usePlannedSurface ? imported.plannedSurface : surfaceInput.value;
     const dryEstimate = usePlannedSurface && surface === 'dry';
+    const nonDry = surface === 'wet' || surface === 'contaminated';
+    $('ldg-rwycc-field').hidden = !nonDry;
+    $('ldg-distance-label').textContent = nonDry ? 'LDG REQD · LDF' : 'LDG DIST · 50 FT';
     const result = analyzeLanding({
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
-      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface,
+      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface, rwycc: rwyccInput.value,
       gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
       gearRetractionAltitudeFt: read('ldg-ret-alt'), gearRetractionOatC: read('ldg-ret-oat'),
     });
@@ -88,7 +95,8 @@ export function createLandingView(form, units, format) {
     $('ldg-distance').textContent = length(result.distance, 'ceil');
     $('ldg-lda-result').textContent = length(ldaFt > 0 ? ldaFt : null, 'floor');
     $('ldg-margin').textContent = length(result.margin, 'floor');
-    const distanceSeverity = dryEstimate && result.distanceState === 'meets' ? 'estimate' : severity[result.distanceState];
+    const distanceSeverity = result.distanceIssue === 'nil' ? 'bad'
+      : (dryEstimate || nonDry) && result.distanceState === 'meets' ? 'estimate' : severity[result.distanceState];
     $('ldg-margin').dataset.state = distanceSeverity;
     $('ldg-weight-result').textContent = `${format(units.display(weightLb, 'weight'), 0, 'ceil')} / ${format(units.display(result.limit ?? MAX_LANDING_WEIGHT_LB, 'weight'), 0, 'floor')}`;
     $('ldg-weight-source').textContent = [Number.isFinite(weightLb) ? weightSource : '', result.limit === null ? 'STRUCTURAL CAP' : 'CLIMB LIMIT']
@@ -99,10 +107,11 @@ export function createLandingView(form, units, format) {
     $('ldg-balked-rate').textContent = length(result.climb.balkedRate, 'floor');
     $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient);
     $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient);
-    const surfaceStatus = { wet: 'NO WET DATA', contaminated: 'NO CONTAM. DATA' }[surface];
+    const ldfStatus = nonDry && result.distanceState === 'meets' ? 'FAA LDF EST.'
+      : nonDry && result.distanceState === 'fails' ? 'FAA LDF EST. · SHORT' : null;
     const dryStatus = dryEstimate && result.distanceState === 'meets' ? 'DRY PAVED EST.'
       : dryEstimate && result.distanceState === 'fails' ? 'DRY EST. · SHORT' : null;
-    $('ldg-distance-status').textContent = dryStatus ?? surfaceStatus
+    $('ldg-distance-status').textContent = landingIssues[result.distanceIssue] ?? ldfStatus ?? dryStatus
       ?? (!dryEstimate && imported && surface === 'unknown' ? 'CONFIRM SURFACE' : stateText[result.distanceState]);
     $('ldg-distance-status').dataset.state = distanceSeverity;
     $('ldg-weight-status').textContent = Number.isFinite(weightLb) && result.weightState === 'waiting' ? 'ENTER · GEAR EXT' : stateText[result.weightState];

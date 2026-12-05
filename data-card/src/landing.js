@@ -162,9 +162,15 @@ export function landingClimb({ gearExtensionOatC, gearExtensionAltitudeFt, gearR
   return { oeiGradient, balkedRate, balkedGradient: readTrace(balkedGradient, adjustedY) };
 }
 
+// FAA AC 91-79B, Table 3-1 (p. 3-3), turboprop row. AFM 5-72 includes
+// propeller drag from ground fine after touchdown. The factors include 15%.
+const landingDistanceFactors = new Map([
+  ['5-grooved', 1.92], ['5-smooth', 2.00], ['4', 2.20], ['3', 2.40], ['2', 2.70], ['1', 2.90],
+]);
+
 export function analyzeLanding(input) {
   const { oatC, altitudeFt, weightLb, gearExtensionAltitudeFt, gearExtensionOatC, slopePct, windKt, windFrom,
-    runwayHeading, ldaFt, antiIce, surface, runway } = input;
+    runwayHeading, ldaFt, antiIce, antiSkid, surface, runway, rwycc } = input;
   const windReady = hasRunwayWindInputs(windKt, windFrom, runwayHeading);
   let wind = null;
   if (windReady) {
@@ -173,7 +179,17 @@ export function analyzeLanding(input) {
     }
   }
   const slopeAndWeatherReady = windReady && [oatC, altitudeFt, weightLb, slopePct].every(Number.isFinite);
-  const distance = surface === 'dry' && wind ? landingDistance({ ...input, headwindKt: wind.along }) : null;
+  const nonDry = surface === 'wet' || surface === 'contaminated';
+  const factor = nonDry ? landingDistanceFactors.get(rwycc) : undefined;
+  // The generic estimate models normal braking. The AFM's anti-skid OFF
+  // correction is a dry-runway result (AFM 4-29–4-30 and 5-72).
+  const distanceIssue = !nonDry ? null
+    : rwycc === '0' ? 'nil'
+    : factor === undefined ? 'rwycc'
+    : antiSkid !== 'on' ? 'anti-skid' : null;
+  const canReadDryChart = surface === 'dry' || (nonDry && distanceIssue === null);
+  const dryDistance = canReadDryChart && wind ? landingDistance({ ...input, headwindKt: wind.along }) : null;
+  const distance = dryDistance === null ? null : dryDistance * (factor ?? 1);
   const hasLda = Number.isFinite(ldaFt) && ldaFt > 0 && /^(0[1-9]|[12]\d|3[0-6])[LRC]?$/.test(runway);
   const margin = distance !== null && hasLda ? ldaFt - distance : null;
   const limit = landingWeightLimit({ oatC: gearExtensionOatC, gearAltitudeFt: gearExtensionAltitudeFt, antiIce });
@@ -181,7 +197,9 @@ export function analyzeLanding(input) {
   const weightState = weightLb > MAX_LANDING_WEIGHT_LB || (limit !== null && weightLb > limit) ? 'fails'
     : ![weightLb, gearExtensionAltitudeFt, gearExtensionOatC].every(Number.isFinite) ? 'waiting'
       : limit === null || weightLb < 11000 ? 'outside' : 'meets';
-  const distanceState = (surface !== 'dry' && surface !== 'unknown') || (surface === 'dry' && slopeAndWeatherReady && distance === null) ? 'outside'
-    : margin === null ? 'waiting' : margin < 0 ? 'fails' : 'meets';
-  return { vref: landingVref(weightLb), distance, margin, limit, climb, wind, weightState, distanceState };
+  const surfaceSupported = surface === 'dry' || surface === 'unknown' || nonDry;
+  const outside = !surfaceSupported || distanceIssue === 'nil' || distanceIssue === 'anti-skid'
+    || (canReadDryChart && slopeAndWeatherReady && distance === null);
+  const distanceState = outside ? 'outside' : margin === null ? 'waiting' : margin < 0 ? 'fails' : 'meets';
+  return { vref: landingVref(weightLb), distance, margin, limit, climb, wind, weightState, distanceState, distanceIssue };
 }

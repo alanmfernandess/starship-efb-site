@@ -266,14 +266,14 @@
                     <div class="card-row"><dt>CROSSWIND</dt><dd><output id="ldg-crosswind">—</output><small>kt</small></dd></div>
                   </dl>
                   <dl class="card-column" aria-label="Runway performance">
-                    <div class="card-row"><dt>LDG DIST · 50 FT</dt><dd><output id="ldg-distance">—</output><small data-unit-label="length">ft</small></dd></div>
+                    <div class="card-row"><dt id="ldg-distance-label">LDG DIST · 50 FT</dt><dd><output id="ldg-distance">—</output><small data-unit-label="length">ft</small></dd></div>
                     <div class="card-row"><dt>LDA</dt><dd><output id="ldg-lda-result">—</output><small data-unit-label="length">ft</small></dd></div>
                     <div class="card-row"><dt>RWY MARGIN</dt><dd><output id="ldg-margin">—</output><small data-unit-label="length">ft</small></dd></div>
                   </dl>
                 </div>
               </section>
               <div class="card-meta">
-                <p class="footnote">FLAPS EXT · GROUND FINE · NO ICE ACCUMULATION</p>
+                <p class="footnote">FLAPS EXT · GROUND FINE · NO AIRFRAME ICE</p>
                 <output id="ldg-distance-status" class="status" aria-live="polite">DATA REQUIRED</output>
               </div>
             </div>
@@ -290,6 +290,19 @@
                 <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="ldg-wind" inputmode="decimal" data-number placeholder="—"></label>
                 <label class="field"><span class="label">LDG WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="ldg-weight" data-input-unit="weight" data-round-input="ceil" data-min="11000" data-max="14900" inputmode="decimal" data-number placeholder="—"></label>
                 <label class="field"><span class="label">SURFACE</span><select id="ldg-surface"><option value="unknown">UNCONFIRMED</option><option value="dry">DRY PAVED</option><option value="wet">WET</option><option value="contaminated">CONTAMINATED</option></select></label>
+                <label class="field" id="ldg-rwycc-field" hidden>
+                  <span class="label">RWYCC</span>
+                  <select id="ldg-rwycc">
+                    <option value="">SELECT</option>
+                    <option value="5-grooved">5 · GRV/PFC</option>
+                    <option value="5-smooth">5 · SMOOTH</option>
+                    <option value="4">4 · GOOD-MED</option>
+                    <option value="3">3 · MEDIUM</option>
+                    <option value="2">2 · MED-POOR</option>
+                    <option value="1">1 · POOR</option>
+                    <option value="0">0 · NIL</option>
+                  </select>
+                </label>
               </div>
               <div class="control-grid">
                 <fieldset class="control">
