@@ -48,11 +48,18 @@ function plannedLevel(altitudeFt) {
   return `${lengthText(altitudeFt)} ${units.label('length')}`;
 }
 
+function flightDuration(seconds) {
+  if (!Number.isSafeInteger(seconds) || seconds <= 0) return '—';
+  const minutes = Math.round(seconds / 60);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 function renderCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
   const hasRoute = cruisePlan?.origin === $('origin').value.trim().toUpperCase()
     && cruisePlan?.destination === $('destination').value.trim().toUpperCase();
-  const plan = hasRoute ? cruisePlan.result[antiIce] : null;
+  const plan = hasRoute ? cruisePlan.result?.[antiIce] : null;
+  $('cruise-enroute').textContent = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
   const status = $('cruise-status');
   const margin = $('cruise-margin');
   const levelRows = $('cruise-levels');
@@ -300,7 +307,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('altitude', weather?.pressureAltitudeFt);
     importWindDirection($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', weather?.windSpeedKt);
-    if (data.cruise) cruisePlan = { origin: data.origin, destination: data.destination, result: data.cruise };
+    cruisePlan = { origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     importedFlight = true;
     uplinkValid(true); refresh();
