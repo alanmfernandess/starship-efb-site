@@ -536,3 +536,69 @@ select {
 .app .trajectory-plot svg { display:block; }
 .app .oei-review-head > span { margin-inline-start:auto; }
 .app #takeoff-vs-row output { font-size:clamp(21px,3.4vw,28px); line-height:1.05; }
+
+/* Shared phosphor identity, startup and logbook. */
+.starship-mark { background: var(--beam); mask: url("./assets/starship-mark.png") center / contain no-repeat; aspect-ratio: 1114 / 372; }
+.brand.starship-mark { width: clamp(110px, 21vw, 190px); max-width: 100%; }
+.brand.starship-mark::before { content: none; }
+.phase-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.app > footer [data-local-clock] { margin-inline-start: auto; color: var(--beam); white-space: nowrap; }
+#module-redraw-status:empty { display: none; }
+#module-redraw-status { font-size: max(11px, .75em); }
+#startup { position: fixed; inset: 0; z-index: 50; display: grid; place-items: safe center; overflow-y: auto;
+  padding: max(14px, env(safe-area-inset-top)) max(2ch, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left));
+  background: repeating-linear-gradient(transparent 0 2px,#0003 2px 3px), repeating-linear-gradient(90deg,transparent 0 2px,#0001 2px 3px),
+    radial-gradient(ellipse at 47% 45%,var(--field),var(--tube) 85%); }
+.startup-inner { width: min(100%, 800px); }
+.startup-stage { position: relative; display: grid; place-items: center; height: clamp(150px, 52svh, 520px); overflow: hidden;
+  filter: drop-shadow(2px 0 0 color-mix(in srgb,var(--beam) 23%,transparent)) drop-shadow(0 0 7px var(--rule)); }
+#startup-mark { width: 85%; clip-path: inset(0 0 100% 0); }
+.startup-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(transparent 89%,var(--scan-band) 94%,transparent 100%) no-repeat;
+  background-size: 100% 110px; animation: startup-sync 5.8s linear infinite; }
+#startup[data-ready] .startup-stage::after { display: none; }
+@keyframes startup-sync { from { background-position: 0 -110px; } to { background-position: 0 calc(100% + 110px); } }
+.startup-label,.startup-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.startup-footer { min-height: 54px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.startup-footer [data-local-clock] { margin-inline-start: auto; }
+.startup-progress { display: grid; grid-template-columns: repeat(25,minmax(0,1fr)); gap: 3px; margin: 8px 0 12px; }
+.startup-progress span { height: 12px; background: color-mix(in srgb,var(--beam) 15%,var(--tube)); }
+.startup-progress span[data-lit] { background: var(--beam); box-shadow: 0 0 5px var(--rule); }
+@media (prefers-reduced-motion: reduce) { .startup-stage::after { animation: none; } }
+@media (max-width: 470px) { .phase-control { font-size: .83em; } #startup-mark { width: 94%; } }
+@media (max-height: 350px) and (max-width: 610px) {
+  .app > footer { position: sticky; bottom: 0; z-index: 3; background: var(--tube); }
+}
+#logbook-view .log-title label { display: flex; align-items: center; gap: 8px; }
+#logbook-view .log-title select { width: auto; }
+#logbook-view { --warm: var(--qualified); padding: 12px 0; }
+#logbook-view [hidden]{display:none!important}
+#logbook-view :is(h1,h2,p,dl,dt,dd,ul){margin:0}
+#logbook-view :is(h1,h2,strong){color:var(--beam);font:inherit;text-shadow:0 0 6px color-mix(in srgb,var(--beam),transparent 70%)}
+#logbook-view :is(button,input,select,textarea){font:inherit;color:var(--beam);background:var(--tube);border:1px solid var(--rule);border-radius:0;min-height:44px;padding:6px 9px;min-width:0;max-width:100%}
+#logbook-view :is(input,select,textarea){width:100%}
+#logbook-view :is(button,summary,select){cursor:pointer}
+#logbook-view :is(button[aria-pressed="true"],button[aria-current="true"],.primary){color:var(--tube);background:var(--beam)}
+#logbook-view :focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+#logbook-view label{display:grid;gap:4px;min-width:0;font-size:.875em}
+#logbook-view :is(.log-title,.log-flight,.log-footer,.log-detail>header){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rule)}
+#logbook-view .cursor-block{display:inline-block;width:.7ch;height:.72em;background:var(--beam);box-shadow:0 0 8px var(--rule)}
+#logbook-view .log-title{border-bottom-style:dashed}
+#logbook-view small{display:block;font-size:.8em}
+#logbook-view .log-content{display:grid;grid-template-columns:minmax(0, 2fr) minmax(0,3fr);gap:18px;padding:14px 0}
+#logbook-view .log-index{display:grid;align-content:start;gap:8px;min-width:0}
+#logbook-view nav,#logbook-view .log-actions{display:flex;gap:8px;flex-wrap:wrap}
+#logbook-view nav button{flex:1 1 auto}
+#logbook-view ul{list-style:none;padding:0;display:grid;gap:5px}
+#logbook-view li button{width:100%;text-align:left;display:grid;gap:2px}
+#logbook-view .log-detail{min-width:0;border-left:1px solid var(--rule);padding-left:18px}
+#logbook-view .log-detail>header{padding-top:0}
+#logbook-view :is(dl,.log-fields){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 0}
+#logbook-view dt{font-size:.8em}
+#logbook-view dd{color:var(--beam)}
+#logbook-view .log-wide{grid-column:1/-1}
+#logbook-view #sl-notes p,#logbook-view #sl-resolution:not(:empty){margin:0 0 10px;white-space:pre-wrap}
+#logbook-view :is(summary,.log-actions){margin-top:8px}
+#logbook-view :is(#sl-status,#sl-message){color:var(--warm)}
+#logbook-view .log-footer{border-top:1px solid var(--rule);border-bottom:0;font-size:.8em}
+@media(max-width:650px){#logbook-view .log-content{display:flex;flex-direction:column;gap:14px}#logbook-view .log-detail{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0}#logbook-view #sl-editor{order:-1}}

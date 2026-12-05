@@ -33,14 +33,23 @@
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
-    <div class="app">
+    <section id="startup" aria-label="Starship startup">
+      <div class="startup-inner">
+        <div class="startup-stage"><div id="startup-mark" class="starship-mark" role="img" aria-label="Beechcraft Starship 1"></div></div>
+        <div class="startup-label"><output id="startup-status" aria-live="polite">CRT INITIALIZING</output><span id="startup-percent" aria-hidden="true">00%</span></div>
+        <div id="startup-progress" class="startup-progress" role="progressbar" aria-label="Startup" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        <div class="startup-footer"><button id="startup-enter" type="button" hidden>ENTER EFB</button><span>SIM ONLY</span><time data-local-clock aria-label="Local device time">--:--:--</time></div>
+      </div>
+    </section>
+    <div class="app" inert>
       <header class="topbar">
-        <div class="brand"><h1>STARSHIP EFB</h1></div>
+        <div class="brand starship-mark" role="img" aria-label="Beechcraft Starship 1"></div>
         <nav class="phase-nav" aria-label="EFB modules">
           <button class="phase-control" type="button" data-phase="takeoff" aria-pressed="true" aria-controls="takeoff-view" aria-keyshortcuts="F1"><kbd aria-hidden="true">F1</kbd> TAKEOFF</button>
           <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view" aria-keyshortcuts="F2"><kbd aria-hidden="true">F2</kbd> CRUISE</button>
           <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view" aria-keyshortcuts="F3"><kbd aria-hidden="true">F3</kbd> LANDING</button>
           <button class="phase-control" type="button" data-phase="mmel" aria-pressed="false" aria-controls="mmel-view" aria-keyshortcuts="F4"><kbd aria-hidden="true">F4</kbd> MMEL</button>
+          <button class="phase-control" type="button" data-phase="logbook" aria-pressed="false" aria-controls="logbook-view" aria-keyshortcuts="F5"><kbd aria-hidden="true">F5</kbd> LOGBOOK</button>
         </nav>
         <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
           <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false">
@@ -497,11 +506,54 @@
     </section>
   </div>
 </section>
+<section id="logbook-view" aria-label="Failure logbook" hidden>
+  <div class="log-title"><h1>F5 · FAILURE LOGBOOK</h1><label>PHOSPHOR <select id="logbook-phosphor"><option value="green">GREEN</option><option value="amber">AMBER</option></select></label></div>
+  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><button type="button" id="sl-new">+ LOG FAILURE</button></div>
+  <div class="log-content">
+    <section class="log-index" aria-label="Failure records">
+      <nav aria-label="Logbook views"><button type="button" data-view="flight" aria-pressed="true">THIS FLIGHT</button><button type="button" data-view="history" aria-pressed="false">HISTORY</button></nav>
+      <label>SEARCH LOG <input id="sl-search" type="search" placeholder="Failure, tail or airport"></label>
+      <label>STATUS <select id="sl-filter"><option value="">ALL</option><option>OPEN</option><option>RESOLVED</option></select></label>
+      <output class="log-count" id="sl-count" aria-live="polite"></output>
+      <ul id="sl-list" aria-label="Matching reports"></ul>
+    </section>
+    <section class="log-detail" id="sl-detail" aria-labelledby="sl-detail-title">
+      <header><h2 id="sl-detail-title"></h2><span id="sl-status"></span></header>
+      <dl id="sl-facts"></dl>
+      <div id="sl-notes"></div>
+      <p id="sl-resolution"></p>
+      <div class="log-actions"><button type="button" id="sl-edit">EDIT REPORT</button><button type="button" id="sl-resolve">MARK RESOLVED</button></div>
+    </section>
+    <section class="log-detail" id="sl-editor" aria-labelledby="sl-editor-title" hidden>
+      <header><h2 id="sl-editor-title">NEW FAILURE REPORT</h2></header>
+      <form id="sl-form">
+        <div class="log-fields">
+          <label>FLIGHT PHASE <select name="phase" required><option value="">SELECT PHASE</option><option>PREFLIGHT</option><option>TAXI</option><option>TAKEOFF</option><option>CLIMB</option><option>CRUISE</option><option>DESCENT</option><option>APPROACH</option><option>LANDING</option></select></label>
+          <label>EVENT TIME · UTC <input name="time" type="time" required></label>
+          <label class="log-wide">FAILURE <select name="failure" required><option value="">SELECT FAILURE</option><option value="UNKNOWN">UNIDENTIFIED / OTHER</option>
+            <optgroup label="Major systems"><option>L ENGINE FAILURE</option><option>R ENGINE FIRE</option><option>CABIN OUTFLOW VALVE</option><option>LOW GEAR HYD FLUID</option></optgroup>
+            <optgroup label="Breaker protected"><option>L PFD</option><option>ANTI-SKID</option><option>FLAP INDICATION</option></optgroup>
+            <optgroup label="Power distribution"><option>BUS TIE FAULT</option><option>EICAS AUX BATT</option></optgroup>
+          </select></label>
+          <label class="log-wide"><span id="sl-note-label">OBSERVATION · OPTIONAL</span><textarea name="symptom" rows="2" maxlength="240" placeholder="What did you see or hear?"></textarea></label>
+        </div>
+        <details><summary>POST-FLIGHT DETAILS</summary><div class="log-fields">
+          <label class="log-wide">ACTION TAKEN <textarea name="action" rows="2" maxlength="240"></textarea></label>
+          <label class="log-wide">FLIGHT OUTCOME <select name="outcome"><option value="">UNRECORDED</option><option>CONTINUED</option><option>RETURNED</option><option>DIVERTED</option><option>ABORTED</option></select></label>
+        </div></details>
+          <label id="sl-custom-field" hidden>FAILURE NAME · OPTIONAL <input name="customFailure" maxlength="60" autocomplete="off"></label>
+        <div class="log-actions"><button class="primary" id="sl-save" type="button">SAVE REPORT</button><button type="button" id="sl-cancel">CANCEL</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="log-footer"><output id="sl-message" aria-live="polite"></output><span>BLACK SQUARE CATALOG · SAMPLE</span></div>
+</section>
       </main>
       <footer>
-        <span id="footer-aircraft">BEECHCRAFT 2000</span>
+        <span id="footer-aircraft" aria-label="Aircraft registration">—</span>
+        <output id="module-redraw-status"></output>
         <button id="fullscreen" type="button" aria-live="polite" hidden>FULL SCREEN</button>
-        <span>SIM ONLY</span>
+        <time data-local-clock aria-label="Local device time">--:--:--</time>
       </footer>
     </div>
   <script type="module" src="./app.js"></script>

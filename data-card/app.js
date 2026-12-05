@@ -1,3 +1,5 @@
+import { startTerminal } from './startup.js';
+import { createLogbook } from './logbook.js';
 import { createOeiReview } from './oei-review.js';
 import { createTerminalRedraw } from './terminal-redraw.js';
 import { createRunwayPlot } from './runway-plot.js';
@@ -11,6 +13,7 @@ import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from 
 
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
+const logbook = createLogbook($('logbook-view'));
 const units = createUnitControls(form);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
@@ -122,6 +125,8 @@ function clearDepartureRunway() {
 }
 
 function clearImportedFlight() {
+  $('footer-aircraft').textContent = '—';
+  logbook.setFlight(null);
   runwayCourses = null;
   for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
   clearDepartureRunway();
@@ -286,6 +291,8 @@ uplinkForm.addEventListener('submit', async event => {
     const payload = await response.json();
     if (!response.ok || !payload.ok) throw new Error('uplink');
     const data = payload.data;
+    $('footer-aircraft').textContent = data.registration ?? '—';
+    logbook.setFlight(data);
     $('origin').value = data.origin; $('destination').value = data.destination;
     importedValue('weight', data.weightLb);
     $('runway').value = data.runway || '';
@@ -340,7 +347,7 @@ form.addEventListener('change', event => {
 form.addEventListener('submit', event => event.preventDefault());
 
 const main = document.querySelector('main');
-const terminalRedraw = createTerminalRedraw(main, $('footer-aircraft'));
+const terminalRedraw = createTerminalRedraw(main, $('module-redraw-status'));
 const phaseControls = [...document.querySelectorAll('.phase-control')];
 for (const control of phaseControls) {
   control.addEventListener('click', () => {
@@ -351,7 +358,8 @@ for (const control of phaseControls) {
     $('cruise-view').hidden = !cruise;
     $('landing-view').hidden = phase !== 'landing';
     $('mmel-view').hidden = phase !== 'mmel';
-    form.hidden = phase === 'mmel';
+    $('logbook-view').hidden = phase !== 'logbook';
+    form.hidden = phase === 'mmel' || phase === 'logbook';
     $('origin').readOnly = cruise;
     $('destination').readOnly = cruise;
     main.scrollTop = 0;
@@ -362,7 +370,7 @@ for (const control of phaseControls) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const control = phaseControls.find(button => button.getAttribute('aria-keyshortcuts') === event.key);
   if (!control) return;
   event.preventDefault();
@@ -377,13 +385,19 @@ $('phosphor').addEventListener('change', event => {
   document.querySelector('meta[name="theme-color"]').content = screenColor;
 });
 
+const logbookPhosphor = $('logbook-phosphor');
+logbookPhosphor.addEventListener('change', () => {
+  $('phosphor').value = logbookPhosphor.value;
+  $('phosphor').dispatchEvent(new Event('change', { bubbles: true }));
+});
+$('phosphor').addEventListener('change', () => { logbookPhosphor.value = $('phosphor').value; });
+
 const fullscreenButton = $('fullscreen');
 const fullscreenMode = matchMedia('(display-mode: fullscreen)');
 const canEnterFullscreen = navigator.maxTouchPoints > 0 && document.fullscreenEnabled;
 function updateFullscreenControl() {
   const needsButton = canEnterFullscreen && !fullscreenMode.matches && !document.fullscreenElement;
   fullscreenButton.hidden = !needsButton;
-  $('footer-aircraft').hidden = needsButton;
 }
 fullscreenMode.addEventListener('change', updateFullscreenControl);
 document.addEventListener('fullscreenchange', updateFullscreenControl);
@@ -403,3 +417,5 @@ updateFullscreenControl();
 
 oeiReview.showPhase('takeoff');
 refresh();
+
+startTerminal(document);

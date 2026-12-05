@@ -16,10 +16,12 @@ export function createTerminalRedraw(main, indicator) {
     if (reducedMotion.matches || typeof main.animate !== 'function') return;
 
     const screen = main.querySelector('#' + phase + '-view');
-    const blocks = Array.from(screen.querySelectorAll(phase === 'mmel'
-      ? '.mmel-bar, #mmel-index, #mmel-detail'
-      : '.phase-card, .phase-inputs, .phase-details'));
-    if (phase !== 'mmel') {
+    const selectors = {
+      mmel: '.mmel-bar, #mmel-index, #mmel-detail',
+      logbook: '.log-title, .log-flight, .log-index, .log-detail, .log-footer',
+    };
+    const blocks = Array.from(screen.querySelectorAll(selectors[phase] ?? '.phase-card, .phase-inputs, .phase-details'));
+    if (!Object.hasOwn(selectors, phase)) {
       blocks.unshift(main.querySelector('.flight-strip'));
       if (phase !== 'cruise') blocks.push(main.querySelector(phase === 'takeoff'
         ? '#oei-departure-review' : '#oei-arrival-review'));
