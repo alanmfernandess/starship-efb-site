@@ -1,3 +1,4 @@
+import { bindTerminalSelects, createTerminalOptions } from './terminal-options.js';
 import { startTerminal } from './startup.js';
 import { createLogbook } from './logbook.js';
 import { createOeiReview } from './oei-review.js';
@@ -13,7 +14,7 @@ import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from 
 
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
-const logbook = createLogbook($('logbook-view'));
+const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset);
 const units = createUnitControls(form);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
@@ -370,39 +371,13 @@ for (const control of phaseControls) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (!$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.defaultPrevented || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const control = phaseControls.find(button => button.getAttribute('aria-keyshortcuts') === event.key);
   if (!control) return;
   event.preventDefault();
   control.click();
   control.focus();
 });
-
-$('phosphor').addEventListener('change', event => {
-  const screen = document.documentElement;
-  screen.dataset.phosphor = event.target.value;
-  const screenColor = getComputedStyle(screen).getPropertyValue('--tube').trim();
-  document.querySelector('meta[name="theme-color"]').content = screenColor;
-});
-
-const auxiliaryPhosphorControls = [$('logbook-phosphor')];
-const primaryPhosphor = $('phosphor');
-function setPhosphor(value) {
-  primaryPhosphor.value = value;
-  primaryPhosphor.dispatchEvent(new Event('change', { bubbles: true }));
-}
-for (const control of auxiliaryPhosphorControls) {
-  control.addEventListener('change', () => setPhosphor(control.value));
-}
-const phosphorKey = 'starship.efb.phosphor';
-primaryPhosphor.addEventListener('change', () => {
-  for (const control of auxiliaryPhosphorControls) control.value = primaryPhosphor.value;
-  try { localStorage.setItem(phosphorKey, primaryPhosphor.value); } catch { /* Device storage can be disabled. */ }
-});
-try {
-  const previous = localStorage.getItem(phosphorKey);
-  if (previous === 'amber') setPhosphor(previous);
-} catch { /* Green is the default. */ }
 
 const fullscreenButton = $('fullscreen');
 const fullscreenMode = matchMedia('(display-mode: fullscreen)');
@@ -430,4 +405,5 @@ updateFullscreenControl();
 oeiReview.showPhase('takeoff');
 refresh();
 
+bindTerminalSelects(createTerminalOptions($('terminal-options')));
 startTerminal(document);

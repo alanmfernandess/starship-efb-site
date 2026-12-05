@@ -1,4 +1,9 @@
-export function createLogbook(app) {
+import { failureCatalog } from './failure-catalog.js';
+import { createTerminalOptions, numberedOptions } from './terminal-options.js';
+import { appendLogEvent, mergeLogbookReports, validLogbookReport } from './logbook-model.js';
+import { createLogbookSync } from './logbook-sync.js';
+
+export function createLogbook(app, connection) {
   const get = id => app.querySelector('#sl-' + id);
   const storageKey = 'starship.efb.failure-logbook.v1';
   const unlinked = { id:'unlinked', tail:'—', route:'—' };
@@ -7,8 +12,7 @@ export function createLogbook(app) {
   function loadRecords() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-      return Array.isArray(saved) ? saved.filter(record => typeof record?.key === 'string'
-        && typeof record.failure === 'string' && typeof record.time === 'string') : [];
+      return Array.isArray(saved) ? saved.filter(validLogbookReport) : [];
     } catch {
       return [];
     }
@@ -16,6 +20,8 @@ export function createLogbook(app) {
 
   let records = loadRecords();
   let view = 'flight';
+  let filter = '';
+  let syncState = {};
   let selected;
   let draftFlight;
   let editing = false;
@@ -23,20 +29,40 @@ export function createLogbook(app) {
   const form = get('form');
   const inputs = form.elements;
   const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+  const openOptions = createTerminalOptions(get('catalog'));
+  const content = app.querySelector('.log-content');
+  const syncConfig = connection.apiKey && connection.endpoint?.startsWith('https:')
+    ? { url:new URL(connection.endpoint).origin, key:connection.apiKey } : null;
+  const sync = createLogbookSync(syncConfig, state => {
+    syncState = state;
+    get('sync-status').textContent = state.pending || state.issue ? 'SYNC PENDING'
+      : state.signedIn ? 'SYNCED' : 'LOCAL LOGBOOK';
+    for (const id of ['email','code','send','verify']) get(id).disabled = state.signedIn || !state.available;
+    for (const id of ['import','signout']) { get(id).hidden = !state.signedIn; get(id).disabled = !state.signedIn; }
+  });
+  function syncNow() { return sync.sync(incoming => {
+    records = mergeLogbookReports(records,incoming);
+    if (!persist()) throw new Error('LOCAL STORAGE UNAVAILABLE');
+    render();
+  }); }
+
   function persist() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(records));
+      return true;
     } catch {
       get('message').textContent += ' · STORAGE UNAVAILABLE';
+      return false;
     }
   }
 
+  const statusLabel = status => status === 'RESOLVED' ? 'CLOSED' : status;
   function render() {
     const search = get('search').value.trim().toUpperCase();
-    const filter = get('filter').value;
-    const matches = records.filter(record => (view === 'history' || record.id === flight.id)
+
+    const matches = records.filter(record => (view === 'history' || (view === 'open' ? record.status === 'OPEN' && flight.tail !== '—' && record.tail === flight.tail : record.id === flight.id))
       && (!filter || record.status === filter)
-      && [record.failure,record.route,record.tail,record.symptom].join(' ').toUpperCase().includes(search));
+      && [record.failure,record.route,record.tail,record.symptom,record.context].join(' ').toUpperCase().includes(search));
     const report = matches.find(record => record.key === selected) ?? matches[0];
     selected = report?.key;
     get('count').textContent = matches.length + ' REPORT' + (matches.length === 1 ? '' : 'S');
@@ -46,26 +72,47 @@ export function createLogbook(app) {
       button.type = 'button';
       button.dataset.key = record.key;
       button.setAttribute('aria-current', String(record.key === selected && !editing));
-      button.append(node('span', record.failure), node('small', record.phase+' · '+record.time+'Z · '+record.status));
+      button.append(node('span', record.failure), node('small', record.phase+' · '+record.time+'Z · '+statusLabel(record.status)));
       item.append(button);
       return item;
     }));
     get('editor').hidden = !editing;
     get('detail').hidden = editing;
     get('detail-title').textContent = report?.failure ?? 'NO MATCHING REPORTS';
-    get('status').textContent = report?.status ?? '';
+    get('status').textContent = statusLabel(report?.status ?? '');
     get('edit').hidden = !report;
     get('resolve').hidden = report?.status !== 'OPEN';
     get('facts').replaceChildren();
     get('notes').replaceChildren();
+    get('timeline').replaceChildren();
+    get('related').replaceChildren();
+    for (const id of ['link','event-key','note-key','timeline-title']) get(id).hidden = !report;
     get('resolution').textContent = report?.resolution ?? '';
     if (!report) return;
-    for (const [label,value] of [['AIRCRAFT',report.tail],['ROUTE',report.route],['EVENT · UTC',report.date+' '+report.time+'Z'],['PHASE',report.phase],['OUTCOME',report.outcome || 'UNRECORDED']]) {
+    const related = report.incident ? records.filter(item => item.incident === report.incident && item.key !== report.key) : [];
+    if (related.length) {
+      get('related').append(node('small','LINKED INCIDENT'));
+      for (const item of related) {
+        const button = node('button', item.time + 'Z · ' + item.failure);
+        button.type = 'button';
+        button.addEventListener('click', () => { chooseView('history'); selected = item.key; filter = ''; get('search').value = ''; render(); });
+        get('related').append(button);
+      }
+    }
+    const initial = { at:report.date+'T'+report.time, kind:'OBSERVED', note:report.originalSymptom ?? report.symptom ?? '' };
+    for (const event of [initial,...(report.timeline ?? [])]) {
+      get('timeline').append(node('li', event.at.slice(0,16).replace('T',' ')+'Z · '+event.kind+(event.note ? ' · '+event.note : '')));
+    }
+    const previous = report.catalogFailure && report.catalogFailure !== 'UNKNOWN' && records.find(item =>
+      item.tail === report.tail && item.key !== report.key && item.catalogFailure === report.catalogFailure
+        && (item.date+' '+item.time)<(report.date+' '+report.time));
+    if (previous) get('related').append(node('p','PREVIOUS REPORT · '+previous.date+' '+previous.time+'Z'));
+    for (const [label,value] of [['AIRCRAFT',report.tail],['ROUTE',report.route],['EVENT · UTC',report.date+' '+report.time+'Z'],['PHASE',report.phase],['OUTCOME',report.outcome || 'UNRECORDED'],['FAULT STATE',report.faultState || 'ACTIVE']]) {
       const pair = node('div','');
       pair.append(node('dt',label),node('dd',value));
       get('facts').append(pair);
     }
-    for (const [label,value] of [['OBSERVATION',report.symptom],['ACTION TAKEN',report.action]]) {
+    for (const [label,value] of [['OBSERVATION',report.symptom],['ACTION TAKEN',report.action],['CONTEXT',report.context]]) {
       if (value) get('notes').append(node('small',label),node('p',value));
     }
   }
@@ -85,31 +132,36 @@ export function createLogbook(app) {
     form.reset();
     draftFlight = flight;
     inputs.time.value = new Date().toISOString().slice(11,16);
-    form.querySelector('details').open = false;
+    postFlight(false);
+    updateFields();
     editing = true;
     get('message').textContent = '';
     syncObservation();
     render();
-    inputs.phase.focus();
+    get('phase-key').focus();
   });
   get('edit').addEventListener('click', () => {
     editingReport = records.find(record => record.key === selected);
     get('editor-title').textContent = 'EDIT FAILURE REPORT';
-    for (const key of ['phase','time','symptom','action','outcome']) inputs[key].value = editingReport[key] ?? '';
+    for (const key of ['phase','time','symptom','action','outcome','context']) inputs[key].value = editingReport[key] ?? '';
     inputs.failure.value = editingReport.catalogFailure ?? editingReport.failure;
     if (!inputs.failure.value) inputs.failure.value = 'UNKNOWN';
     inputs.customFailure.value = editingReport.customFailure ?? '';
-    form.querySelector('details').open = true;
+    postFlight(false);
+    updateFields();
     editing = true;
     syncObservation();
     render();
-    inputs.phase.focus();
+    get('phase-key').focus();
   });
   get('cancel').addEventListener('click', () => { editing = false; render(); get('new').focus(); });
-  inputs.failure.addEventListener('change', syncObservation);
   inputs.symptom.addEventListener('input', () => inputs.symptom.setCustomValidity(''));
   form.addEventListener('submit', event => event.preventDefault());
   get('save').addEventListener('click', () => {
+    if (!inputs.phase.value || (!inputs.failure.value && !inputs.symptom.value.trim())) {
+      get('message').textContent = 'ENTER PHASE AND FAILURE OR OBSERVATION';
+      return;
+    }
     if (!form.reportValidity()) return;
     if (inputs.symptom.required && !inputs.symptom.value.trim()) {
       inputs.symptom.setCustomValidity('Describe the observed symptom.');
@@ -117,30 +169,207 @@ export function createLogbook(app) {
       return;
     }
     const values = Object.fromEntries(new FormData(form));
+    values.failure ||= 'UNKNOWN';
     const original = editingReport ?? {...draftFlight, date:new Date().toISOString().slice(0,10),
       key:globalThis.crypto.randomUUID(), status:'OPEN'};
     const customFailure = values.failure === 'UNKNOWN' ? values.customFailure.trim() : '';
-    const report = {...original,...values, customFailure, catalogFailure: values.failure,
+    let report = {...original,...values, customFailure, catalogFailure: values.failure,
       failure: values.failure === 'UNKNOWN' ? customFailure || 'UNIDENTIFIED / OTHER' : values.failure};
-    records = editingReport ? records.map(record => record.key === report.key ? report : record) : [report,...records];
+    report.originalSymptom = original.originalSymptom ?? original.symptom ?? values.symptom;
+    report.faultState = original.faultState ?? 'ACTIVE';
+    report = appendLogEvent(report, editingReport
+      ? original.catalogFailure !== report.catalogFailure && report.catalogFailure !== 'UNKNOWN' ? 'FAILURE IDENTIFIED' : 'REPORT UPDATED'
+      : 'REPORT OPENED', editingReport ? report.failure : '');
+    if (editingReport && (values.symptom !== original.symptom || values.context !== original.context || values.action !== original.action || values.outcome !== original.outcome)) {
+      report = appendLogEvent(report, 'REPORT DETAILS', [values.symptom,values.context,values.action,values.outcome].filter(Boolean).join(' · '));
+    }
     selected = report.key;
     editing = false;
     if (!editingReport) chooseView('flight');
-    get('search').value = get('filter').value = '';
+    get('search').value = '';
+    setFilter('');
     get('message').textContent = 'REPORT SAVED';
-    render();
-    get('list').querySelector('button').focus();
-    persist();
+    commit([report]);
+    get('list').querySelector('button')?.focus();
   });
   get('resolve').addEventListener('click', () => {
-    const resolvedAt = new Date().toISOString().slice(0,16).replace('T',' ') + 'Z';
-    records = records.map(record => record.key === selected
-      ? {...record, status:'RESOLVED', resolution:'CLOSED IN LOG · '+resolvedAt} : record);
-    get('message').textContent = 'REPORT RESOLVED';
-    render();
-    get('list').querySelector('[aria-current="true"]')?.focus({preventScroll:true});
-    persist();
+    const current = records.find(report => report.key === selected);
+    if (!current || current.status !== 'OPEN') return;
+    get('message').textContent = 'REPORT CLOSED';
+    commit([appendLogEvent({ ...current, status:'RESOLVED' }, 'REPORT CLOSED')]);
   });
+
+  function commit(changes) {
+    records = mergeLogbookReports(records, changes);
+    persist();
+    if (syncState.owner) {
+      try { sync.enqueue(changes); } catch { get('message').textContent = 'LOCAL STORAGE UNAVAILABLE'; }
+      syncNow();
+    }
+    render();
+  }
+
+  function setFilter(value) {
+    filter = value === 'ALL' ? '' : value;
+    get('filter-key').textContent = '4=STATUS · ' + statusLabel(filter || 'ALL');
+  }
+
+  function updateFields() {
+    get('phase-key').textContent = inputs.phase.value || 'SELECT PHASE';
+    get('catalog-open').textContent = inputs.failure.value === 'UNKNOWN' ? 'UNIDENTIFIED / OTHER'
+      : inputs.failure.value || 'SELECT FAILURE';
+    get('outcome-key').textContent = inputs.outcome.value || 'UNRECORDED';
+  }
+
+  function postFlight(active) {
+    get('report-page').hidden = active;
+    get('postflight-page').hidden = !active;
+  }
+  get('postflight-open').addEventListener('click', () => { postFlight(true); inputs.context.focus(); });
+  get('postflight-end').addEventListener('click', () => { postFlight(false); get('postflight-open').focus(); });
+  form.addEventListener('keydown', event => {
+    if (!['F3','F6'].includes(event.key) || (event.key === 'F3' && get('postflight-page').hidden)) return;
+    event.preventDefault(); event.stopPropagation();
+    get(event.key === 'F3' ? 'postflight-end' : 'postflight-open').click();
+  });
+
+  const catalogOptions = failureCatalog.map((value,index) => ({code:String(index+1).padStart(3,'0'),label:value,value}));
+  function choice(id,title,options,apply,searchable=false) {
+    const button = get(id);
+    button.addEventListener('click', () => openOptions({title,options,apply,searchable,returnTo:button,content}));
+  }
+  choice('phase-key','FLIGHT PHASE',numberedOptions(['PREFLIGHT','TAXI','TAKEOFF','CLIMB','CRUISE','DESCENT','APPROACH','LANDING']),
+    value=>{inputs.phase.value=value;updateFields();});
+  choice('catalog-open','FAILURE CATALOG',catalogOptions,
+    value=>{inputs.failure.value=value;syncObservation();updateFields();},true);
+  choice('outcome-key','FLIGHT OUTCOME',numberedOptions(['UNRECORDED','CONTINUED','RETURNED','DIVERTED','ABORTED']),
+    value=>{inputs.outcome.value=value==='UNRECORDED'?'':value;updateFields();});
+  choice('filter-key','REPORT STATUS',numberedOptions(['ALL','OPEN','CLOSED']),value=>{setFilter(value==='CLOSED'?'RESOLVED':value);render();});
+  choice('event-key','FAULT STATE',numberedOptions(['ACTIVE','INTERMITTENT','CLEARED']),value=>{
+    const report=records.find(item=>item.key===selected);
+    if (report) commit([appendLogEvent({...report,faultState:value},'FAULT STATE',value)]);
+  });
+
+  get('link').addEventListener('click', () => {
+    const current = records.find(report => report.key === selected);
+    if (!current) return;
+    const candidates = records.filter(report => report.key !== current.key && report.id === current.id);
+    if (!candidates.length) { get('message').textContent = 'NO OTHER REPORTS FOR THIS FLIGHT'; return; }
+    const options = candidates.map((report,index)=>({code:String(index+1),label:report.time+'Z · '+report.failure,value:report.key}));
+    openOptions({title:'LINK INCIDENT',options,returnTo:get('link'),content,apply:key=>{
+      const related = records.find(report=>report.key===key);
+      const incident = related.incident || current.incident || crypto.randomUUID();
+      const group = records.filter(report=>report.key===current.key || report.key===related.key
+        || (current.incident && report.incident===current.incident));
+      commit(group.filter(report=>report.incident!==incident)
+        .map(report=>appendLogEvent({...report,incident},'INCIDENT LINKED',report.key===current.key?related.failure:current.failure)));
+    }});
+  });
+
+  const mainCommand = app.querySelector('.sl-command');
+  function switchPage(target, visible, focus) {
+    get(target).hidden = !visible;
+    content.hidden = visible;
+    mainCommand.hidden = visible;
+    if (focus) get(focus).focus();
+  }
+  get('note-key').addEventListener('click',()=>{get('note-input').value='';switchPage('note-page',true,'note-input');});
+  get('note-back').addEventListener('click',()=>switchPage('note-page',false,'note-key'));
+  get('note-save').addEventListener('click',()=>{
+    const report=records.find(item=>item.key===selected);
+    const note=get('note-input').value.trim();
+    if (!report || !note) {get('message').textContent='ENTER AN OBSERVATION';return;}
+    commit([appendLogEvent(report,'OBSERVATION',note)]);
+    switchPage('note-page',false,'note-key');
+  });
+
+  get('open-items').addEventListener('click',()=>{chooseView('open');setFilter('');render();});
+  get('sync').addEventListener('click',()=>switchPage('sync-page',true,syncState.signedIn?'sync-back':'email'));
+  get('sync-back').addEventListener('click',()=>switchPage('sync-page',false,'sync'));
+  async function syncAction(id,action) {
+    const button=get(id);
+    if(button.disabled)return;
+    button.disabled=true;
+    try { await action(); } catch(error) { get('message').textContent=error.message.toUpperCase(); }
+    finally { sync.notify(); }
+  }
+  get('send').addEventListener('click',()=>syncAction('send',async()=>{
+    if(!get('email').value || !get('email').reportValidity())return;
+    await sync.sendCode(get('email').value.trim());
+    get('message').textContent='CHECK EMAIL · PASTE CODE OR COPY SIGN-IN LINK';
+  }));
+  get('verify').addEventListener('click',()=>syncAction('verify',async()=>{
+    const code=get('code').value;
+    get('code').value='';
+    await sync.signIn(get('email').value.trim(),code);
+    get('message').textContent='SIGNED IN';
+    await syncNow();
+  }));
+  get('import').addEventListener('click',()=>syncAction('import',async()=>{
+    const known = new Set(syncState.known);
+    const local = records.filter(report=>!known.has(report.key));
+    if(!local.length){get('message').textContent='NO LOCAL REPORTS TO IMPORT';return;}
+    sync.enqueue(local);
+    await syncNow();
+  }));
+  get('signout').addEventListener('click',()=>syncAction('signout',async()=>{
+    await sync.signOut();
+    get('message').textContent='SIGNED OUT';
+  }));
+  function download(name,text,type) {
+    const url=URL.createObjectURL(new Blob([text],{type}));
+    const link=document.createElement('a');
+    link.href=url;link.download=name;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  get('export').addEventListener('click',()=>switchPage('export-page',true,'export-flight'));
+  get('export-back').addEventListener('click',()=>switchPage('export-page',false,'export'));
+  get('export-flight').addEventListener('click',()=>{
+    const reports=records.filter(report=>report.id===flight.id);
+    if(!reports.length){get('message').textContent='NO REPORTS FOR THIS FLIGHT';return;}
+    const lines=reports.flatMap(report=>[
+      `${report.date} ${report.time}Z · ${report.phase} · ${report.failure} · ${report.status}`,
+      report.originalSymptom ?? report.symptom ?? '',
+      ...(report.timeline ?? []).map(event=>event.at+' · '+event.kind+' · '+event.note),
+      '',
+    ]);
+    download('starship-flight-report.txt',[flight.tail+' · '+flight.route,'',...lines].join('\n'),'text/plain');
+  });
+  get('backup').addEventListener('click',()=>download('starship-logbook.json',JSON.stringify({version:1,reports:records},null,2),'application/json'));
+  get('restore').addEventListener('click',()=>get('backup-file').click());
+  get('backup-file').addEventListener('change',async()=>{
+    const file=get('backup-file').files[0];
+    get('backup-file').value='';
+    if(!file)return;
+    try {
+      if(file.size>5_000_000) throw new Error();
+      const backup=JSON.parse(await file.text());
+      if(backup.version!==1 || !Array.isArray(backup.reports) || !backup.reports.every(validLogbookReport)) throw new Error();
+      commit(backup.reports);
+      get('message').textContent='BACKUP MERGED';
+    } catch {get('message').textContent='INVALID BACKUP';}
+  });
+  for (const [panel,back] of [['sync-page','sync-back'],['note-page','note-back'],['export-page','export-back']]) {
+    get(panel).addEventListener('keydown',event=>{
+      if(event.key!=='F3')return;
+      event.preventDefault();event.stopPropagation();get(back).click();
+    });
+  }
+  const command=get('main-command');
+  function executeMain() {
+    const controls = {'1':get('new'),'2':app.querySelector('[data-view=flight]'),'3':app.querySelector('[data-view=history]'),
+      '4':get('filter-key'),'5':get('open-items'),'7':get('sync'),'8':get('export')};
+    const code=command.value.trim();
+    if(!Object.hasOwn(controls,code)){get('message').textContent='INVALID OPTION';return;}
+    command.value='';controls[code].click();
+  }
+  command.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();executeMain();}});
+  get('main-enter').addEventListener('click',executeMain);
+  window.addEventListener('online',syncNow);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
+  setInterval(syncNow,30000);
+  sync.notify();
+  syncNow();
   get('list').addEventListener('click', event => {
     const button = event.target.closest('button[data-key]');
     if (!button) return;
@@ -156,7 +385,6 @@ export function createLogbook(app) {
     });
   }
   get('search').addEventListener('input', render);
-  get('filter').addEventListener('change', render);
   window.addEventListener('storage', event => {
     if (event.key !== storageKey) return;
     records = loadRecords();

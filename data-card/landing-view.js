@@ -19,7 +19,10 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
   const set = (id, value) => units.write($(id), value);
   const surfaceInput = $('ldg-surface');
   const rwyccInput = $('ldg-rwycc');
-  surfaceInput.addEventListener('change', () => { rwyccInput.value = ''; });
+  function syncRunwayOptions() {
+    for (const field of [surfaceInput,rwyccInput]) field.dispatchEvent(new Event('terminal-option-sync'));
+  }
+  surfaceInput.addEventListener('change', () => { rwyccInput.value = ''; syncRunwayOptions(); });
   const plannedOption = new Option('', 'planned');
   let imported = null;
   let manualWeight = false;
@@ -29,6 +32,7 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     plannedOption.remove();
     surfaceInput.value = 'unknown';
     rwyccInput.value = '';
+    syncRunwayOptions();
   }
 
   function resetRunway() {
@@ -63,6 +67,7 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
       plannedOption.text = plannedSurfaceLabels[data.plannedSurface];
       surfaceInput.prepend(plannedOption);
       surfaceInput.value = 'planned';
+      syncRunwayOptions();
     }
   }
 

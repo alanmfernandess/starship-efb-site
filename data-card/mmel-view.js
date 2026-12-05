@@ -143,13 +143,5 @@ landing.addEventListener('click', () => {
   tab.click();
   tab.focus();
 });
-get('mmel-phosphor').addEventListener('change', (event) => {
-  get('phosphor').value = event.target.value;
-  get('phosphor').dispatchEvent(new Event('change', {bubbles: true}));
-});
-get('phosphor').addEventListener('change', (event) => {
-  get('mmel-phosphor').value = event.target.value;
-});
-get('mmel-phosphor').value = get('phosphor').value;
 renderList();
 renderDetail();

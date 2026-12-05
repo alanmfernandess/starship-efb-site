@@ -28,15 +28,6 @@
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-:root[data-phosphor="amber"] {
-  --tube: #110c05;
-  --beam: #ffd193;
-  --text: #e6ad65;
-  --rule: #795122;
-  --field: #200f05;
-  --attention: #ff9680;
-  --qualified: #ffeaaa;
-}
 *, *::before, *::after { box-sizing: border-box; }
 :root, body, .app, main, input, select, button, summary { touch-action: pan-x pan-y; }
 body { margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -600,3 +591,24 @@ select {
 #logbook-view :is(#sl-status,#sl-message){color:var(--warm)}
 #logbook-view .log-footer{border-top:1px solid var(--rule);border-bottom:0;font-size:.8em}
 @media(max-width:650px){#logbook-view .log-content{display:flex;flex-direction:column;gap:14px}#logbook-view .log-detail{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0}#logbook-view #sl-editor{order:-1}}
+
+/* 3270 option panels and F5 function-key line. */
+.sl-command { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:center; margin:8px 0; }
+.sl-command label { white-space:nowrap; }
+.sl-command input { border-bottom-color:var(--beam); }
+.sl-catalog-header,.sl-function-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.sl-catalog-header { border-bottom:1px dashed var(--rule); padding-bottom:7px; }
+.sl-function-row { justify-content:flex-start; border-top:1px solid var(--rule); padding-top:6px; }
+.terminal-options { padding:12px 0; }
+.terminal-options ol { list-style:none; padding:0; margin:5px 0 8px; }
+.terminal-options ol button { width:100%; display:grid; grid-template-columns:5ch minmax(0,1fr); gap:1ch; align-items:center; text-align:left; border:0; border-bottom:1px solid var(--rule); }
+.terminal-options ol button:focus-visible,.terminal-options ol button:hover { color:var(--tube); background:var(--beam); }
+.terminal-options [data-option-status] { display:block; min-height:1.5em; color:var(--qualified); }
+.terminal-overlay { position:fixed; inset:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom)); z-index:12; overflow:auto; padding:12px max(var(--inset),2ch); background:var(--tube); }
+.terminal-select { text-align:left; }
+#logbook-view .sl-short-field { display:grid; gap:4px; }
+#logbook-view .sl-short-field button { text-align:left; }
+#logbook-view :is(#sl-sync-page,#sl-note-page) { padding:12px 0; }
+#logbook-view #sl-timeline { padding-inline-start:2ch; }
+#logbook-view #sl-related button { display:block; margin-bottom:5px; text-align:left; }
+#logbook-view #sl-sync-status { margin-inline-start:auto; }
