@@ -558,7 +558,9 @@ select {
   background-size: 100% 110px; animation: startup-sync 5.8s linear infinite; }
 #startup[data-ready] .startup-stage::after { display: none; }
 @keyframes startup-sync { from { background-position: 0 -110px; } to { background-position: 0 calc(100% + 110px); } }
-.startup-label,.startup-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.startup-header,.startup-label,.startup-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.startup-header { border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.startup-header label { display: flex; gap: 8px; align-items: center; }
 .startup-footer { min-height: 54px; border-top: 1px solid var(--rule); padding-top: 8px; }
 .startup-footer [data-local-clock] { margin-inline-start: auto; }
 .startup-progress { display: grid; grid-template-columns: repeat(25,minmax(0,1fr)); gap: 3px; margin: 8px 0 12px; }

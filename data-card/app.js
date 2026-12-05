@@ -385,12 +385,24 @@ $('phosphor').addEventListener('change', event => {
   document.querySelector('meta[name="theme-color"]').content = screenColor;
 });
 
-const logbookPhosphor = $('logbook-phosphor');
-logbookPhosphor.addEventListener('change', () => {
-  $('phosphor').value = logbookPhosphor.value;
-  $('phosphor').dispatchEvent(new Event('change', { bubbles: true }));
+const auxiliaryPhosphorControls = [$('startup-phosphor'), $('logbook-phosphor')];
+const primaryPhosphor = $('phosphor');
+function setPhosphor(value) {
+  primaryPhosphor.value = value;
+  primaryPhosphor.dispatchEvent(new Event('change', { bubbles: true }));
+}
+for (const control of auxiliaryPhosphorControls) {
+  control.addEventListener('change', () => setPhosphor(control.value));
+}
+const phosphorKey = 'starship.efb.phosphor';
+primaryPhosphor.addEventListener('change', () => {
+  for (const control of auxiliaryPhosphorControls) control.value = primaryPhosphor.value;
+  try { localStorage.setItem(phosphorKey, primaryPhosphor.value); } catch { /* Device storage can be disabled. */ }
 });
-$('phosphor').addEventListener('change', () => { logbookPhosphor.value = $('phosphor').value; });
+try {
+  const previous = localStorage.getItem(phosphorKey);
+  if (previous === 'amber') setPhosphor(previous);
+} catch { /* Green is the default. */ }
 
 const fullscreenButton = $('fullscreen');
 const fullscreenMode = matchMedia('(display-mode: fullscreen)');
