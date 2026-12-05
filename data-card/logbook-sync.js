@@ -17,7 +17,11 @@ export function createLogbookSync(config, onChange) {
         ...(body && { 'Content-Type': 'application/json' }), ...(prefer && { Prefer: prefer }) },
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new Error(response.status === 429 ? 'TRY AGAIN LATER' : 'REQUEST FAILED');
+    if (!response.ok) {
+      if (response.status === 429) throw new Error('TRY AGAIN LATER');
+      if (path === '/auth/v1/otp') throw new Error('SIGN-IN EMAIL UNAVAILABLE');
+      throw new Error('REQUEST FAILED');
+    }
     const text = await response.text();
     return text ? JSON.parse(text) : null;
   }
@@ -96,10 +100,13 @@ export function createLogbookSync(config, onChange) {
   async function signOut() {
     if (busy) throw new Error('SYNC IN PROGRESS');
     const token = data.session?.access;
-    if (token) await request('/auth/v1/logout?scope=local', { method:'POST', token });
     data.session = null;
     save();
     notify();
+    if (token && navigator.onLine) {
+      try { await request('/auth/v1/logout?scope=local', { method:'POST', token }); }
+      catch { /* The session is already removed from this device. */ }
+    }
   }
 
   return { enqueue, sync, notify, signIn, signOut,
