@@ -66,6 +66,7 @@ function renderCruise() {
   $('cruise-enroute').textContent = hasMnopDuration ? mnopDuration : plannedDuration;
   $('cruise-planned-time').textContent = plannedDuration;
   $('cruise-planned-time-row').hidden = !hasMnopDuration;
+  $('cruise-block-fuel').textContent = format(units.display(plan?.suggestedBlockFuelLb, 'weight'), 0, 'ceil');
   const status = $('cruise-status');
   const margin = $('cruise-margin');
   const levelRows = $('cruise-levels');
