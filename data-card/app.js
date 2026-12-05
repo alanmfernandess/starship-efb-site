@@ -1,3 +1,4 @@
+import { createOeiReview } from './oei-review.js';
 import { createRunwayPlot } from './runway-plot.js';
 import './mmel-view.js';
 import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
@@ -19,7 +20,8 @@ function format(value, digits = 0, mode = 'round') {
     : Math.sign(scaled) * Math.round(Math.abs(scaled));
   return ((rounded || 0) / scale).toFixed(digits);
 }
-const landing = createLandingView(form, units, format);
+const oeiReview = createOeiReview(form, units, format);
+const landing = createLandingView(form, units, format, oeiReview.renderArrival);
 const set = (id, value, digits = 0, mode) => { $(id).textContent = format(value, digits, mode); };
 const setDimensional = (id, value, kind, rounding) => set(id, units.display(value, kind), 0, rounding);
 const lengthText = value => format(units.display(value, 'length'));
@@ -130,9 +132,7 @@ const obstacleLabels = {
 const segmentLabels = { first: '1ST SEG.', second: '2ND SEG.', third: 'BEFORE FINAL CLIMB', final: 'FINAL SEG.' };
 const SERVICE_CEILING_CLIMB_FPM = 50;
 
-function renderOei({ segments, state, obstacle, ceiling }) {
-  for (const id of ['first', 'second', 'final']) set(id, segments?.[id]);
-  set('third', segments?.third, 0, 'ceil');
+function renderOei({ state, obstacle, ceiling }) {
   $('oei-status').hidden = state !== 'outside';
   $('oei-status').textContent = state === 'outside' ? 'OUT OF CHART' : '';
   $('oei-status').dataset.state = 'partial';
@@ -172,7 +172,7 @@ function refresh() {
     oat: numeric('oat'), altitude: numeric('altitude'), antiIce: form.elements.antiIce.value,
   });
   set('torque', torque?.torquePercent, 1);
-  const result = analyzeTakeoff({
+  const takeoffInputs = {
     oat: numeric('oat'), altitude: numeric('altitude'), weight: numeric('weight'),
     windSpeed: numeric('wind-speed'), windDirection: runwayWindDirection($('wind-direction')), runwayHeading: numeric('runway-heading'),
     tora: numeric('tora'), runwayGradient: numeric('gradient'),
@@ -180,8 +180,10 @@ function refresh() {
     nadp: form.elements.nadp.value,
     obstacleHeight: numeric('obstacle-height'), obstacleDistance: numeric('obstacle-distance'),
     ceilingOat: numeric('ceiling-oat'),
-  });
+  };
+  const result = analyzeTakeoff(takeoffInputs);
   renderOei(result.oei);
+  oeiReview.renderDeparture(result, takeoffInputs);
   const profile = nadpProfile(form.elements.nadp.value);
   const aalUnit = `${units.label('length')} AAL`;
   $('profile-mnop').textContent = profile ? `${profile.mnop.torquePercent}% · ${format(profile.mnop.propellerRpm)} RPM` : '—';
@@ -337,6 +339,7 @@ for (const control of phaseControls) {
     document.querySelector('main').scrollTop = 0;
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
     runwayPlot.render(runwayCourses);
+    oeiReview.showPhase(phase);
   });
 }
 document.addEventListener('keydown', event => {
@@ -379,4 +382,5 @@ fullscreenButton.addEventListener('click', async () => {
 });
 updateFullscreenControl();
 
+oeiReview.showPhase('takeoff');
 refresh();

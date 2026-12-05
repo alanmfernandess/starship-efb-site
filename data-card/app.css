@@ -469,3 +469,67 @@ select {
 .rwy-thresholds { display: flex; justify-content: space-between; gap: 1ch; margin: 8px 3% -4px; }
 .rwy-thresholds div:last-child { text-align: end; }
 .rwy-thresholds div { min-width: 0; }
+
+/* OEI performance review */
+.app .oei-review { margin: 12px 0; padding: 10px 1ch; border-block: 1px solid var(--rule); background: var(--field); }
+.app .oei-review-head, #starship-oei-f1-vs .oei-result { display: flex; justify-content: space-between; align-items: baseline; gap: .6ch 1ch; flex-wrap: wrap; }
+.app .oei-review-head { border-bottom: 1px solid var(--rule); padding-bottom: 5px; margin-bottom: 8px; }
+.app .oei-review-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5ch; margin: 0 0 8px; }
+.app .oei-review-nav button { padding-inline: .3ch; min-height: 44px; }
+.app .oei-review-nav button[aria-pressed="true"] { color: var(--tube); background: var(--beam); border-color: var(--beam); text-shadow: none; }
+.app .oei-context { margin-block: 8px; }
+.app .oei-value { display: flex; gap: .5ch; align-items: baseline; }
+.app .oei-result { border-bottom: 1px solid var(--rule); padding-bottom: 7px; margin-bottom: 9px; }
+.app .oei-review .disclosure-body { padding-inline: 0; }
+.app .oei-review .field-grid { margin-block: 7px; }
+.app .oei-evidence { margin-top: 8px; }
+.app .oei-evidence p { margin-top: 6px; }
+.app #oei-obstacle-status-slot { display: flex; gap: .5ch 1ch; flex-wrap: wrap; }
+.app .trajectory-caption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3ch 1ch; padding-top:6px; color:var(--text); }
+.app .trajectory-plot { position:relative; margin:0; }
+.app :is(.altitude-guide,.ground-guide) { stroke:var(--rule); stroke-width:1; }
+.app .altitude-guide { stroke-dasharray:4 5; }
+.app .trajectory-guide-text { fill:var(--text); font:inherit; }
+.app .trajectory-plot [data-leg] { stroke:var(--text); stroke-width:2; }
+.app .trajectory-plot [data-active] { stroke:var(--beam); stroke-width:4; }
+.app .trajectory-plot button { position:absolute; transform:translateX(-50%); min-width:44px; min-height:44px; padding:0; }
+.app .trajectory-plot button[aria-pressed="true"] { background:var(--beam); color:var(--tube); border-color:var(--beam); text-shadow:none; }
+.app [data-step="0"] { left:13.5%; top:105px; }
+.app [data-step="1"] { left:37.5%; top:69px; }
+.app [data-step="2"] { left:61.5%; top:45px; }
+.app [data-step="3"] { left:85%; top:21px; }
+.app #trajectory-obstacle-pin { stroke:var(--qualified); stroke-width:2; }
+.app #trajectory-obstacle-pin[data-state="bad"] { stroke:var(--attention); }
+.app #trajectory-obstacle-stem { stroke-dasharray:4 4; }
+.app #trajectory-obstacle-tip { fill:var(--field); }
+.app #trajectory-pin-label { margin:-4px 0 8px; }
+.app #trajectory-detail { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); gap:.6ch 1ch; border-block:1px solid var(--rule); padding:8px 0; }
+.app #trajectory-step-value { justify-content:end; }
+.app #approach-ruler-layout { display:grid; grid-template-columns:minmax(115px, 1fr) minmax(0, 1.15fr); gap:1.5ch; margin-block:9px 12px; }
+.app .approach-scale h3 { line-height:1.35; }
+.app :is(#approach-ruler,#takeoff-ruler) { position:relative; height:135px; margin:13px 1ch; border-left:1px solid var(--text); }
+.app :is(#approach-ticks,#takeoff-ticks) { position:absolute; inset:0; }
+.app .approach-tick { position:absolute; left:0; inline-size:100%; display:flex; gap:.5ch; align-items:center; transform:translateY(50%); white-space:nowrap; }
+.app .approach-tick::before { content:""; border-top:1px solid var(--rule); width:1ch; }
+.app :is(#approach-available-line,#takeoff-available-line) { position:absolute; left:-.3ch; width:1.45ch; border-top:3px solid var(--beam); box-shadow:0 0 7px var(--text); z-index:1; }
+.app .approach-readout { display:grid; align-content:center; justify-items:start; gap:.4ch; padding-inline-start:1ch; border-inline-start:1px solid var(--rule); }
+.app #oei-arrival-value-slot { font-size:clamp(25px,5vw,39px); line-height:1.2; }
+.app .auto-setting { display:flex; align-items:center; gap:1ch; min-height:44px; }
+.app .auto-setting input { width:1em; height:1em; accent-color:var(--beam); }
+.app .auto-source { display:block; color:var(--text); }
+.app .auto-source[data-estimated] { color:var(--qualified); }
+.app .approach-speed-readouts { display:grid; gap:7px; margin:0 0 5px; width:100%; }
+.app .approach-speed-readouts div { border-bottom:1px solid var(--rule); padding-bottom:6px; }
+.app .approach-speed-readouts dd { margin:0; }
+.app #oei-chart-speed { font-size:clamp(26px,5vw,42px); line-height:1.05; }
+.app #oei-estimated-vs { font-size:clamp(21px,3.4vw,28px); line-height:1.05; }
+.app #oei-arrival-value-slot { font-size:inherit; line-height:inherit; }
+.app :is(#approach-ruler,#takeoff-ruler) { height:205px; }
+.app #trajectory-detail.takeoff-ruler-layout { grid-template-columns:minmax(115px,1fr) minmax(0,1.15fr); gap:1.5ch; margin-block:9px 12px; }
+.app #trajectory-detail .approach-readout { display:grid; text-align:start; justify-content:stretch; }
+.app #trajectory-step-value { justify-content:start; }
+.app #takeoff-reference-speed { font-size:clamp(24px,5vw,38px); line-height:1.1; }
+.app #takeoff-net-gain:empty { display:none; }
+.app .trajectory-plot svg { display:block; }
+.app .oei-review-head > span { margin-inline-start:auto; }
+.app #takeoff-vs-row output { font-size:clamp(21px,3.4vw,28px); line-height:1.05; }

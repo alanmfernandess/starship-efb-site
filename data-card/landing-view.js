@@ -1,3 +1,4 @@
+import { estimateGearUpConditions } from './oei-rates.js';
 import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
 import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
 
@@ -9,7 +10,7 @@ const runwayFields = ['ldg-lda','ldg-heading','ldg-slope'];
 const fields = [...runwayFields, 'ldg-runway','ldg-oat','ldg-alt','ldg-wind-dir','ldg-wind','ldg-weight',
   'ldg-ext-oat','ldg-ext-alt','ldg-ret-oat','ldg-ret-alt'];
 
-export function createLandingView(form, units, format) {
+export function createLandingView(form, units, format, renderOei = () => {}) {
   const $ = id => form.querySelector('#' + id);
   const read = id => units.read($(id));
   const set = (id, value) => units.write($(id), value);
@@ -83,12 +84,20 @@ export function createLandingView(form, units, format) {
     const nonDry = surface === 'wet' || surface === 'contaminated';
     $('ldg-rwycc-field').hidden = !nonDry;
     $('ldg-distance-label').textContent = nonDry ? 'LDG REQD · LDF' : 'LDG DIST · 50 FT';
+    const usingProfile = $('auto-arrival').checked;
+    const height = read('ldg-ret-height');
+    const conditions = usingProfile
+      ? estimateGearUpConditions(read('ldg-alt'), read('ldg-oat'), height)
+      : { altitudeFt: read('ldg-ret-alt'), oatC: read('ldg-ret-oat') };
+    const profileStatus = !usingProfile ? 'MANUAL CONDITIONS'
+      : conditions ? 'ESTIMATED · GEAR-UP PROFILE'
+      : !Number.isFinite(height) || height < 0 ? 'ENTER · HEIGHT AGL' : 'FIELD WEATHER REQUIRED';
     const result = analyzeLanding({
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
       antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface, rwycc: rwyccInput.value,
       gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
-      gearRetractionAltitudeFt: read('ldg-ret-alt'), gearRetractionOatC: read('ldg-ret-oat'),
+      gearRetractionAltitudeFt: conditions?.altitudeFt, gearRetractionOatC: conditions?.oatC,
     });
     const length = (value, rounding) => format(units.display(value, 'length'), 0, rounding);
     $('ldg-vref').textContent = format(result.vref);
@@ -107,6 +116,10 @@ export function createLandingView(form, units, format) {
     $('ldg-balked-rate').textContent = length(result.climb.balkedRate, 'floor');
     $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient);
     $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient);
+    renderOei({ vref: result.vref, gradient: result.climb.oeiGradient, conditions, usingProfile,
+      profileStatus: conditions && !Number.isFinite(result.climb.oeiGradient)
+        && [conditions.altitudeFt, conditions.oatC, weightLb].every(Number.isFinite)
+        ? 'OUT OF CHART' : profileStatus });
     const ldfStatus = nonDry && result.distanceState === 'meets' ? 'FAA LDF EST.'
       : nonDry && result.distanceState === 'fails' ? 'FAA LDF EST. · SHORT' : null;
     const dryStatus = dryEstimate && result.distanceState === 'meets' ? 'DRY PAVED EST.'

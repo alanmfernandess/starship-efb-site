@@ -104,6 +104,131 @@
     <div><dt id="rwy-margin-label">TORA − TOFL</dt><dd><output id="rwy-margin-value">—</output></dd></div>
   </dl>
 </section>
+<section id="oei-departure-review" class="oei-review" aria-labelledby="oei-review-title" hidden>
+  <header class="oei-review-head"><h2 id="oei-review-title">OEI TAKEOFF</h2><output id="oei-status" class="status" hidden></output><span>PERFORMANCE</span></header>
+  <nav class="oei-review-nav" aria-label="OEI takeoff views">
+    <button type="button" aria-controls="oei-path-view" aria-pressed="true">FLIGHT PATH</button>
+    <button type="button" aria-controls="oei-obstacle-view" aria-pressed="false">OBSTACLE</button>
+    <button type="button" aria-controls="oei-ceiling-view" aria-pressed="false">CEILING</button>
+  </nav>
+<div id="oei-trajectory">
+  <div class="trajectory-caption"><span>TAKEOFF FLIGHT PATH</span><span>NOT TO SCALE</span></div>
+  <div class="trajectory-plot">
+    <svg width="100%" height="160" role="img" aria-label="Schematic of initial climb, gear-up climb, level acceleration at 400 feet, and final climb">
+      <line class="altitude-guide" x1="12%" x2="91%" y1="67" y2="67"/>
+      <text class="trajectory-guide-text" x="10%" y="58">400 FT AGL</text>
+      <line class="ground-guide" x1="2%" x2="98%" y1="139" y2="139"/>
+      <line data-leg="0" x1="2%" x2="25%" y1="139" y2="114"/>
+      <line data-leg="1" x1="25%" x2="50%" y1="114" y2="67"/>
+      <line data-leg="2" x1="50%" x2="73%" y1="67" y2="67"/>
+      <line data-leg="3" x1="73%" x2="97%" y1="67" y2="20"/>
+      <g id="trajectory-obstacle-pin" hidden>
+        <line id="trajectory-obstacle-stem" y2="139"/>
+        <circle id="trajectory-obstacle-tip" r="5"/>
+      </g>
+    </svg>
+    <button type="button" data-step="0" aria-pressed="true" aria-controls="trajectory-detail" aria-label="1 Initial climb">1</button>
+    <button type="button" data-step="1" aria-pressed="false" aria-controls="trajectory-detail" aria-label="2 Gear-up climb">2</button>
+    <button type="button" data-step="2" aria-pressed="false" aria-controls="trajectory-detail" aria-label="3 Level acceleration">3</button>
+    <button type="button" data-step="3" aria-pressed="false" aria-controls="trajectory-detail" aria-label="4 Final climb">4</button>
+  </div>
+  <p id="trajectory-pin-label" hidden></p>
+</div>
+  <section id="oei-path-view" aria-label="Takeoff net flight path">
+    <p class="oei-context">INOPERATIVE PROP FEATHERED <span id="oei-flaps-label"></span></p>
+<div id="trajectory-detail" class="takeoff-ruler-layout" aria-live="polite">
+  <section class="approach-scale" aria-labelledby="takeoff-ruler-title">
+    <h3 id="takeoff-ruler-title">NET GAIN PER 1 NM HORIZONTAL</h3>
+    <div id="takeoff-ruler" aria-hidden="true"><span id="takeoff-available-line" hidden></span><div id="takeoff-ticks"></div></div>
+  </section>
+  <div class="approach-readout">
+    <h3 id="trajectory-step-title">INITIAL CLIMB</h3>
+    <p id="trajectory-step-config">GEAR DOWN / IN TRANSIT · V₂</p>
+    <dl class="approach-speed-readouts">
+      <div><dt id="takeoff-reference-label">V₂ · AFM</dt><dd><output id="takeoff-reference-speed">—</output><small id="takeoff-reference-unit"> KIAS</small></dd></div>
+<div id="takeoff-vs-row">
+  <dt>EST. NET V/S</dt>
+  <dd><output id="takeoff-estimated-vs" aria-live="polite">—</output> <small id="takeoff-vs-unit">ft/min</small></dd>
+</div>
+      <div><dt id="trajectory-step-measure">NET CLIMB GRAD</dt><dd><span class="oei-value" id="trajectory-step-value"><output id="oei-segment-result">—</output><small id="oei-segment-unit">%</small></span></dd></div>
+    </dl>
+    <output id="takeoff-net-gain"></output>
+  </div>
+</div>
+
+    <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>EXT 5-36–38 / 5-41 · RET 5-58–60 / 5-63</p><p>EST. NET V/S · NET GRADIENT × ESTIMATED ALONG-TRACK GROUND SPEED. FIELD OAT · IAS ≈ CAS.</p><p>FINAL: BLUE LINE REFERENCE (AFM 3-3, 14900 LB) AT FIELD PRESS ALT + 400 FT.</p></details>
+  </section>
+  <section id="oei-obstacle-view" aria-label="Takeoff obstacle check" hidden>
+    <div class="oei-result"><h3>OBSTACLE CHECK</h3><div id="oei-obstacle-status-slot"><output id="obstacle-status" class="status">NOT ASSESSED</output>
+                    <span id="obstacle-margin-group" class="disclosure-margin" hidden>MARGIN <output id="obstacle-margin" class="disclosure-value" aria-label="Obstacle margin"></output></span></div></div>
+    <div id="oei-obstacle-content"><div class="disclosure-body">
+                    <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
+                    <div class="field-grid">
+                      <label class="field"><span class="label">OBSTACLE HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="0" data-max="1465" placeholder="—"></label>
+                      <label class="field"><span class="label">HORIZONTAL DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
+                    </div>
+                    <div class="oei-comparison" id="obstacle-comparison" hidden>
+                      <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
+                      <dl id="obstacle-gradients" aria-label="Net climb gradient">
+                        <div><dt>AVAILABLE</dt><dd><output id="obstacle-available">—</output></dd></div>
+                        <div><dt>REQUIRED</dt><dd><output id="obstacle-required">—</output></dd></div>
+                      </dl>
+                    </div>
+                  </div></div>
+
+
+    <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>5-8–10 · 5-39/40 EXT · 5-61/62 RET</p><p>REFERENCE ZERO = CORRECTED TOFL. MARGIN IN PP OR DISTANCE, AS APPLICABLE.</p></details>
+  </section>
+  <section id="oei-ceiling-view" aria-label="OEI service ceiling" hidden>
+    <div class="oei-result"><h3>SERVICE CEILING · PRESS ALT</h3><div id="oei-ceiling-value-slot" class="oei-value"><output id="oei-ceiling">—</output></div></div>
+    <div id="oei-ceiling-content"><div class="disclosure-body">
+                    <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
+                    <div class="field-grid">
+                      <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
+                    </div>
+                  </div></div>
+
+
+    <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>5-67 · TAKEOFF WEIGHT · MAX CONT · VYSE · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p></details>
+  </section>
+</section>
+<section id="oei-arrival-review" class="oei-review" aria-labelledby="oei-approach-title" hidden>
+  <header class="oei-review-head"><h2 id="oei-approach-title">OEI APPROACH CLIMB</h2><span>PERFORMANCE</span></header>
+<div id="approach-ruler-layout">
+  <section class="approach-scale" aria-label="Vertical gain per nautical mile">
+    <h3>GAIN PER 1 NM HORIZONTAL</h3>
+    <div id="approach-ruler" aria-hidden="true"><span id="approach-available-line" hidden></span><div id="approach-ticks"></div></div>
+  </section>
+  <div class="approach-readout">
+<dl class="approach-speed-readouts">
+  <div><dt>VREF · AFM</dt><dd><output id="oei-chart-speed" aria-live="polite">—</output> <small>KIAS</small></dd></div>
+  <div><dt>EST. V/S</dt><dd><output id="oei-estimated-vs" aria-live="polite">—</output> <small id="oei-vs-unit">ft/min</small></dd></div>
+</dl>
+
+    <span>AVAILABLE GRADIENT</span>
+    <div id="oei-arrival-value-slot" class="oei-value"><output id="ldg-oei-gradient">—</output><small>%</small></div>
+    <output id="approach-gain" aria-live="polite">—</output>
+    <output id="auto-source-arrival" class="auto-source">DATA REQUIRED</output>
+  </div>
+</div>
+<label class="auto-setting"><input id="auto-arrival" type="checkbox"> USE GEAR-UP PROFILE</label>
+  <div id="oei-arrival-content">
+    <h3>GEAR-UP POINT</h3>
+    <div id="oei-gear-manual"><div class="field-grid">
+                      <label class="field"><span class="label">PRESSURE ALTITUDE</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">OUTSIDE AIR TEMP</span><span class="unit">°C</span><input id="ldg-ret-oat" inputmode="decimal" data-number placeholder="—"></label>
+                    </div></div>
+    <div id="oei-gear-profile" hidden>
+      <div class="field-grid">
+        <label class="field"><span class="label">HEIGHT AGL</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-height" data-input-unit="length" data-round-input="round" data-min="0" inputmode="decimal" data-number placeholder="—"></label>
+        <div class="field"><span class="label">PRESSURE ALTITUDE</span><output id="oei-profile-alt">—</output></div>
+        <div class="field"><span class="label">OUTSIDE AIR TEMP</span><output id="oei-profile-oat">—</output></div>
+      </div>
+    </div>
+  </div>
+
+  <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>PROFILE ESTIMATE · FIELD PRESSURE ALTITUDE + HEIGHT AGL · OAT LAPSE 2°C PER 1000 FT.</p><p>5-70 · TAKEOFF POWER · VREF · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p><p>EST. V/S · AFM GRADIENT × HORIZONTAL TAS. IAS ≈ CAS.</p><p>APPROACH CLIMB PERFORMANCE ONLY. MISSED-APPROACH OBSTACLE CLEARANCE NOT ASSESSED.</p></details>
+</section>
           <div id="takeoff-view" class="phase-layout" data-phase-view>
             <div class="card-frame phase-card">
               <section class="data-card takeoff-card" aria-labelledby="takeoff-title">
@@ -194,52 +319,7 @@
                   <div class="metric"><dt>TWO-ENGINE GRAD</dt><dd><output id="two-gradient">—</output><small>%</small></dd></div>
                 </dl>
               </section>
-              <section class="panel oei" aria-labelledby="oei-title">
-                <div class="panel-head"><h2 id="oei-title">OEI TAKEOFF</h2><output id="oei-status" class="status" hidden></output></div>
-                <details class="disclosure" id="oei-details">
-                  <summary>
-                    <span>OBSTACLE</span>
-                    <output id="obstacle-status" class="status">NOT ASSESSED</output>
-                    <span id="obstacle-margin-group" class="disclosure-margin" hidden>MARGIN <output id="obstacle-margin" class="disclosure-value" aria-label="Obstacle margin"></output></span>
-                  </summary>
-                  <div class="disclosure-body">
-                    <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
-                    <div class="field-grid">
-                      <label class="field"><span class="label">REL. HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="0" data-max="1465" placeholder="—"></label>
-                      <label class="field"><span class="label">HORIZ. DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
-                    </div>
-                    <div class="oei-comparison" id="obstacle-comparison" hidden>
-                      <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
-                      <dl id="obstacle-gradients" aria-label="Net climb gradient">
-                        <div><dt>AVAILABLE</dt><dd><output id="obstacle-available">—</output></dd></div>
-                        <div><dt>REQUIRED</dt><dd><output id="obstacle-required">—</output></dd></div>
-                      </dl>
-                    </div>
-                  </div>
-                </details>
-                <div class="oei-summary">
-                  <section class="column">
-                    <h3>NET CLIMB GRADIENT</h3>
-                    <dl class="metrics columns-three">
-                      <div class="metric"><dt>1ST SEG.</dt><dd><output id="first">—</output><small>%</small></dd></div>
-                      <div class="metric"><dt>2ND SEG.</dt><dd><output id="second">—</output><small>%</small></dd></div>
-                      <div class="metric"><dt>FINAL</dt><dd><output id="final">—</output><small>%</small></dd></div>
-                    </dl>
-                  </section>
-                  <dl class="metrics">
-                    <div class="metric"><dt>3RD SEG. · ACCEL. DIST.</dt><dd><output id="third">—</output><small>NM</small></dd></div>
-                  </dl>
-                </div>
-                <details class="disclosure ceiling" id="oei-ceiling-details">
-                  <summary><span>OEI SERVICE CEILING</span><output id="oei-ceiling" class="disclosure-value">—</output></summary>
-                  <div class="disclosure-body">
-                    <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
-                    <div class="field-grid">
-                      <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                    </div>
-                  </div>
-                </details>
-              </section>
+
             </div>
           </div>
 
@@ -368,7 +448,7 @@
                 </dl>
               </section>
               <details class="disclosure landing-climb" id="landing-climb">
-                <summary>CLIMB CHECKS · OEI</summary>
+                <summary>TWO-ENGINE CLIMB CHECKS</summary>
                 <div class="disclosure-body climb-grid">
                   <section class="column" aria-label="Gear extension conditions">
                     <h3>GEAR EXTENSION</h3>
@@ -381,16 +461,7 @@
                       <div class="metric"><dt>BALKED LDG GRAD</dt><dd><output id="ldg-balked-gradient">—</output><small>%</small></dd></div>
                     </dl>
                   </section>
-                  <section class="column" aria-label="Gear retraction conditions">
-                    <h3>GEAR RETRACTION</h3>
-                    <div class="field-grid">
-                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-                      <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ret-oat" inputmode="decimal" data-number placeholder="—"></label>
-                    </div>
-                    <dl class="metrics">
-                      <div class="metric"><dt>OEI APPROACH CLIMB</dt><dd><output id="ldg-oei-gradient">—</output><small>%</small></dd></div>
-                    </dl>
-                  </section>
+
                 </div>
               </details>
             </div>
