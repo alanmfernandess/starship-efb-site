@@ -445,3 +445,27 @@ select {
 @media (min-width: 841px) and (max-width: 1040px) {
   .topbar { grid-template-areas: 'brand uplink' 'phase phase'; grid-template-columns: minmax(0, 1fr) auto; }
 }
+
+#rwy-schematic { margin: 12px 0; padding: 8px 1ch 12px; border-block: 1px solid var(--rule); background: var(--field); }
+.rwy-header, .rwy-status { display: flex; justify-content: space-between; align-items: center; gap: 4px 1ch; flex-wrap: wrap; }
+.rwy-header h2 { display: inline; }
+#rwy-plot-id { margin-inline-start: .5ch; display: inline-block; }
+.rwy-status { min-height: var(--line); margin-top: 4px; }
+#rwy-plot-graphic { display: block; margin-bottom: -7px; overflow: hidden; }
+#rwy-available { stroke: var(--text); stroke-width: 1.2px; }
+#rwy-centerline { stroke-dasharray: 12px 6px; opacity: .75; }
+#rwy-required { stroke: var(--beam); stroke-width: 2px; }
+#rwy-projection { stroke-width: 1px; stroke-dasharray: 3px 4px; opacity: .7; }
+#rwy-overrun-line { stroke: var(--attention); stroke-width: 4px; }
+#rwy-scan-line { stroke: var(--beam); }
+.rwy-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5ch; }
+.rwy-key div { padding: .4ch .6ch; border-top: 1px solid var(--rule); }
+.rwy-key dd { margin: 0; }
+#rwy-margin-value[data-shortfall] { color: var(--attention); }
+@media (max-width: 430px) {
+  .rwy-key div { padding-inline: .15ch; }
+}
+
+.rwy-thresholds { display: flex; justify-content: space-between; gap: 1ch; margin: 8px 3% -4px; }
+.rwy-thresholds div:last-child { text-align: end; }
+.rwy-thresholds div { min-width: 0; }

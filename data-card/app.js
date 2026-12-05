@@ -1,3 +1,4 @@
+import { createRunwayPlot } from './runway-plot.js';
 import './mmel-view.js';
 import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
 import { nadpProfile } from './src/nadp.js';
@@ -25,6 +26,8 @@ const lengthText = value => format(units.display(value, 'length'));
 const clear = () => ['v1','vr','v2','v35','tofl','margin','headwind','crosswind','climb-limit','tire-limit','two-rate','two-gradient'].forEach(id => $(id).textContent = '—');
 const importedValue = (id, value) => units.write($(id), value);
 let importedFlight = false;
+let runwayCourses = null;
+const runwayPlot = createRunwayPlot(document.querySelector('.app'));
 let cruisePlan = null;
 let departureReference = null;
 const takeoffFieldLabels = {
@@ -109,6 +112,7 @@ function clearDepartureRunway() {
 }
 
 function clearImportedFlight() {
+  runwayCourses = null;
   for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
   clearDepartureRunway();
   clearObstacle();
@@ -159,6 +163,7 @@ function renderOei({ segments, state, obstacle, ceiling }) {
 }
 
 function refresh() {
+  queueMicrotask(() => runwayPlot.render(runwayCourses));
   $('takeoff-card-runway').textContent = $('runway').value.trim().toUpperCase() || '—';
   $('landing-card-runway').textContent = $('ldg-runway').value.trim().toUpperCase() || '—';
   renderCruise();
@@ -268,6 +273,10 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('weight', data.weightLb);
     $('runway').value = data.runway || '';
     const departure = data.departureRunway;
+    runwayCourses = {
+      takeoff: { ...departure?.magneticCourses, airport: data.origin, active: departure?.magneticCourses?.runway },
+      landing: { ...data.landing?.magneticCourses, airport: data.destination, active: data.landing?.magneticCourses?.runway },
+    };
     importedValue('runway-heading', departure?.headingTrue);
     importedValue('tora', departure?.toraFt);
     importedValue('gradient', departure?.slopePct);
@@ -327,6 +336,7 @@ for (const control of phaseControls) {
     $('destination').readOnly = cruise;
     document.querySelector('main').scrollTop = 0;
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
+    runwayPlot.render(runwayCourses);
   });
 }
 document.addEventListener('keydown', event => {
