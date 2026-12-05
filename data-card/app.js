@@ -321,7 +321,10 @@ for (const control of phaseControls) {
   });
 }
 $('phosphor').addEventListener('change', event => {
-  document.documentElement.dataset.phosphor = event.target.value;
+  const screen = document.documentElement;
+  screen.dataset.phosphor = event.target.value;
+  const screenColor = getComputedStyle(screen).getPropertyValue('--background').trim();
+  document.querySelector('meta[name="theme-color"]').content = screenColor;
 });
 
 $('landing-climb').open = matchMedia('(min-width: 681px)').matches;
