@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#07120d">
+  <meta name="theme-color" content="#080e09">
   <title>Starship EFB</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./app.css">
@@ -11,15 +11,15 @@
 <body>
     <div class="app">
       <header class="topbar">
-        <div class="brand">STARSHIP</div>
+        <div class="brand"><h1>STARSHIP EFB</h1></div>
         <nav class="phase-nav" aria-label="Flight phase">
-          <button class="phase-control" type="button" data-phase="takeoff" aria-pressed="true" aria-controls="takeoff-view">TAKEOFF</button>
-          <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view">CRUISE</button>
-          <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view">LANDING</button>
+          <button class="phase-control" type="button" data-phase="takeoff" aria-pressed="true" aria-controls="takeoff-view" aria-keyshortcuts="F1"><kbd aria-hidden="true">F1</kbd> TAKEOFF</button>
+          <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view" aria-keyshortcuts="F2"><kbd aria-hidden="true">F2</kbd> CRUISE</button>
+          <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view" aria-keyshortcuts="F3"><kbd aria-hidden="true">F3</kbd> LANDING</button>
         </nav>
         <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
           <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false">
-          <button id="uplink" class="uplink" type="submit"><span id="led" class="led" role="img" aria-label="No valid data"></span>SimBrief Uplink</button>
+          <button id="uplink" class="uplink" type="submit"><span id="led" class="led" role="img" aria-label="No valid data"></span>SIMBRIEF UPLINK</button>
         </form>
       </header>
 
@@ -35,9 +35,10 @@
               <div><span class="label">DEP METAR</span><output id="origin-metar">—</output></div>
               <div><span class="label">ARR METAR</span><output id="destination-metar">—</output></div>
             </div>
-            <div class="unit-controls" role="group" aria-label="Measurement units">
+            <div class="unit-controls" role="group" aria-label="Display settings">
               <select id="weight-unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select>
               <select id="length-unit" aria-label="Length unit"><option value="ft">ft</option><option value="m">m</option></select>
+              <select id="phosphor" aria-label="Phosphor color"><option value="green">GREEN</option><option value="amber">AMBER</option></select>
             </div>
           </section>
 
@@ -45,7 +46,7 @@
             <div class="card-frame phase-card">
               <section class="data-card takeoff-card" aria-labelledby="takeoff-title">
                 <header class="card-heading">
-                  <h2 id="takeoff-title">TAKEOFF DATA CARD</h2>
+                  <h2 id="takeoff-title">TAKEOFF DATA</h2>
                   <span>RWY <output id="takeoff-card-runway">—</output></span>
                 </header>
                 <div class="card-body">
@@ -61,7 +62,7 @@
                   </dl>
                 </div>
               </section>
-              <div class="card-meta"><output id="status" class="status">DATA REQUIRED</output></div>
+              <div class="card-meta"><output id="status" class="status" aria-live="polite">DATA REQUIRED</output></div>
             </div>
             <div class="column phase-inputs">
               <section class="panel" aria-labelledby="takeoff-conditions">
@@ -122,7 +123,7 @@
               <section class="panel" aria-labelledby="takeoff-details-title">
                 <h2 id="takeoff-details-title">ADDITIONAL PERFORMANCE</h2>
                 <dl class="metrics columns-four">
-                  <div class="metric"><dt>V₃₅</dt><dd><output id="v35">—</output><small>KIAS</small></dd></div>
+                  <div class="metric"><dt>V<sub>35</sub></dt><dd><output id="v35">—</output><small>KIAS</small></dd></div>
                   <div class="metric"><dt>ALONG RWY</dt><dd><output id="headwind">—</output><small>kt</small></dd></div>
                   <div class="metric"><dt>CROSSWIND</dt><dd><output id="crosswind">—</output><small>kt</small></dd></div>
                   <div class="metric"><dt>CLIMB LIMIT</dt><dd><output id="climb-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
@@ -184,7 +185,7 @@
             <div class="card-frame phase-card">
               <section class="data-card cruise-card" aria-labelledby="cruise-title">
                 <header class="card-heading">
-                  <h2 id="cruise-title">CRUISE DATA CARD</h2>
+                  <h2 id="cruise-title">CRUISE DATA</h2>
                   <span>MNOP</span>
                 </header>
                 <div class="card-body">
@@ -204,8 +205,8 @@
               </section>
               <div class="card-meta cruise-meta">
                 <div class="column">
-                  <output id="cruise-status" class="status">DATA UNAVAILABLE</output>
-                  <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUMULATION</p>
+                  <output id="cruise-status" class="status" aria-live="polite">DATA UNAVAILABLE</output>
+                  <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUM.</p>
                 </div>
                 <fieldset class="control">
                   <legend>ENGINE ANTI-ICE</legend>
@@ -231,7 +232,7 @@
             <div class="card-frame phase-card">
               <section class="data-card landing-card" aria-labelledby="landing-title">
                 <header class="card-heading">
-                  <h2 id="landing-title">LANDING DATA CARD</h2>
+                  <h2 id="landing-title">LANDING DATA</h2>
                   <span>RWY <output id="landing-card-runway">—</output></span>
                 </header>
                 <div class="card-body">
@@ -249,7 +250,7 @@
               </section>
               <div class="card-meta">
                 <p class="footnote">FLAPS EXT · GROUND FINE · NO ICE ACCUMULATION</p>
-                <output id="ldg-distance-status" class="status">DATA REQUIRED</output>
+                <output id="ldg-distance-status" class="status" aria-live="polite">DATA REQUIRED</output>
               </div>
             </div>
             <section class="panel phase-inputs" aria-labelledby="landing-conditions-title">
@@ -287,12 +288,12 @@
               <section class="panel landing-results" aria-labelledby="landing-weight-title">
                 <h2 id="landing-weight-title">LANDING WEIGHT</h2>
                 <dl class="metrics columns-two">
-                  <div class="metric metric-compact"><dt>LDG WT / LIMIT</dt><dd><output id="ldg-weight-result">—</output><small data-unit-label="weight">lb</small><small id="ldg-weight-source" class="metric-note"></small></dd></div>
+                  <div class="metric metric-compact"><dt>LDG WT / LIMIT</dt><dd><output id="ldg-weight-result">—</output><small data-unit-label="weight">lb</small></dd><dd id="ldg-weight-source" class="metric-note"></dd></div>
                   <div class="metric"><dt>WEIGHT CHECK</dt><dd><output id="ldg-weight-status" class="status">DATA REQUIRED</output></dd></div>
                 </dl>
               </section>
               <details class="disclosure landing-climb" id="landing-climb">
-                <summary>CLIMB CHECKS</summary>
+                <summary>CLIMB CHECKS · OEI</summary>
                 <div class="disclosure-body climb-grid">
                   <section class="column" aria-label="Gear extension conditions">
                     <h3>GEAR EXTENSION</h3>
@@ -323,7 +324,6 @@
       </main>
       <footer>
         <span>BEECHCRAFT 2000</span>
-        <select id="phosphor" aria-label="Phosphor color"><option value="green">GREEN</option><option value="amber">AMBER</option></select>
         <span>SIM ONLY</span>
       </footer>
     </div>

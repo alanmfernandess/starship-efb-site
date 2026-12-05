@@ -322,12 +322,20 @@ for (const control of phaseControls) {
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
   });
 }
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const control = phaseControls.find(button => button.getAttribute('aria-keyshortcuts') === event.key);
+  if (!control) return;
+  event.preventDefault();
+  control.click();
+  control.focus();
+});
+
 $('phosphor').addEventListener('change', event => {
   const screen = document.documentElement;
   screen.dataset.phosphor = event.target.value;
-  const screenColor = getComputedStyle(screen).getPropertyValue('--background').trim();
+  const screenColor = getComputedStyle(screen).getPropertyValue('--tube').trim();
   document.querySelector('meta[name="theme-color"]').content = screenColor;
 });
 
-$('landing-climb').open = matchMedia('(min-width: 681px)').matches;
 refresh();
