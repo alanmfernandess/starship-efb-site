@@ -3,6 +3,7 @@ import { nadpProfile } from './src/nadp.js';
 import { OBSTACLE_CLEARANCE_FT } from './src/oei.js';
 import { createUnitControls, readDecimal } from './units.js';
 import { createLandingView } from './landing-view.js';
+import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
 
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
@@ -167,7 +168,7 @@ function refresh() {
   set('torque', torque?.torquePercent, 1);
   const result = analyzeTakeoff({
     oat: numeric('oat'), altitude: numeric('altitude'), weight: numeric('weight'),
-    windSpeed: numeric('wind-speed'), windDirection: numeric('wind-direction'), runwayHeading: numeric('runway-heading'),
+    windSpeed: numeric('wind-speed'), windDirection: runwayWindDirection($('wind-direction')), runwayHeading: numeric('runway-heading'),
     tora: numeric('tora'), runwayGradient: numeric('gradient'),
     flaps: form.elements.flaps.value, antiIce: form.elements.antiIce.value, antiSkid: form.elements.antiSkid.value,
     nadp: form.elements.nadp.value,
@@ -189,6 +190,7 @@ function refresh() {
   margin.dataset.state = !result.valid || !Number.isFinite(result.runway.margin) ? ''
     : result.runway.margin < 0 ? 'bad' : 'ok';
   const status = $('status');
+  $('takeoff-along-label').textContent = Number.isFinite(result.wind?.crosswindLimitKt) ? 'TAILWIND CASE' : 'ALONG RWY';
   if (!result.valid) {
     clear();
     for (const [id, value] of Object.entries(result.speeds ?? {})) set(id, value);
@@ -205,7 +207,9 @@ function refresh() {
   setDimensional('tofl', result.runway.tofl, 'length', 'ceil');
   const runwayMargin = units.display(result.runway.margin, 'length');
   margin.textContent = (runwayMargin >= 1 ? '+' : '') + format(runwayMargin, 0, 'floor');
-  set('torque', result.power.torque, 1); set('headwind', result.wind.headwind); set('crosswind', Math.abs(result.wind.crosswind));
+  set('torque', result.power.torque, 1);
+  set('headwind', result.wind.headwind);
+  $('crosswind').textContent = formatRunwayCrosswind(result.wind.crosswind, result.wind.crosswindLimitKt, format);
   setDimensional('climb-limit', result.limits.climb, 'weight', 'floor');
   setDimensional('tire-limit', result.limits.tire, 'weight', 'floor');
   setDimensional('two-rate', result.segments.twoRate, 'length', 'floor');
@@ -275,10 +279,10 @@ uplinkForm.addEventListener('submit', async event => {
     const weather = data.departureWeather;
     importedValue('oat', weather?.oatC);
     importedValue('altitude', weather?.pressureAltitudeFt);
-    importedValue('wind-direction', weather?.windDirectionDeg);
+    importWindDirection($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', weather?.windSpeedKt);
     if (data.cruise) cruisePlan = { origin: data.origin, destination: data.destination, result: data.cruise };
-    landing.load(data.landing, data.origin, data.destination);
+    landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     importedFlight = true;
     uplinkValid(true); refresh();
   } catch { uplinkValid(false); if (importedFlight) clearImportedFlight(); }

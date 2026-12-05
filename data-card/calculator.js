@@ -6,7 +6,7 @@ import { takeoffTireLimit } from './src/takeoff-tire.js';
 import { staticTakeoffTorque } from './src/takeoff-torque.js';
 import { takeoffOeiSegments, evaluateOeiObstacle, oeiServiceCeiling } from './src/oei.js';
 import { twoEngineClimb } from './src/two-engine-climb.js';
-import { windComponents } from './src/wind.js';
+import { hasRunwayWindInputs, runwayWind } from './src/wind.js';
 import { nadpProfile } from './src/nadp.js';
 
 const tryChart = fn => { try { const value = fn(); return value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value)) ? null : value; } catch { return null; } };
@@ -28,11 +28,10 @@ export function calculateTakeoffTorque({ oat, altitude, antiIce }) {
 export function analyzeTakeoff(input) {
   const { oat, altitude, weight, flaps, antiIce, antiSkid, runwayGradient, windSpeed, windDirection, runwayHeading, tora,
     nadp = 'standard', obstacleHeight, obstacleDistance, ceilingOat } = input;
-  const wind = windSpeed === 0 ? { along: 0, across: 0 }
-    : tryChart(() => windComponents(windSpeed, windDirection, runwayHeading));
+  const windReady = hasRunwayWindInputs(windSpeed, windDirection, runwayHeading);
+  const wind = windReady ? tryChart(() => runwayWind(windSpeed, windDirection, runwayHeading)) : null;
   const headwind = wind?.along;
-  const segmentInputsReady = [oat, altitude, weight, windSpeed].every(finite)
-    && (windSpeed === 0 || [windDirection, runwayHeading].every(finite));
+  const segmentInputsReady = windReady && [oat, altitude, weight].every(finite);
   const segments = wind && segmentInputsReady ? takeoffOeiSegments({ oat, altitude, weight, wind: headwind, antiIce, flaps }) : null;
   const oei = {
     segments,
@@ -43,7 +42,7 @@ export function analyzeTakeoff(input) {
   };
   const tableInputs = [['oat', oat], ['altitude', altitude, 0, 10000], ['weight', weight, 12000, 14900]];
   const correctionInputs = [['gradient', runwayGradient, -1, 2], ['wind-speed', windSpeed, 0, 60]];
-  if (windSpeed > 0) correctionInputs.push(['wind-direction', windDirection, 0, 360], ['runway-heading', runwayHeading, 0, 360]);
+  if (windSpeed > 0 && windDirection !== 'VRB') correctionInputs.push(['wind-direction', windDirection, 0, 360], ['runway-heading', runwayHeading, 0, 360]);
   const inputs = [...tableInputs, ...correctionInputs];
   if (!['extended', 'retracted'].includes(flaps) || !['on', 'off'].includes(antiIce) || !['on', 'off'].includes(antiSkid)
       || !['standard', 'nadp1', 'nadp2'].includes(nadp)) return { valid: false, reason: 'CHECK CONFIGURATION', oei };
@@ -74,7 +73,8 @@ export function analyzeTakeoff(input) {
   const incomplete = runwayMargin === null || v1 === null || limitingWeight === null || torque === null
     || oei.state !== 'available' || oei.obstacle.state === 'outside';
   const dispatch = fails ? 'DOES NOT MEET' : incomplete ? 'INCOMPLETE' : 'PARTIAL';
-  return { valid: true, dispatch, profile: nadpProfile(nadp), wind: { headwind, crosswind: wind.across },
+  const crosswindBound = wind.crosswindLimitKt === undefined ? {} : { crosswindLimitKt: wind.crosswindLimitKt };
+  return { valid: true, dispatch, profile: nadpProfile(nadp), wind: { headwind, crosswind: wind.across, ...crosswindBound },
     speeds: { v1, ...speeds },
     runway: { tofl, tora, margin: runwayMargin },
     limits: { climb: climbLimit, tire: tireLimit, limitingWeight },

@@ -29,6 +29,20 @@ export function windComponents(speed, windFrom, flightPath) {
   };
 }
 
+export function hasRunwayWindInputs(speed, from, heading) {
+  return Number.isFinite(speed) && (speed === 0 || from === 'VRB'
+    || [from, heading].every(Number.isFinite));
+}
+
+export function runwayWind(speed, from, heading) {
+  if (speed === 0) return { along: 0, across: 0 };
+  if (from !== 'VRB') return windComponents(speed, from, heading);
+  // Any azimuth is possible. Apply full tailwind to the runway charts and
+  // report the independent crosswind bound. Both charts end at 10 kt tailwind.
+  if (!inRange(speed, 10)) throw new RangeError('Variable-wind tailwind case is outside runway chart limits.');
+  return { along: -speed, across: null, crosswindLimitKt: speed };
+}
+
 export function mountWind(document, limits) {
   const form = document.querySelector('#wind');
   const [speedField, fromField, pathField] = ['wind-speed', 'wind-from', 'wind-path'].map((id) => ({

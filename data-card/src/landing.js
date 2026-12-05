@@ -1,5 +1,5 @@
 import { readTrace } from './takeoff-segment.js';
-import { windComponents } from './wind.js';
+import { hasRunwayWindInputs, runwayWind } from './wind.js';
 
 export const MAX_LANDING_WEIGHT_LB = 13680;
 const valid = (x, a, b) => Number.isFinite(x) && x >= a && x <= b;
@@ -165,15 +165,14 @@ export function landingClimb({ gearExtensionOatC, gearExtensionAltitudeFt, gearR
 export function analyzeLanding(input) {
   const { oatC, altitudeFt, weightLb, gearExtensionAltitudeFt, gearExtensionOatC, slopePct, windKt, windFrom,
     runwayHeading, ldaFt, antiIce, surface, runway } = input;
+  const windReady = hasRunwayWindInputs(windKt, windFrom, runwayHeading);
   let wind = null;
-  if (windKt === 0) wind = { along: 0, across: 0 };
-  else if ([windKt, windFrom, runwayHeading].every(Number.isFinite)) {
-    try { wind = windComponents(windKt, windFrom, runwayHeading); } catch (error) {
+  if (windReady) {
+    try { wind = runwayWind(windKt, windFrom, runwayHeading); } catch (error) {
       if (!(error instanceof RangeError)) throw error;
     }
   }
-  const slopeAndWeatherReady = [oatC, altitudeFt, weightLb, slopePct, windKt].every(Number.isFinite)
-    && (windKt === 0 || [windFrom, runwayHeading].every(Number.isFinite));
+  const slopeAndWeatherReady = windReady && [oatC, altitudeFt, weightLb, slopePct].every(Number.isFinite);
   const distance = surface === 'dry' && wind ? landingDistance({ ...input, headwindKt: wind.along }) : null;
   const hasLda = Number.isFinite(ldaFt) && ldaFt > 0 && /^(0[1-9]|[12]\d|3[0-6])[LRC]?$/.test(runway);
   const margin = distance !== null && hasLda ? ldaFt - distance : null;

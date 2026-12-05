@@ -1,4 +1,5 @@
 import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
+import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
 
 const stateText = { waiting: 'DATA REQUIRED', outside: 'OUT OF CHART', fails: 'DOES NOT MEET', meets: 'MEETS' };
 const severity = { waiting: '', outside: 'partial', fails: 'bad', meets: 'ok' };
@@ -35,7 +36,7 @@ export function createLandingView(form, units, format) {
     form.elements.landingAntiSkid.value = 'on';
   }
 
-  function load(data, origin, destination) {
+  function load(data, origin, destination, metar) {
     clear();
     if (!data) return;
     imported = { ...data, origin, destination };
@@ -45,7 +46,7 @@ export function createLandingView(form, units, format) {
     set('ldg-slope', data.slopePct);
     set('ldg-oat', data.weather?.oatC);
     set('ldg-alt', data.weather?.pressureAltitudeFt);
-    set('ldg-wind-dir', data.weather?.windDirectionDeg);
+    importWindDirection($('ldg-wind-dir'), data.weather, metar, destination);
     set('ldg-wind', data.weather?.windSpeedKt);
     if (Object.hasOwn(plannedSurfaceLabels, data.plannedSurface)) {
       plannedOption.text = plannedSurfaceLabels[data.plannedSurface];
@@ -77,7 +78,7 @@ export function createLandingView(form, units, format) {
     const dryEstimate = usePlannedSurface && surface === 'dry';
     const result = analyzeLanding({
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
-      oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: read('ldg-wind-dir'),
+      oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
       antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface,
       gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
       gearRetractionAltitudeFt: read('ldg-ret-alt'), gearRetractionOatC: read('ldg-ret-oat'),
@@ -92,8 +93,9 @@ export function createLandingView(form, units, format) {
     $('ldg-weight-result').textContent = `${format(units.display(weightLb, 'weight'), 0, 'ceil')} / ${format(units.display(result.limit ?? MAX_LANDING_WEIGHT_LB, 'weight'), 0, 'floor')}`;
     $('ldg-weight-source').textContent = [Number.isFinite(weightLb) ? weightSource : '', result.limit === null ? 'STRUCTURAL CAP' : 'CLIMB LIMIT']
       .filter(Boolean).join(' · ');
+    $('ldg-along-label').textContent = Number.isFinite(result.wind?.crosswindLimitKt) ? 'TAILWIND CASE' : 'ALONG RWY';
     $('ldg-along').textContent = format(result.wind?.along);
-    $('ldg-crosswind').textContent = format(Math.abs(result.wind?.across));
+    $('ldg-crosswind').textContent = formatRunwayCrosswind(result.wind?.across, result.wind?.crosswindLimitKt, format);
     $('ldg-balked-rate').textContent = length(result.climb.balkedRate, 'floor');
     $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient);
     $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient);
