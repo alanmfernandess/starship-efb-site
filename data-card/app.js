@@ -252,6 +252,7 @@ function uplinkValid(valid) {
 
 const uplinkForm = $('uplink-form');
 const pilotIdField = $('pilot-id');
+const uplinkStatus = $('uplink-status');
 const pilotIdKey = 'starship.efb.simbrief-pilot-id';
 const pilotIdPattern = /^\d{1,12}$/;
 try {
@@ -266,6 +267,7 @@ pilotIdField.addEventListener('input', () => {
     else if (pilotIdPattern.test(pilotId)) localStorage.setItem(pilotIdKey, pilotId);
   } catch { /* Keep the current input if browser storage is unavailable. */ }
   uplinkValid(false);
+  uplinkStatus.textContent = '';
   if (importedFlight) clearImportedFlight();
 });
 
@@ -276,6 +278,7 @@ uplinkForm.addEventListener('submit', async event => {
   button.disabled = true;
   pilotIdField.readOnly = true;
   uplinkValid(false);
+  uplinkStatus.textContent = '';
   cruisePlan = null;
   renderCruise();
   try {
@@ -290,6 +293,11 @@ uplinkForm.addEventListener('submit', async event => {
       method: 'POST', headers, body: JSON.stringify(input),
     });
     const payload = await response.json();
+    if (payload.code === 'STARSHIP_REQUIRED') {
+      uplinkStatus.textContent = 'STARSHIP PROFILE REQUIRED';
+      if (importedFlight) clearImportedFlight();
+      return;
+    }
     if (!response.ok || !payload.ok) throw new Error('uplink');
     const data = payload.data;
     $('footer-aircraft').textContent = data.registration ?? '—';

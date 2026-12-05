@@ -142,6 +142,8 @@ button:disabled { opacity: .55; cursor: wait; }
   gap: 0.7ch;
   min-width: 0;
 }
+.uplink-status { grid-column: 1 / -1; }
+.uplink-status:empty { position: absolute; }
 .uplink {
   display: flex;
   align-items: center;
