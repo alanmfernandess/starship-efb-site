@@ -36,10 +36,11 @@
     <div class="app">
       <header class="topbar">
         <div class="brand"><h1>STARSHIP EFB</h1></div>
-        <nav class="phase-nav" aria-label="Flight phase">
+        <nav class="phase-nav" aria-label="EFB modules">
           <button class="phase-control" type="button" data-phase="takeoff" aria-pressed="true" aria-controls="takeoff-view" aria-keyshortcuts="F1"><kbd aria-hidden="true">F1</kbd> TAKEOFF</button>
           <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view" aria-keyshortcuts="F2"><kbd aria-hidden="true">F2</kbd> CRUISE</button>
           <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view" aria-keyshortcuts="F3"><kbd aria-hidden="true">F3</kbd> LANDING</button>
+          <button class="phase-control" type="button" data-phase="mmel" aria-pressed="false" aria-controls="mmel-view" aria-keyshortcuts="F4"><kbd aria-hidden="true">F4</kbd> MMEL</button>
         </nav>
         <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
           <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false">
@@ -358,6 +359,29 @@
             </div>
           </div>
         </form>
+<section id="mmel-view" aria-label="Master Minimum Equipment List" hidden>
+  <div class="mmel-bar">
+    <div>BE-2000 MMEL</div>
+    <select id="mmel-phosphor" aria-label="MMEL phosphor color"><option value="green">GREEN</option><option value="amber">AMBER</option></select>
+  </div>
+  <div class="mmel-layout">
+    <section id="mmel-index" aria-label="MMEL index">
+      <label class="mmel-muted" for="mmel-search">SEARCH ATA / EQUIPMENT</label>
+      <input id="mmel-search" type="search" placeholder="32-02, anti-skid, GPWS…" autocomplete="off" spellcheck="false">
+      <ul id="mmel-list"></ul>
+      <div class="mmel-page">
+        <button id="mmel-prev" type="button">PREV</button>
+        <output id="mmel-count" aria-live="polite"></output>
+        <button id="mmel-next" type="button">NEXT</button>
+      </div>
+    </section>
+    <section id="mmel-detail" aria-label="MMEL item detail">
+      <button id="mmel-back" type="button">← INDEX</button>
+      <div id="mmel-copy" aria-live="polite"></div>
+      <button id="mmel-landing" type="button" hidden>OPEN LANDING →</button>
+    </section>
+  </div>
+</section>
       </main>
       <footer>
         <span id="footer-aircraft">BEECHCRAFT 2000</span>

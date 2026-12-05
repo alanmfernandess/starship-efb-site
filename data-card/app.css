@@ -126,7 +126,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .phase-nav {
   grid-area: phase;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5ch;
   margin-bottom: 8px;
 }
@@ -400,4 +400,48 @@ select {
 @media (max-height: 350px) and (max-width: 610px) {
   .app { display: block; overflow-y: auto; }
   main { overflow: visible; }
+}
+
+#mmel-view { padding: 12px clamp(10px, 2vw, 24px) 18px; }
+.mmel-bar,
+.mmel-page { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mmel-bar { border-bottom: 1px solid var(--rule); padding-bottom: 10px; margin-bottom: 14px; }
+.mmel-layout { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(0, 3fr); gap: 16px; }
+#mmel-detail { min-width: 0; border-inline-start: 1px solid var(--rule); padding-inline-start: 16px; }
+#mmel-search { display: block; width: 100%; margin-top: 6px; }
+#mmel-list { list-style: none; padding: 0; margin: 8px 0; }
+#mmel-list button { display: grid; width: 100%; min-height: 44px; grid-template-columns: 8.5ch minmax(0, 1fr); text-align: start; align-items: center; gap: 4px; margin-bottom: 3px; }
+#mmel-list button[aria-current="true"] { color: var(--tube); background: var(--beam); text-shadow: none; }
+.mmel-muted { opacity: .85; }
+#mmel-copy h2 { margin: 6px 0 12px; line-height: 1.2; }
+.mmel-criteria { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.mmel-criteria div { padding: 6px 4px; border-block: 1px solid var(--rule); }
+.mmel-criteria dd { margin: 6px 0 0; }
+.mmel-remarks { margin-block: 10px 14px; line-height: 1.45; }
+.mmel-remarks p { margin: 5px 0; }
+.mmel-remarks ul { padding-inline-start: 2ch; }
+.mmel-remarks li + li { margin-top: 5px; }
+.mmel-or { display: flex; align-items: center; gap: 1ch; margin-block: 10px; }
+.mmel-or::before,
+.mmel-or::after { content: ""; flex: 1; border-top: 1px solid currentColor; }
+#mmel-landing { margin-top: 12px; }
+#mmel-back { display: none; }
+@media (max-width: 650px) {
+  .phase-control kbd { display: none; }
+  .phase-control { padding-inline: 2px; text-align: center; }
+  .mmel-layout { display: block; }
+  #mmel-detail { display: none; border: 0; padding: 0; }
+  #mmel-view[data-detail] #mmel-index { display: none; }
+  #mmel-view[data-detail] #mmel-detail { display: block; }
+  #mmel-back { display: inline-block; margin-bottom: 10px; }
+}
+#mmel-view :is(ul, li) { font: inherit; }
+
+#mmel-detail a { color: var(--beam); }
+#mmel-copy .mmel-source { margin-top: 10px; }
+#mmel-copy .mmel-option + .mmel-option { margin-top: 12px; }
+#mmel-copy .mmel-subitems button { width: 100%; text-align: start; }
+#mmel-copy .mmel-subitems li + li { margin-top: 3px; }
+@media (min-width: 841px) and (max-width: 1040px) {
+  .topbar { grid-template-areas: 'brand uplink' 'phase phase'; grid-template-columns: minmax(0, 1fr) auto; }
 }

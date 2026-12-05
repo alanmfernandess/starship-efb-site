@@ -1,3 +1,4 @@
+import './mmel-view.js';
 import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
 import { nadpProfile } from './src/nadp.js';
 import { OBSTACLE_CLEARANCE_FT } from './src/oei.js';
@@ -320,6 +321,8 @@ for (const control of phaseControls) {
     $('takeoff-view').hidden = phase !== 'takeoff';
     $('cruise-view').hidden = !cruise;
     $('landing-view').hidden = phase !== 'landing';
+    $('mmel-view').hidden = phase !== 'mmel';
+    form.hidden = phase === 'mmel';
     $('origin').readOnly = cruise;
     $('destination').readOnly = cruise;
     document.querySelector('main').scrollTop = 0;
