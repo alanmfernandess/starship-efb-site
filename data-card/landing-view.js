@@ -2,6 +2,9 @@ import { estimateGearUpConditions } from './oei-rates.js';
 import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
 import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
 
+// Nominal simulator reference, not an AFM gear-retraction height.
+const DEFAULT_GEAR_UP_HEIGHT_FT = 400;
+
 const stateText = { waiting: 'DATA REQUIRED', outside: 'OUT OF CHART', fails: 'DOES NOT MEET', meets: 'MEETS' };
 const severity = { waiting: '', outside: 'partial', fails: 'bad', meets: 'ok' };
 const landingIssues = { rwycc: 'SELECT RWYCC', nil: 'RWYCC 0 · NIL', 'anti-skid': 'LDF N/A · ANTI-SKID OFF' };
@@ -20,6 +23,7 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
   const plannedOption = new Option('', 'planned');
   let imported = null;
   let manualWeight = false;
+  set('ldg-ret-height', DEFAULT_GEAR_UP_HEIGHT_FT);
 
   function resetSurface() {
     plannedOption.remove();
@@ -36,6 +40,8 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     imported = null;
     manualWeight = false;
     for (const id of fields) set(id);
+    $('auto-arrival').checked = true;
+    set('ldg-ret-height', DEFAULT_GEAR_UP_HEIGHT_FT);
     resetSurface();
     form.elements.landingAntiIce.value = 'off';
     form.elements.landingAntiSkid.value = 'on';
@@ -89,9 +95,10 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     const conditions = usingProfile
       ? estimateGearUpConditions(read('ldg-alt'), read('ldg-oat'), height)
       : { altitudeFt: read('ldg-ret-alt'), oatC: read('ldg-ret-oat') };
-    const profileStatus = !usingProfile ? 'MANUAL CONDITIONS'
-      : conditions ? 'ESTIMATED · GEAR-UP PROFILE'
-      : !Number.isFinite(height) || height < 0 ? 'ENTER · HEIGHT AGL' : 'FIELD WEATHER REQUIRED';
+    const profileStatus = !usingProfile
+      ? Object.values(conditions).every(Number.isFinite) ? 'MANUAL CONDITIONS' : 'ENTER · GEAR-UP CONDITIONS'
+      : !Number.isFinite(height) || height < 0 ? 'ENTER · HEIGHT AGL'
+        : !conditions ? 'FIELD OAT / PRESS ALT REQUIRED' : 'ESTIMATED · GEAR-UP PROFILE';
     const result = analyzeLanding({
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
@@ -117,9 +124,10 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     $('ldg-balked-gradient').textContent = format(result.climb.balkedGradient);
     $('ldg-oei-gradient').textContent = format(result.climb.oeiGradient);
     renderOei({ vref: result.vref, gradient: result.climb.oeiGradient, conditions, usingProfile,
-      profileStatus: conditions && !Number.isFinite(result.climb.oeiGradient)
-        && [conditions.altitudeFt, conditions.oatC, weightLb].every(Number.isFinite)
-        ? 'OUT OF CHART' : profileStatus });
+      profileStatus: conditions && [conditions.altitudeFt, conditions.oatC].every(Number.isFinite)
+        ? !Number.isFinite(weightLb) ? 'LANDING WEIGHT REQUIRED'
+          : !Number.isFinite(result.climb.oeiGradient) ? 'OUT OF CHART' : profileStatus
+        : profileStatus });
     const ldfStatus = nonDry && result.distanceState === 'meets' ? 'FAA LDF EST.'
       : nonDry && result.distanceState === 'fails' ? 'FAA LDF EST. · SHORT' : null;
     const dryStatus = dryEstimate && result.distanceState === 'meets' ? 'DRY PAVED EST.'
