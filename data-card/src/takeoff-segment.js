@@ -84,13 +84,17 @@ export function createTakeoffSegment({
   }
 
   function calculate({ oat, altitude, weight, wind, antiIce = 'off' }) {
-    const temperature = temperatureRange(altitude);
+    // AFM 5-5: use the lowest published altitude or temperature when below it.
+    const chartAltitude = Math.max(pressureAltitudes[0], altitude);
+    const temperature = temperatureRange(chartAltitude);
+    const chartOat = Math.max(temperature.min, oat);
     const within = (value, { min, max }) => Number.isFinite(value) && value >= min && value <= max;
-    if (!within(oat, temperature) || !within(weight, takeoffSegmentLimits.weight) ||
+    if (!Number.isFinite(oat) || !Number.isFinite(altitude) || !within(chartOat, temperature)
+        || !within(weight, takeoffSegmentLimits.weight) ||
         !within(wind, takeoffSegmentLimits.wind) || !['off', 'on'].includes(antiIce)) {
       throw new RangeError(`Input is outside AFM ${page}.`);
     }
-    const ambient = ambientReference(oat, altitude, temperature) + referenceAdjustment(oat, altitude);
+    const ambient = ambientReference(chartOat, chartAltitude, temperature) + referenceAdjustment(chartOat, chartAltitude);
     const atWeight = weight === referenceWeight ? ambient : project(ambient, weightGuides, weight);
     if (atWeight === null) return null;
     const withoutAntiIce = wind === 0 ? atWeight : project(atWeight, windGuides, wind);

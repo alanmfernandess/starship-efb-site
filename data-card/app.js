@@ -133,8 +133,9 @@ const segmentLabels = { first: '1ST SEG.', second: '2ND SEG.', third: 'BEFORE FI
 const SERVICE_CEILING_CLIMB_FPM = 50;
 
 function renderOei({ state, obstacle, ceiling }) {
-  $('oei-status').hidden = state !== 'outside';
-  $('oei-status').textContent = state === 'outside' ? 'OUT OF CHART' : '';
+  const status = { partial: 'PARTIAL', outside: 'UNAVAILABLE' }[state];
+  $('oei-status').hidden = !status;
+  $('oei-status').textContent = status ?? '';
   $('oei-status').dataset.state = 'partial';
   const obstacleStarted = $('obstacle-height').value !== '' || $('obstacle-distance').value !== '';
   $('obstacle-status').textContent = obstacle.state === 'waiting' && obstacleStarted
@@ -208,7 +209,13 @@ function refresh() {
     return;
   }
   const needsTora = result.dispatch === 'INCOMPLETE' && result.runway.tofl !== null && !(result.runway.tora > 0);
-  status.textContent = needsTora ? 'ENTER · TORA' : result.dispatch;
+  const altitudeNote = takeoffInputs.altitude < 0 ? ' · SL CHART' : '';
+  const unavailable = [['V1', result.speeds.v1], ['TOFL', result.runway.tofl],
+    ['CLIMB LIMIT', result.limits.climb], ['TIRE LIMIT', result.limits.tire]]
+    .filter(([, value]) => !Number.isFinite(value)).map(([label]) => label);
+  const condition = needsTora ? 'ENTER · TORA'
+    : result.dispatch === 'INCOMPLETE' && unavailable.length ? `UNAVAILABLE · ${unavailable.join(' / ')}` : result.dispatch;
+  status.textContent = condition + altitudeNote;
   status.dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
   set('v1', result.speeds.v1);
   set('vr', result.speeds.vr); set('v2', result.speeds.v2); set('v35', result.speeds.v35);

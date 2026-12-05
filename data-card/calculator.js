@@ -33,14 +33,15 @@ export function analyzeTakeoff(input) {
   const headwind = wind?.along;
   const segmentInputsReady = windReady && [oat, altitude, weight].every(finite);
   const segments = wind && segmentInputsReady ? takeoffOeiSegments({ oat, altitude, weight, wind: headwind, antiIce, flaps }) : null;
+  const availableSegments = segments ? Object.values(segments).filter(finite).length : 0;
   const oei = {
     segments,
     state: !segmentInputsReady ? 'waiting'
-      : segments && Object.values(segments).every(finite) ? 'available' : 'outside',
+      : availableSegments === 4 ? 'available' : availableSegments > 0 ? 'partial' : 'outside',
     obstacle: { state: 'waiting' },
     ceiling: oeiServiceCeiling({ oat: ceilingOat, weight, antiIce }),
   };
-  const tableInputs = [['oat', oat], ['altitude', altitude, 0, 10000], ['weight', weight, 12000, 14900]];
+  const tableInputs = [['oat', oat], ['altitude', altitude, -2000, 10000], ['weight', weight, 12000, 14900]];
   const correctionInputs = [['gradient', runwayGradient, -1, 2], ['wind-speed', windSpeed, 0, 60]];
   if (windSpeed > 0 && windDirection !== 'VRB') correctionInputs.push(['wind-direction', windDirection, 0, 360], ['runway-heading', runwayHeading, 0, 360]);
   const inputs = [...tableInputs, ...correctionInputs];

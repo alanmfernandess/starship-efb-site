@@ -122,7 +122,11 @@ function createTOFLCorrection({
       throw new RangeError(`Input is outside the ${flaps} TOFL chart.`);
     }
 
-    const afterGradient = runwayGradient === 0 ? baseline
+    // AFM 5-34: the downhill panel is horizontal between the 2,500
+    // and 3,000 ft reference lines. Apply zero downhill credit here.
+    const flatDownhill = flaps === 'extended' && runwayGradient < 0
+      && baseline >= 2500 && baseline < gradientGuides[0];
+    const afterGradient = runwayGradient === 0 || flatDownhill ? baseline
       : projectTOFL(baseline, gradientGuides, index => toflAtSetting(gradient, runwayGradient, index));
     if (afterGradient === null) return null;
 

@@ -82,8 +82,9 @@ export function createOeiReview(form, units, format) {
     put('takeoff-estimated-vs', rateText(rate));
     put('takeoff-vs-unit', lengthUnit() + '/min');
     put('trajectory-step-measure', acceleration ? 'ACCEL DISTANCE' : 'NET CLIMB GRAD');
-    put('oei-segment-result', format(value, 0, acceleration ? 'ceil' : 'round'));
-    put('oei-segment-unit', acceleration ? 'NM' : '%');
+    put('oei-segment-result', value == null && result.oei.segments ? 'OUT OF CHART'
+      : format(value, 0, acceleration ? 'ceil' : 'round'));
+    put('oei-segment-unit', Number.isFinite(value) ? (acceleration ? 'NM' : '%') : '');
     put('takeoff-net-gain', !acceleration && Number.isFinite(gain) ? `${format(gain)} ${lengthUnit()} / NM` : '');
     put('takeoff-ruler-title', acceleration ? 'ACCELERATION DISTANCE' : 'NET GAIN PER 1 NM HORIZONTAL');
     renderScale($('takeoff-ticks'), $('takeoff-available-line'), acceleration ? value : gain,
