@@ -1,4 +1,5 @@
 import { createOeiReview } from './oei-review.js';
+import { createTerminalRedraw } from './terminal-redraw.js';
 import { createRunwayPlot } from './runway-plot.js';
 import './mmel-view.js';
 import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
@@ -338,9 +339,12 @@ form.addEventListener('change', event => {
 });
 form.addEventListener('submit', event => event.preventDefault());
 
+const main = document.querySelector('main');
+const terminalRedraw = createTerminalRedraw(main, $('footer-aircraft'));
 const phaseControls = [...document.querySelectorAll('.phase-control')];
 for (const control of phaseControls) {
   control.addEventListener('click', () => {
+    if (control.getAttribute('aria-pressed') === 'true') return;
     const phase = control.dataset.phase;
     const cruise = phase === 'cruise';
     $('takeoff-view').hidden = phase !== 'takeoff';
@@ -350,10 +354,11 @@ for (const control of phaseControls) {
     form.hidden = phase === 'mmel';
     $('origin').readOnly = cruise;
     $('destination').readOnly = cruise;
-    document.querySelector('main').scrollTop = 0;
+    main.scrollTop = 0;
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
     runwayPlot.render(runwayCourses);
     oeiReview.showPhase(phase);
+    terminalRedraw.redraw(phase);
   });
 }
 document.addEventListener('keydown', event => {

@@ -18,6 +18,8 @@
   --gap: 1ch;
   --target: 44px;
   --inset: 2ch;
+  --phosphor-halo: color-mix(in srgb, var(--beam) 31%, transparent);
+  --scan-band: color-mix(in srgb, var(--beam) 7%, transparent);
   background: var(--tube);
   color: var(--text);
   font: normal 400 var(--cell)/var(--line) "Station Bitmap", "Courier New", monospace;
@@ -49,7 +51,7 @@ body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   overflow: hidden;
   overflow-wrap: anywhere;
   padding-inline: max(var(--inset), env(safe-area-inset-left)) max(var(--inset), env(safe-area-inset-right));
-  background: radial-gradient(ellipse at 44% 33%, var(--field), var(--tube) 92%);
+  background: radial-gradient(ellipse at 47% 39%, var(--field), var(--tube) 80%);
 }
 /* Reserve the stable small viewport in a browser tab and use the whole screen
    when the installed app or the Fullscreen API hides the system bars. */
@@ -72,7 +74,7 @@ main {
 }
 sub { vertical-align: baseline; }
 :is(h1,h2,h3,strong,output,input,select,kbd) { color: var(--beam); }
-:is(output, h1) { text-shadow: 0 0 0.45ch color-mix(in srgb, var(--beam) 25%, transparent); }
+:is(output, h1) { text-shadow: 0 0 0.38ch var(--phosphor-halo); }
 :is(h1,h2,h3) { font-weight: 400; }
 :is(select,input,button,summary):focus-visible,
 .switches input:focus-visible + span {
@@ -302,16 +304,17 @@ footer {
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  background: repeating-linear-gradient(to bottom, transparent 0 3px, #0002 3px 4px),
-    linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--beam) 5%, transparent) 48%, transparent 100%);
-  background-repeat: repeat, no-repeat;
-  background-size: auto, 100% 65px;
-  background-position: 0 0, 0 -65px;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, #0003 2px 3px),
+    radial-gradient(ellipse at center, transparent 59%, #0003 100%),
+    linear-gradient(to bottom, transparent, var(--scan-band) 78%, transparent);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: auto, 100% 100%, 100% 65px;
+  background-position: 0 0, center, 0 -65px;
   animation: station-sweep 10s linear infinite;
 }
 @keyframes station-sweep {
-  0%, 27% { background-position: 0 0, 0 -65px; }
-  73%, 100% { background-position: 0 0, 0 calc(100% + 65px); }
+  0%, 27% { background-position: 0 0, center, 0 -65px; }
+  73%, 100% { background-position: 0 0, center, 0 calc(100% + 65px); }
 }
 @keyframes station-cursor { 65%, 100% { opacity: .16; } }
 @media (max-width: 840px) {
