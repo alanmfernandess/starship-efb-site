@@ -68,14 +68,14 @@
                 <h2 id="takeoff-conditions">CONDITIONS</h2>
                 <div class="field-grid">
                   <label class="field" id="runway-label"><span class="label">TAKEOFF RWY</span><input id="runway" maxlength="3" placeholder="—"></label>
-                  <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
+                  <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-round-input="floor" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
                   <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                  <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="-2000" data-max="10000" placeholder="—"></label>
+                  <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-round-input="round" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="-2000" data-max="10000" placeholder="—"></label>
                   <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" inputmode="numeric" data-number placeholder="—"></label>
                   <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" inputmode="decimal" data-number placeholder="—"></label>
                   <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="runway-heading" type="text" inputmode="numeric" data-number placeholder="—"></label>
                   <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" inputmode="decimal" data-number value="0"></label>
-                  <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-input-unit="weight" type="text" inputmode="decimal" data-number data-min="12000" data-max="14900" placeholder="—"></label>
+                  <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-round-input="ceil" data-input-unit="weight" type="text" inputmode="decimal" data-number data-min="12000" data-max="14900" placeholder="—"></label>
                 </div>
                 <div class="control-grid">
                   <fieldset class="control">
@@ -257,10 +257,10 @@
               <div class="field-grid">
                 <label class="field"><span class="label">LANDING RWY</span><input id="ldg-runway" maxlength="3" placeholder="—"></label>
                 <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="ldg-heading" inputmode="numeric" data-number placeholder="—"></label>
-                <label class="field"><span class="label">LDA</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-lda" data-input-unit="length" data-min="1" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">LDA</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-lda" data-round-input="floor" data-input-unit="length" data-min="1" inputmode="decimal" data-number placeholder="—"></label>
                 <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="ldg-slope" inputmode="decimal" data-number aria-label="Landing runway slope in percent, uphill positive" placeholder="—"></label>
                 <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-oat" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
                 <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="ldg-wind-dir" inputmode="numeric" data-number placeholder="—"></label>
                 <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="ldg-wind" inputmode="decimal" data-number placeholder="—"></label>
                 <label class="field"><span class="label">LDG WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="ldg-weight" data-input-unit="weight" data-round-input="ceil" data-min="11000" data-max="14900" inputmode="decimal" data-number placeholder="—"></label>
@@ -297,7 +297,7 @@
                   <section class="column" aria-label="Gear extension conditions">
                     <h3>GEAR EXTENSION</h3>
                     <div class="field-grid">
-                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
                       <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ext-oat" inputmode="decimal" data-number placeholder="—"></label>
                     </div>
                     <dl class="metrics columns-two">
@@ -308,7 +308,7 @@
                   <section class="column" aria-label="Gear retraction conditions">
                     <h3>GEAR RETRACTION</h3>
                     <div class="field-grid">
-                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
                       <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ret-oat" inputmode="decimal" data-number placeholder="—"></label>
                     </div>
                     <dl class="metrics">

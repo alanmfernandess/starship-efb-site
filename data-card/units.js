@@ -59,12 +59,19 @@ export function createUnitControls(form) {
       return;
     }
     const converted = display(value, kind);
-    const rounded = input.dataset.roundInput === 'ceil' ? Math.ceil(converted - 1e-9) : Number(converted.toFixed(2));
-    const min = Number(input.dataset.min);
-    const max = Number(input.dataset.max);
-    const atLimit = converted <= min || rounded < min || converted >= max || rounded > max;
-    // Keep the displayed precision needed to distinguish either side of a chart limit.
-    input.value = atLimit ? decimal(converted) : String(rounded);
+    const integerRounding = input.dataset.roundInput;
+    if (integerRounding) {
+      const rounded = integerRounding === 'ceil' ? Math.ceil(converted - 1e-9)
+        : integerRounding === 'floor' ? Math.floor(converted + 1e-9) : Math.round(converted);
+      input.value = String(rounded);
+    } else {
+      const rounded = Number(converted.toFixed(2));
+      const min = Number(input.dataset.min);
+      const max = Number(input.dataset.max);
+      const atLimit = converted <= min || rounded < min || converted >= max || rounded > max;
+      input.value = atLimit ? decimal(converted) : String(rounded);
+    }
+    // Calculations and chart limits use the original value until the pilot edits the field.
     nativeValues.set(input, { shown: input.value, value });
   }
 

@@ -297,10 +297,12 @@ form.addEventListener('input', event => {
   refresh();
 });
 form.addEventListener('change', event => {
-  if (event.target.id === 'length-unit') units.select('length', event.target.value);
-  if (event.target.id === 'weight-unit') units.select('weight', event.target.value);
-  if (event.target.matches('[data-number]') && Number.isFinite(readDecimal(event.target.value))) {
-    event.target.value = event.target.value.trim().replace(',', '.');
+  const input = event.target;
+  if (input.id === 'length-unit') units.select('length', input.value);
+  if (input.id === 'weight-unit') units.select('weight', input.value);
+  if (input.matches('[data-number]') && Number.isFinite(readDecimal(input.value))) {
+    if (input.dataset.roundInput) units.write(input, units.read(input));
+    else input.value = input.value.trim().replace(',', '.');
   }
   refresh();
 });

@@ -2,6 +2,7 @@ import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
 
 const stateText = { waiting: 'DATA REQUIRED', outside: 'OUT OF CHART', fails: 'DOES NOT MEET', meets: 'MEETS' };
 const severity = { waiting: '', outside: 'partial', fails: 'bad', meets: 'ok' };
+const plannedSurfaceLabels = { dry: 'DRY (PLAN)', wet: 'WET (PLAN)', contaminated: 'CONTAM. (PLAN)' };
 const runwayFields = ['ldg-lda','ldg-heading','ldg-slope'];
 const fields = [...runwayFields, 'ldg-runway','ldg-oat','ldg-alt','ldg-wind-dir','ldg-wind','ldg-weight',
   'ldg-ext-oat','ldg-ext-alt','ldg-ret-oat','ldg-ret-alt'];
@@ -10,20 +11,26 @@ export function createLandingView(form, units, format) {
   const $ = id => form.querySelector('#' + id);
   const read = id => units.read($(id));
   const set = (id, value) => units.write($(id), value);
+  const surfaceInput = $('ldg-surface');
+  const plannedOption = new Option('', 'planned');
   let imported = null;
   let manualWeight = false;
 
+  function resetSurface() {
+    plannedOption.remove();
+    surfaceInput.value = 'unknown';
+  }
+
   function resetRunway() {
     for (const id of runwayFields) set(id);
-    $('ldg-surface').value = 'unknown';
-    if (imported) imported.plannedSurface = null;
+    resetSurface();
   }
 
   function clear() {
     imported = null;
     manualWeight = false;
     for (const id of fields) set(id);
-    $('ldg-surface').value = 'unknown';
+    resetSurface();
     form.elements.landingAntiIce.value = 'off';
     form.elements.landingAntiSkid.value = 'on';
   }
@@ -40,7 +47,11 @@ export function createLandingView(form, units, format) {
     set('ldg-alt', data.weather?.pressureAltitudeFt);
     set('ldg-wind-dir', data.weather?.windDirectionDeg);
     set('ldg-wind', data.weather?.windSpeedKt);
-    if (data.plannedSurface === 'wet' || data.plannedSurface === 'contaminated') $('ldg-surface').value = data.plannedSurface;
+    if (Object.hasOwn(plannedSurfaceLabels, data.plannedSurface)) {
+      plannedOption.text = plannedSurfaceLabels[data.plannedSurface];
+      surfaceInput.prepend(plannedOption);
+      surfaceInput.value = 'planned';
+    }
   }
 
   function inputChanged(id) {
@@ -61,12 +72,13 @@ export function createLandingView(form, units, format) {
     const weightLb = read('ldg-weight');
     const ldaFt = read('ldg-lda');
     const runway = $('ldg-runway').value.trim().toUpperCase();
-    const surface = $('ldg-surface').value;
-    const dryEstimate = surface === 'unknown' && imported?.plannedSurface === 'dry';
+    const usePlannedSurface = surfaceInput.value === 'planned';
+    const surface = usePlannedSurface ? imported.plannedSurface : surfaceInput.value;
+    const dryEstimate = usePlannedSurface && surface === 'dry';
     const result = analyzeLanding({
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: read('ldg-wind-dir'),
-      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface: dryEstimate ? 'dry' : surface,
+      antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface,
       gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
       gearRetractionAltitudeFt: read('ldg-ret-alt'), gearRetractionOatC: read('ldg-ret-oat'),
     });
