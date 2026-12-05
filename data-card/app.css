@@ -51,6 +51,13 @@ body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   padding-inline: max(var(--inset), env(safe-area-inset-left)) max(var(--inset), env(safe-area-inset-right));
   background: radial-gradient(ellipse at 44% 33%, var(--field), var(--tube) 92%);
 }
+/* Reserve the stable small viewport in a browser tab and use the whole screen
+   when the installed app or the Fullscreen API hides the system bars. */
+@media (display-mode: fullscreen) {
+  .app { block-size: 100lvh; }
+}
+:root:fullscreen .app { block-size: 100lvh; }
+
 main {
   overflow-y: auto;
   overscroll-behavior: contain;

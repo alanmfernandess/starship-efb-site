@@ -342,4 +342,28 @@ $('phosphor').addEventListener('change', event => {
   document.querySelector('meta[name="theme-color"]').content = screenColor;
 });
 
+const fullscreenButton = $('fullscreen');
+const fullscreenMode = matchMedia('(display-mode: fullscreen)');
+const canEnterFullscreen = navigator.maxTouchPoints > 0 && document.fullscreenEnabled;
+function updateFullscreenControl() {
+  const needsButton = canEnterFullscreen && !fullscreenMode.matches && !document.fullscreenElement;
+  fullscreenButton.hidden = !needsButton;
+  $('footer-aircraft').hidden = needsButton;
+}
+fullscreenMode.addEventListener('change', updateFullscreenControl);
+document.addEventListener('fullscreenchange', updateFullscreenControl);
+fullscreenButton.addEventListener('click', async () => {
+  fullscreenButton.disabled = true;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    fullscreenButton.textContent = 'FULL SCREEN';
+  } catch {
+    fullscreenButton.textContent = 'RETRY FULL SCREEN';
+  } finally {
+    fullscreenButton.disabled = false;
+    updateFullscreenControl();
+  }
+});
+updateFullscreenControl();
+
 refresh();

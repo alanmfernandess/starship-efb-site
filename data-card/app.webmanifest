@@ -3,7 +3,7 @@
   "short_name": "Starship EFB",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "theme_color": "#080e09",
   "background_color": "#080e09",
   "icons": [
