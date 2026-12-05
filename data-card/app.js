@@ -37,12 +37,6 @@ const takeoffFieldLabels = {
   'wind-speed': 'WIND', 'wind-direction': 'WIND FROM', 'runway-heading': 'RWY HEADING',
 };
 
-function displayedRange(min, max, formatter) {
-  const low = formatter(min);
-  const high = formatter(max);
-  return low === high ? low : `${low}–${high}`;
-}
-
 function plannedLevel(altitudeFt) {
   if (altitudeFt % 100 === 0) return `FL${String(altitudeFt / 100).padStart(3, '0')}`;
   return `${lengthText(altitudeFt)} ${units.label('length')}`;
@@ -87,36 +81,32 @@ function renderCruise() {
     return;
   }
   const weight = value => units.display(value, 'weight');
-  const torque = x => format(x, 1, 'floor');
+  const torque = x => Number.isFinite(x) ? format(x, 1) + '%' : '—';
   const flow = x => format(weight(x), 0, 'ceil');
   const isa = x => (x >= 0.5 ? '+' : '') + format(x);
   const belowPlan = plan.vsPlanLb < 0;
   status.textContent = plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? 'BELOW PLAN' : 'ON PLAN';
   status.dataset.state = belowPlan ? 'bad' : 'ok';
   margin.dataset.state = belowPlan ? 'bad' : 'ok';
-  const { levels } = plan;
-  const range = (key, formatter) => displayedRange(
-    Math.min(...levels.map(x => x['min' + key])), Math.max(...levels.map(x => x['max' + key])), formatter,
-  );
-  $('cruise-torque').textContent = range('Torque', torque) + '%';
+  const { levels, average } = plan;
+  $('cruise-torque').textContent = torque(average?.torque);
   $('cruise-rpm').textContent = `${format(plan.propellerRpm)} RPM`;
-  $('cruise-flow').textContent = range('FuelFlow', flow);
-  $('cruise-level').textContent = levels.length > 2 ? `${plannedLevel(levels[0].altitudeFt)} +${levels.length - 1}`
-    : levels.map(x => plannedLevel(x.altitudeFt)).join(' → ');
-  $('cruise-tas').textContent = range('Tas', format);
-  $('cruise-gs').textContent = range('Gs', format);
-  $('cruise-isa').textContent = range('Isa', isa);
+  $('cruise-flow').textContent = flow(average?.fuelFlow);
+  $('cruise-level').textContent = plannedLevel(plan.primaryLevelFt ?? levels[0].altitudeFt);
+  $('cruise-tas').textContent = format(average?.tas);
+  $('cruise-gs').textContent = format(average?.gs);
+  $('cruise-isa').textContent = isa(average?.isa);
   $('cruise-arrival').textContent = plan.arrivalFuelLb >= 0 ? format(weight(plan.arrivalFuelLb), 0, 'floor') : '—';
   const shownMargin = format(weight(plan.vsPlanLb), 0, 'floor');
   margin.textContent = weight(plan.vsPlanLb) >= 1 ? `+${shownMargin}` : shownMargin;
   for (const level of levels) {
     const row = levelRows.insertRow();
     row.insertCell().textContent = plannedLevel(level.altitudeFt);
-    row.insertCell().textContent = `${displayedRange(level.minTorque, level.maxTorque, torque)}%`;
-    row.insertCell().textContent = `${displayedRange(level.minFuelFlow, level.maxFuelFlow, flow)} ${units.label('weight')}/h`;
-    row.insertCell().textContent = `${displayedRange(level.minTas, level.maxTas, format)} kt`;
-    row.insertCell().textContent = `${displayedRange(level.minGs, level.maxGs, format)} kt`;
-    row.insertCell().textContent = `${displayedRange(level.minIsa, level.maxIsa, isa)} °C`;
+    row.insertCell().textContent = torque(level.average?.torque);
+    row.insertCell().textContent = `${flow(level.average?.fuelFlow)} ${units.label('weight')}/h`;
+    row.insertCell().textContent = `${format(level.average?.tas)} kt`;
+    row.insertCell().textContent = `${format(level.average?.gs)} kt`;
+    row.insertCell().textContent = `${isa(level.average?.isa)} °C`;
   }
 }
 
