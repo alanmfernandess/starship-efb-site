@@ -32,6 +32,7 @@ jobs:
           cp -R data-card _site/data-card
           # Keep the stylesheet and all modules on the same version as the page.
           python3 - <<'PY'
+          import json
           import os
           import re
           from pathlib import Path
@@ -50,6 +51,16 @@ jobs:
               stamped = module_import.sub(rf'\g<1>\g<2>\g<3>?v={version}\g<2>', source)
               if stamped != source:
                   module.write_text(stamped, encoding='utf-8')
+
+          shell = ['./index.html', './app.webmanifest', f'./app.css?v={version}']
+          shell += [f'./{module.relative_to(card).as_posix()}?v={version}'
+                    for module in sorted(card.rglob('*.js')) if module.name != 'service-worker.js']
+          shell += [f'./assets/{asset}' for asset in ('station-bitmap.woff', 'starship-mark.png',
+                    'app-icon-180.png', 'app-icon-192.png', 'app-icon-512.png', 'be-2000-mmel-rev-0b.pdf')]
+          worker = card / 'service-worker.js'
+          source = worker.read_text(encoding='utf-8')
+          source = source.replace("const version = 'development';", f'const version = {json.dumps(version)};')
+          worker.write_text(source.replace('const shell = [];', f'const shell = {json.dumps(shell)};'), encoding='utf-8')
           PY
       - uses: actions/upload-pages-artifact@v4
         with:

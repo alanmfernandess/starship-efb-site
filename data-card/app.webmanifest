@@ -1,9 +1,10 @@
 {
+  "id": "./",
   "name": "Starship EFB",
   "short_name": "Starship EFB",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "theme_color": "#080e09",
   "background_color": "#080e09",
   "icons": [
@@ -19,5 +20,9 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }

@@ -31,6 +31,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 :root, body, .app, main, input, select, button, summary { touch-action: pan-x pan-y; }
 body { margin: 0; overflow: hidden; overscroll-behavior: none; }
+:root, body, .app, .app *, #startup { scrollbar-width: none; }
+:is(:root, body, .app, .app *, #startup)::-webkit-scrollbar { display: none; }
+
 .app {
   position: relative;
   isolation: isolate;
@@ -43,18 +46,17 @@ body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   padding-inline: max(var(--inset), env(safe-area-inset-left)) max(var(--inset), env(safe-area-inset-right));
   background: radial-gradient(ellipse at 47% 39%, var(--field), var(--tube) 80%);
 }
-/* Reserve the stable small viewport in a browser tab and use the whole screen
-   when the installed app or the Fullscreen API hides the system bars. */
-@media (display-mode: fullscreen) {
-  .app { block-size: 100lvh; }
+/* Installed displays follow the available viewport, including orientation changes. */
+@media (display-mode: fullscreen), (display-mode: standalone) {
+  .app { block-size: 100vh; block-size: 100dvh; }
 }
-:root:fullscreen .app { block-size: 100lvh; }
+:root:fullscreen .app, :root[data-installed] .app { block-size: 100vh; block-size: 100dvh; }
 
 main {
+  min-inline-size: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
 }
 
 [hidden] { display: none !important; }
@@ -604,7 +606,7 @@ select {
 .terminal-options ol button { width:100%; display:grid; grid-template-columns:5ch minmax(0,1fr); gap:1ch; align-items:center; text-align:left; border:0; border-bottom:1px solid var(--rule); }
 .terminal-options ol button:focus-visible,.terminal-options ol button:hover { color:var(--tube); background:var(--beam); }
 .terminal-options [data-option-status] { display:block; min-height:1.5em; color:var(--qualified); }
-.terminal-overlay { position:fixed; inset:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom)); z-index:12; overflow:auto; padding:12px max(var(--inset),2ch); background:var(--tube); }
+.terminal-overlay { position:fixed; inset:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom)); z-index:12; overflow-x:hidden; overflow-y:auto; padding:12px max(var(--inset),2ch); background:var(--tube); }
 .terminal-select { text-align:left; }
 #logbook-view .sl-short-field { display:grid; gap:4px; }
 #logbook-view .sl-short-field button { text-align:left; }

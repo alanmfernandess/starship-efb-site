@@ -381,26 +381,50 @@ document.addEventListener('keydown', event => {
 
 const fullscreenButton = $('fullscreen');
 const fullscreenMode = matchMedia('(display-mode: fullscreen)');
+const standaloneMode = matchMedia('(display-mode: standalone)');
 const canEnterFullscreen = navigator.maxTouchPoints > 0 && document.fullscreenEnabled;
-function updateFullscreenControl() {
-  const needsButton = canEnterFullscreen && !fullscreenMode.matches && !document.fullscreenElement;
-  fullscreenButton.hidden = !needsButton;
+let installPrompt;
+
+function updateDisplayControls() {
+  const installed = fullscreenMode.matches || standaloneMode.matches || navigator.standalone === true;
+  document.documentElement.toggleAttribute('data-installed', installed);
+  const showInstall = !installed && Boolean(installPrompt);
+  fullscreenButton.textContent = showInstall ? 'INSTALL APP' : 'FULL SCREEN';
+  fullscreenButton.hidden = !showInstall && (!canEnterFullscreen || fullscreenMode.matches || Boolean(document.fullscreenElement));
 }
-fullscreenMode.addEventListener('change', updateFullscreenControl);
-document.addEventListener('fullscreenchange', updateFullscreenControl);
+
+window.addEventListener('beforeinstallprompt', event => {
+  if (!canEnterFullscreen) return;
+  event.preventDefault();
+  installPrompt = event;
+  updateDisplayControls();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = undefined;
+  updateDisplayControls();
+});
+fullscreenMode.addEventListener('change', updateDisplayControls);
+standaloneMode.addEventListener('change', updateDisplayControls);
+document.addEventListener('fullscreenchange', updateDisplayControls);
 fullscreenButton.addEventListener('click', async () => {
   fullscreenButton.disabled = true;
   try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    fullscreenButton.textContent = 'FULL SCREEN';
+    if (installPrompt) {
+      const prompt = installPrompt;
+      installPrompt = undefined;
+      await prompt.prompt();
+    } else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
   } catch {
-    fullscreenButton.textContent = 'RETRY FULL SCREEN';
+    // Browser or OS policy can decline either request.
   } finally {
     fullscreenButton.disabled = false;
-    updateFullscreenControl();
+    updateDisplayControls();
   }
 });
-updateFullscreenControl();
+updateDisplayControls();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register(new URL('./service-worker.js', import.meta.url)).catch(() => {});
+}
 
 oeiReview.showPhase('takeoff');
 refresh();
