@@ -2,10 +2,34 @@
 <html lang="en-US" data-phosphor="green">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
   <meta name="theme-color" content="#080e09">
   <title>Starship EFB</title>
-  <link rel="icon" href="data:,">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="icon" href="./assets/app-icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <script>
+    // Install before the controls render. Safari may honor gestures despite the viewport scale limits.
+    {
+      const captureGesture = { capture: true, passive: false };
+      const cancel = event => {
+        if (event.cancelable) event.preventDefault();
+      };
+      const cancelMultiTouch = event => {
+        if (event.touches.length > 1) cancel(event);
+      };
+      document.addEventListener('touchstart', cancelMultiTouch, captureGesture);
+      document.addEventListener('touchmove', cancelMultiTouch, captureGesture);
+      window.addEventListener('gesturestart', cancel, captureGesture);
+      window.addEventListener('gesturechange', cancel, captureGesture);
+      document.addEventListener('wheel', event => {
+        if (event.ctrlKey) cancel(event);
+      }, captureGesture);
+    }
+  </script>
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>

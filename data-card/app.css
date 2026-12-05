@@ -37,7 +37,7 @@
   --qualified: #ffeaaa;
 }
 *, *::before, *::after { box-sizing: border-box; }
-:root, main { touch-action: pan-x pan-y; }
+:root, body, .app, main, input, select, button, summary { touch-action: pan-x pan-y; }
 body { margin: 0; overflow: hidden; overscroll-behavior: none; }
 .app {
   position: relative;
@@ -45,7 +45,7 @@ body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   block-size: 100vh;
-  block-size: 100dvh;
+  block-size: 100svh;
   overflow: hidden;
   overflow-wrap: anywhere;
   padding-inline: max(var(--inset), env(safe-area-inset-left)) max(var(--inset), env(safe-area-inset-right));
@@ -72,7 +72,6 @@ sub { vertical-align: baseline; }
   outline: 1px solid var(--beam);
   outline-offset: 2px;
 }
-:is(input, select, button, summary) { touch-action: manipulation; }
 :is(input,select,button) {
   border: 0;
   border-radius: 0;
