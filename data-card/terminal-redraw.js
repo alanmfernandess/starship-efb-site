@@ -1,19 +1,22 @@
+import { playLoading } from './crt-timing.js';
+
 export function createTerminalRedraw(main, indicator) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const idleText = indicator.textContent;
-  let animations = [];
-  let timer;
+  let activeBlocks = [];
+  let cancelLoading;
 
   function finish() {
-    clearTimeout(timer);
-    for (const animation of animations) animation.cancel();
-    animations = [];
+    cancelLoading?.();
+    cancelLoading = undefined;
+    for (const block of activeBlocks) block.style.removeProperty('clip-path');
+    activeBlocks = [];
     indicator.textContent = idleText;
   }
 
   function redraw(phase) {
     finish();
-    if (reducedMotion.matches || typeof main.animate !== 'function') return;
+    if (reducedMotion.matches) return;
 
     const screen = main.querySelector('#' + phase + '-view');
     const selectors = {
@@ -30,20 +33,20 @@ export function createTerminalRedraw(main, indicator) {
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
     if (!visible.length) return;
 
-    indicator.textContent = 'LOADING: PLEASE WAIT';
-    // Reserve the existing layout and expose each panel in horizontal scan bands.
-    const scanWindow = 2800;
-    let end = 0;
-    for (const [index, block] of visible.entries()) {
-      const duration = index === 0 ? 480 : 1180;
-      const delay = index === 0 ? 0 : 180 + (scanWindow - duration - 180) * index / (visible.length - 1);
-      const bands = Math.min(14, Math.max(4, Math.round(block.offsetHeight / 34)));
-      animations.push(block.animate([{ clipPath: 'inset(0 0 100% 0)' },
-        { clipPath: 'inset(0 0 0% 0)' }],
-      { delay, duration, easing: `steps(${bands}, end)`, fill: 'both' }));
-      end = Math.max(end, delay + duration);
-    }
-    timer = setTimeout(finish, end);
+    activeBlocks = visible;
+    cancelLoading = playLoading({
+      min: 1700, max: 4300, finish,
+      update(percent) {
+        indicator.textContent = `LOADING ${percent}%`;
+        for (const [index, block] of activeBlocks.entries()) {
+          const start = 55 * index / Math.max(1, activeBlocks.length - 1);
+          const bands = Math.min(14, Math.max(4, Math.round(block.offsetHeight / 34)));
+          const progress = Math.min(1, Math.max(0, (percent - start) / 45));
+          const shown = Math.floor(progress * bands) / bands * 100;
+          block.style.clipPath = `inset(-2px -2px ${100 - shown}% -2px)`;
+        }
+      },
+    });
   }
 
   // Any immediate interaction restores the full visual target, including keyboard focus.

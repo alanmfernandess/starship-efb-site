@@ -385,7 +385,7 @@ $('phosphor').addEventListener('change', event => {
   document.querySelector('meta[name="theme-color"]').content = screenColor;
 });
 
-const auxiliaryPhosphorControls = [$('startup-phosphor'), $('logbook-phosphor')];
+const auxiliaryPhosphorControls = [$('logbook-phosphor')];
 const primaryPhosphor = $('phosphor');
 function setPhosphor(value) {
   primaryPhosphor.value = value;

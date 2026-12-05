@@ -1,3 +1,5 @@
+import { playLoading, varyCrt } from './crt-timing.js';
+
 export function startTerminal(document) {
   const startup = document.querySelector('#startup');
   const app = document.querySelector('.app');
@@ -5,7 +7,6 @@ export function startTerminal(document) {
   const progress = document.querySelector('#startup-progress');
   const status = document.querySelector('#startup-status');
   const percent = document.querySelector('#startup-percent');
-  const enter = document.querySelector('#startup-enter');
   const clocks = [...document.querySelectorAll('[data-local-clock]')];
 
   function updateClock() {
@@ -24,40 +25,38 @@ export function startTerminal(document) {
 
   const bars = Array.from({ length: 25 }, () => document.createElement('span'));
   progress.append(...bars);
-  const duration = 8000 + Math.random() * 8000;
-  const started = performance.now();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let timer;
+  let cancelLoading;
+  let logoAnimation;
 
-  function draw(elapsed) {
-    const ready = elapsed >= duration;
-    const logo = Math.min(1, Math.max(0, (elapsed - 300) / 1900));
-    mark.style.clipPath = `inset(0 0 ${100 - Math.floor(logo * 19) / 19 * 100}% 0)`;
-    const amount = Math.round(Math.max(0, (elapsed - 2400) / (duration - 2400)) * 100);
+  function update(amount) {
     progress.setAttribute('aria-valuenow', amount);
     percent.textContent = String(amount).padStart(2, '0') + '%';
     bars.forEach((bar, index) => bar.toggleAttribute('data-lit', amount >= (index + 1) * 4));
-    const nextStatus = ready ? 'SYSTEM READY' : elapsed < 1800 ? 'CRT INITIALIZING' : 'LOADING: PLEASE WAIT';
-    if (status.textContent !== nextStatus) status.textContent = nextStatus;
-    if (!ready) return;
-    clearInterval(timer);
-    startup.setAttribute('data-ready', '');
-    enter.hidden = false;
+    if (amount > 0 && status.textContent !== 'LOADING: PLEASE WAIT') status.textContent = 'LOADING: PLEASE WAIT';
   }
 
-  function skipMotion() {
-    if (motion.matches) draw(duration);
-  }
-
-  enter.addEventListener('click', () => {
+  function enter() {
+    cancelLoading?.();
+    logoAnimation?.cancel();
     startup.hidden = true;
     app.inert = false;
     motion.removeEventListener('change', skipMotion);
-    document.querySelector('.phase-control[aria-pressed="true"]').focus({ preventScroll: true });
-  });
-  if (motion.matches) draw(duration);
+  }
+
+  function skipMotion() {
+    if (motion.matches) {
+      update(100);
+      enter();
+    }
+  }
+
+  varyCrt(document.documentElement);
+  if (motion.matches) skipMotion();
   else {
-    timer = setInterval(() => draw(Math.min(duration, performance.now() - started)), 150);
+    logoAnimation = mark.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }],
+      { duration: 1900, delay: 300, easing: 'steps(19, end)', fill: 'both' });
+    cancelLoading = playLoading({ min: 8000, max: 16000, update, finish: enter });
     motion.addEventListener('change', skipMotion);
   }
 }

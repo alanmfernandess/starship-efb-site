@@ -1,3 +1,5 @@
+import { playLoading } from './crt-timing.js';
+
 export function createRunwayPlot(root) {
   const get = (id) => root.querySelector("#" + id);
   const panel = get("rwy-schematic");
@@ -15,7 +17,7 @@ export function createRunwayPlot(root) {
   };
   let phase;
   let signature;
-  let timer = null;
+  let cancelLoading;
   let ready = false;
 
   function setX(id, values) {
@@ -23,8 +25,8 @@ export function createRunwayPlot(root) {
   }
 
   function finish() {
-    clearInterval(timer);
-    timer = null;
+    cancelLoading?.();
+    cancelLoading = undefined;
     sweep.setAttribute("width", "100%");
     scan.setAttribute("opacity", "0");
     status.value = ready ? "DISTANCE SCHEMATIC" : "DATA REQUIRED";
@@ -37,19 +39,15 @@ export function createRunwayPlot(root) {
     if (!ready || motion.matches) return;
     status.value = "LOADING: PLEASE WAIT";
     svg.setAttribute("aria-busy", "true");
-    const frameCount = 24;
-    const frameDelayMs = 200;
-    let frame = 0;
-    function drawFrame() {
-      const percent = Math.round((frame / frameCount) * 100);
-      sweep.setAttribute("width", percent + "%");
-      setX("rwy-scan-line", {x1: percent, x2: percent});
-      scan.setAttribute("opacity", "0.65");
-      progress.textContent = percent + "%";
-      if (frame++ === frameCount) finish();
-    }
-    drawFrame();
-    timer = setInterval(drawFrame, frameDelayMs);
+    cancelLoading = playLoading({
+      min: 3100, max: 6800, finish,
+      update(percent) {
+        sweep.setAttribute("width", percent + "%");
+        setX("rwy-scan-line", {x1: percent, x2: percent});
+        scan.setAttribute("opacity", "0.65");
+        progress.textContent = percent + "%";
+      },
+    });
   }
 
   function measure(id) {
