@@ -345,7 +345,7 @@
                   </dl>
                 </div>
                 <dl class="card-column" aria-label="Planned flight time">
-                  <div class="card-row"><dt>EST. FLIGHT TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
+                  <div class="card-row"><dt id="cruise-time-label">EST. FLIGHT TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
                 </dl>
               </section>
               <div class="card-meta cruise-meta">
@@ -363,9 +363,12 @@
               </div>
             </div>
             <details class="disclosure cruise-levels phase-details" id="cruise-detail" hidden>
-              <summary>DETAILS BY LEVEL</summary>
-              <div class="disclosure-body" role="region" aria-label="Cruise performance by level">
-                <table>
+              <summary id="cruise-detail-label">DETAILS BY LEVEL</summary>
+              <div class="disclosure-body" role="region" aria-label="Cruise details">
+                <dl id="cruise-planned-time-row" hidden>
+                  <div class="card-row"><dt>SIMBRIEF TIME</dt><dd><output id="cruise-planned-time">—</output><small>HH:MM</small></dd></div>
+                </dl>
+                <table id="cruise-level-table">
                   <thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead>
                   <tbody id="cruise-levels"></tbody>
                 </table>

@@ -59,12 +59,21 @@ function renderCruise() {
   const hasRoute = cruisePlan?.origin === $('origin').value.trim().toUpperCase()
     && cruisePlan?.destination === $('destination').value.trim().toUpperCase();
   const plan = hasRoute ? cruisePlan.result?.[antiIce] : null;
-  $('cruise-enroute').textContent = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
+  const plannedDuration = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
+  const mnopDuration = flightDuration(plan?.enrouteSeconds);
+  const hasMnopDuration = mnopDuration !== '—';
+  $('cruise-time-label').textContent = !hasMnopDuration && plannedDuration !== '—' ? 'SIMBRIEF TIME' : 'EST. FLIGHT TIME';
+  $('cruise-enroute').textContent = hasMnopDuration ? mnopDuration : plannedDuration;
+  $('cruise-planned-time').textContent = plannedDuration;
+  $('cruise-planned-time-row').hidden = !hasMnopDuration;
   const status = $('cruise-status');
   const margin = $('cruise-margin');
   const levelRows = $('cruise-levels');
   levelRows.replaceChildren();
-  $('cruise-detail').hidden = !plan || plan.levels.length < 2;
+  const hasLevelDetails = (plan?.levels.length ?? 0) > 1;
+  $('cruise-detail').hidden = !hasMnopDuration && !hasLevelDetails;
+  $('cruise-level-table').hidden = !hasLevelDetails;
+  $('cruise-detail-label').textContent = hasLevelDetails ? 'DETAILS BY LEVEL' : 'FLIGHT TIME DETAILS';
   $('cruise-assumption').hidden = !plan;
   if (!plan) {
     status.textContent = 'DATA UNAVAILABLE';
