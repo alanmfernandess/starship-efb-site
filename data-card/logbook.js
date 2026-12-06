@@ -153,7 +153,7 @@ export function createLogbook(app, connection) {
     get('detail-title').textContent = report?.failure ?? (search || filter ? 'NO MATCHING REPORTS'
       : view === 'flight' ? 'NO REPORTS FOR THIS FLIGHT'
       : view === 'open' ? 'NO OPEN ITEMS' : 'NO REPORTS IN HISTORY');
-    get('detail-title').dataset.alertCode = !report && (search || filter) ? 'NO MATCHING REPORTS' : '';
+    get('detail-title').dataset.alertCode = report ? '' : get('detail-title').textContent;
     get('empty-history').hidden = !!report || view === 'history' || !!search || !!filter;
     get('status').textContent = statusLabel(report?.status ?? '');
     get('edit').hidden = !report;

@@ -175,7 +175,11 @@ export function createPerformanceView(root, request, onFactor, units) {
       groups.get(key).push(row);
     }
     for(const record of phaseRows)if(!groups.has(record.flight))groups.set(record.flight,[]);
-    if (!groups.size && flight?.tail) history.append(make('p','NO SAMPLES FOR '+flight.tail));
+    if (!groups.size && flight?.tail) {
+      const notice = make('p','NO SAMPLES FOR '+flight.tail);
+      notice.dataset.alertCode = 'NO SAMPLES';
+      history.append(notice);
+    }
     for (const [id,items] of groups) {
       const section = make('section','');
       section.className = 'perf-flight';

@@ -10,6 +10,7 @@ import { createTerminalRedraw } from './terminal-redraw.js';
 import { createRunwayPlot } from './runway-plot.js';
 import './mmel-view.js';
 import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
+import { maximumTakeoffOat } from './src/takeoff-torque.js';
 import { nadpProfile, NADP_START_AAL_FT, NADP_TOP_AAL_FT } from './src/nadp.js';
 import { OBSTACLE_CLEARANCE_FT } from './src/oei.js';
 import { createUnitControls, readDecimal } from './units.js';
@@ -285,17 +286,23 @@ function refresh() {
   const notes = [];
   if (needsTora) notes.push('ENTER · TORA');
   if (unavailable.length) notes.push('UNAVAILABLE · ' + unavailable.join(' / '));
-  if (result.dispatch === 'DOES NOT MEET' || !notes.length) notes.unshift(result.dispatch);
+  notes.unshift(result.dispatch);
   if (result.v1Issue) {
     status.dataset.v1Issue = result.v1Issue;
     status.dataset.v1Source = takeoffInputs.flaps === 'extended' ? '5-35' : '5-57';
   }
-  const otherUnavailable = unavailable.filter(label => label !== 'V1' || !result.v1Issue);
-  if (failures.length || otherUnavailable.length || needsTora) {
+  const torqueMaxOat = unavailable.includes('TORQUE') ? maximumTakeoffOat(takeoffInputs.altitude, takeoffInputs.antiIce) : null;
+  const torqueOatOutside = torqueMaxOat !== null && takeoffInputs.oat > torqueMaxOat;
+  const torqueChart = takeoffInputs.antiIce === 'on' ? '5-18' : '5-17';
+  const otherUnavailable = unavailable.filter(label =>
+    !(label === 'V1' && result.v1Issue) && !(label === 'TORQUE' && torqueOatOutside));
+  if (failures.length || otherUnavailable.length || needsTora || torqueOatOutside) {
     status.dataset.takeoffIssues = [
       failures.length ? failures.join('; ') + '.' : '',
       otherUnavailable.length ? 'No usable result for ' + otherUnavailable.join(', ') + '.' : '',
       needsTora ? 'TORA is needed for the runway margin.' : '',
+      torqueOatOutside ? 'OAT ' + format(takeoffInputs.oat) + ' °C exceeds the static torque chart maximum of '
+        + format(torqueMaxOat) + ' °C (AFM ' + torqueChart + ').' : '',
     ].filter(Boolean).join(' ');
   }
   status.textContent = notes.join(' · ') + altitudeNote;

@@ -4,7 +4,7 @@ const sources = [
   '#uplink-status', '#status', '#cruise-status', '#oei-status', '#oei-segment-result', '#obstacle-status',
   '#ldg-distance-status', '#ldg-weight-status', '#auto-source-arrival',
   '#oei-ceiling', '#rwy-plot-status', '[data-alert-code]', '[data-phase-notice]', '#sl-form-message', '#sl-message', '#sl-sync-status', '#sl-pair-status',
-  '#perf-flight-state', '#perf-aircraft', '#perf-message', '[data-phase-error]', '#perf-result > p',
+  '#perf-flight-state', '#perf-aircraft', '#perf-suggestion', '#sl-flight', '#perf-message', '[data-phase-error]', '#perf-result > p',
   '[data-option-status]', '#terminal-keyboard-status',
 ].join(', ');
 
@@ -91,6 +91,15 @@ export function messageFor(node) {
   if (message.includes('RWYCC 0')) return advice('The reported runway condition is NIL. No landing distance is provided for this code.');
   if (message.startsWith('LDF N/A')) return advice('The selected landing distance factor is unavailable with anti-skid off.');
   if (message === 'PARTIAL' && id === 'oei-status') return advice('One or more OEI climb segments have no chart reading.');
+  if (id === 'status' && /^PARTIAL(?: · SL CHART)?$/.test(message)) {
+    return advice('The modeled takeoff checks have results. This is a partial analysis of takeoff performance.');
+  }
+  if (id === 'perf-suggestion' && message.endsWith('NO FACTOR SUGGESTED')) {
+    const count = Number(message.match(/(\d+) QUALIFIED FLIGHTS/)?.[1]);
+    return count < 8
+      ? advice('At least eight qualified flights are required to evaluate a factor.', 'Record more qualifying stabilized cruise samples.')
+      : advice('The flight history does not support applying a new factor.');
+  }
   if (message.startsWith('WAIT FOR CRUISE SAMPLE SAVE')) return advice('A cruise sample is still being saved.', 'Wait for confirmation, then confirm TOD again.');
   if (message === 'INCOMPLETE') return advice('At least one required takeoff performance check is unavailable.');
   if (/^(INVALID ENTRY|USE 00:00|COMPLETE THE ENTRY|PASTE UNAVAILABLE)/.test(message)) {

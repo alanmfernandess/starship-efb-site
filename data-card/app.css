@@ -735,3 +735,13 @@ select {
 [data-alert-link] { cursor:pointer; text-decoration:underline dotted; text-underline-offset:.2em; }
 
 :is(#cruise-time-warning,#cruise-fuel-warning,#ldg-climb-warning):empty { display:none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-alert-link], #efb-alert-title, #perf-attention-title) {
+    animation: alert-phosphor 3.2s ease-in-out infinite;
+  }
+  @keyframes alert-phosphor {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .82; }
+  }
+}
