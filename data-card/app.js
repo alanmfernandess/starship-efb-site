@@ -106,6 +106,8 @@ function renderCruise() {
   $('cruise-block-fuel').textContent = format(units.display(plan?.suggestedBlockFuelLb, 'weight'), 0, 'ceil');
   const status = $('cruise-status');
   const margin = $('cruise-margin');
+  const hasMinimum = Number.isFinite(plan?.minimumArrivalFuelLb);
+  $('cruise-margin-label').textContent = hasMinimum ? 'VS OFP MIN' : 'VS PLAN';
   const levelRows = $('cruise-levels');
   levelRows.replaceChildren();
   const hasLevelDetails = (plan?.levels.length ?? 0) > 1;
@@ -133,7 +135,7 @@ function renderCruise() {
   const flow = x => format(weight(x), 0, 'ceil');
   const isa = x => (x >= 0.5 ? '+' : '') + format(x);
   const belowPlan = plan.vsPlanLb < 0;
-  status.textContent = plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? 'BELOW PLAN' : 'ON PLAN';
+  status.textContent = plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? hasMinimum ? 'BELOW OFP MIN' : 'BELOW PLAN' : 'ON PLAN';
   status.dataset.state = belowPlan ? 'bad' : 'ok';
   margin.dataset.state = belowPlan ? 'bad' : 'ok';
   const { levels, average } = plan;

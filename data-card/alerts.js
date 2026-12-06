@@ -75,9 +75,10 @@ export function messageFor(node) {
     return advice('The selected inputs do not have a reading in the available performance charts.',
       'Verify the imported conditions and the configuration entered in the EFB.');
   }
-  if (/^(FUEL SHORTFALL|BELOW PLAN)/.test(message)) return advice(message === 'FUEL SHORTFALL'
+  if (/^(FUEL SHORTFALL|BELOW PLAN|BELOW OFP MIN)/.test(message)) return advice(message === 'FUEL SHORTFALL'
     ? 'The MNOP projection uses more fuel than is available en route.'
-    : 'The projected MNOP arrival fuel is below the OFP prediction.',
+    : message === 'BELOW OFP MIN' ? 'Projected MNOP arrival fuel is below the OFP minimum arrival reference.'
+      : 'The projected MNOP arrival fuel is below the OFP prediction.',
   'Review MNOP BLOCK FUEL and regenerate the OFP with the applicable fuel load.');
   if (message === 'DATA UNAVAILABLE' && id === 'cruise-status') return advice('No usable MNOP cruise projection is available.',
     'Import a Starship OFP. If already imported, verify the planned cruise levels and conditions.');
