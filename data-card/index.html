@@ -35,11 +35,28 @@
 </head>
 <body>
     <section id="startup" aria-label="Starship startup">
-      <div class="startup-inner">
-        <div class="startup-stage"><div id="startup-mark" class="starship-mark" role="img" aria-label="Beechcraft Starship 1"></div></div>
-        <div class="startup-label"><output id="startup-status" aria-live="polite">CRT INITIALIZING</output><span id="startup-percent" aria-hidden="true">00%</span></div>
-        <div id="startup-progress" class="startup-progress" role="progressbar" aria-label="Startup" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-        <div class="startup-footer"><time data-local-clock aria-label="Local device time">--:--:--</time></div>
+      <div class="startup-inner" hidden>
+        <div id="startup-diagnostics">
+          <h2 id="startup-diagnostic-title">SYSTEM INITIALIZATION</h2>
+          <dl>
+            <div><dt>VIDEO ROM</dt><dd data-startup-test="video">WAIT</dd></div>
+            <div><dt>BASE MEMORY</dt><dd data-startup-test="memory">WAIT</dd></div>
+            <div><dt>EXTENDED MEMORY</dt><dd data-startup-test="extended">WAIT</dd></div>
+            <div><dt>CACHE CHECK</dt><dd data-startup-test="cache">WAIT</dd></div>
+            <div><dt>KEYBOARD / I/O</dt><dd data-startup-test="io">WAIT</dd></div>
+            <div><dt>DISK CONTROLLER</dt><dd data-startup-test="disk">WAIT</dd></div>
+            <div><dt>BOOT SECTOR</dt><dd data-startup-test="sector">WAIT</dd></div>
+            <div><dt>CONFIG.SYS</dt><dd data-startup-test="config">WAIT</dd></div>
+            <div><dt>AUTOEXEC.BAT</dt><dd data-startup-test="autoexec">WAIT</dd></div>
+          </dl>
+          <p id="startup-diagnostic-status" role="status">POST IN PROGRESS</p>
+        </div>
+        <div id="startup-presentation" hidden>
+          <div class="startup-stage"><div id="startup-mark" class="starship-mark" role="img" aria-label="Beechcraft Starship 1"></div></div>
+          <div class="startup-label"><output id="startup-status" aria-live="polite">LOADING · PLEASE WAIT</output><span id="startup-percent" aria-hidden="true">0%</span></div>
+          <div id="startup-progress" class="startup-progress" role="progressbar" aria-label="Startup" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+        </div>
+        <div class="startup-footer"><button id="startup-sound" type="button" hidden>ENABLE SOUND</button><time data-local-clock aria-label="Local device time">--:--:--</time></div>
       </div>
     </section>
     <div class="app" inert>
