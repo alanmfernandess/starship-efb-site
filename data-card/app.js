@@ -7,7 +7,7 @@ import { createTerminalRedraw } from './terminal-redraw.js';
 import { createRunwayPlot } from './runway-plot.js';
 import './mmel-view.js';
 import { analyzeTakeoff, calculateTakeoffTorque } from './calculator.js';
-import { nadpProfile } from './src/nadp.js';
+import { nadpProfile, NADP_START_AAL_FT, NADP_TOP_AAL_FT } from './src/nadp.js';
 import { OBSTACLE_CLEARANCE_FT } from './src/oei.js';
 import { createUnitControls, readDecimal } from './units.js';
 import { createLandingView } from './landing-view.js';
@@ -32,6 +32,33 @@ const landing = createLandingView(form, units, format, oeiReview.renderArrival);
 const set = (id, value, digits = 0, mode) => { $(id).textContent = format(value, digits, mode); };
 const setDimensional = (id, value, kind, rounding) => set(id, units.display(value, kind), 0, rounding);
 const lengthText = value => format(units.display(value, 'length'));
+const nadpTicks = [
+  [ $('nadp-tick-top'), NADP_TOP_AAL_FT ],
+  [ $('nadp-tick-start'), NADP_START_AAL_FT ],
+  [ $('nadp-tick-zero'), 0 ],
+];
+const nadpWindow = $('nadp-window');
+for (const [tick, altitude] of nadpTicks) tick.style.bottom = `${100 * altitude / NADP_TOP_AAL_FT}%`;
+nadpWindow.style.bottom = `${100 * NADP_START_AAL_FT / NADP_TOP_AAL_FT}%`;
+
+function renderNadp() {
+  const profile = nadpProfile(form.elements.nadp.value);
+  const aalUnit = `${units.label('length')} AAL`;
+  $('profile-mnop').textContent = profile ? `${profile.mnop.torquePercent}% · ${format(profile.mnop.propellerRpm)} RPM` : '—';
+  $('profile-start').textContent = profile ? `${lengthText(profile.earliestNoiseProcedureAalFt)} ${aalUnit}` : '—';
+  $('profile-altitude').textContent = '—';
+  if (profile) {
+    const { min, max } = profile.accelerationAalFt;
+    const acceleration = min === max ? lengthText(min) : `${lengthText(min)}–${lengthText(max)}`;
+    $('profile-altitude').textContent = `${acceleration} ${aalUnit}`;
+  }
+  for (const [tick, altitude] of nadpTicks) {
+    tick.textContent = `${lengthText(altitude)} ${units.label('length')}`;
+    tick.toggleAttribute('data-active', Boolean(profile && altitude));
+  }
+  nadpWindow.hidden = !profile || profile.accelerationAalFt.min === profile.accelerationAalFt.max;
+}
+
 const clear = () => ['v1','vr','v2','v35','tofl','margin','headwind','crosswind','climb-limit','tire-limit','two-rate','two-gradient'].forEach(id => $(id).textContent = '—');
 const importedValue = (id, value) => units.write($(id), value);
 let importedFlight = false;
@@ -201,16 +228,7 @@ function refresh() {
   const result = analyzeTakeoff(takeoffInputs);
   renderOei(result.oei);
   oeiReview.renderDeparture(result, takeoffInputs);
-  const profile = nadpProfile(form.elements.nadp.value);
-  const aalUnit = `${units.label('length')} AAL`;
-  $('profile-mnop').textContent = profile ? `${profile.mnop.torquePercent}% · ${format(profile.mnop.propellerRpm)} RPM` : '—';
-  $('profile-start').textContent = profile ? `≥${lengthText(profile.earliestNoiseProcedureAalFt)} ${aalUnit}` : '—';
-  $('profile-altitude').textContent = '—';
-  if (profile) {
-    const { min, max } = profile.accelerationAalFt;
-    const acceleration = min === max ? lengthText(min) : `${lengthText(min)}–${lengthText(max)}`;
-    $('profile-altitude').textContent = `${acceleration} ${aalUnit}`;
-  }
+  renderNadp();
   const margin = $('margin');
   margin.dataset.state = !result.valid || !Number.isFinite(result.runway.margin) ? ''
     : result.runway.margin < 0 ? 'bad' : 'ok';

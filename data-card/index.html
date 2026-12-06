@@ -309,11 +309,25 @@
                     <label><input name="nadp" type="radio" value="nadp2"><span>NADP 2</span></label>
                   </div>
                 </fieldset>
-                <dl class="metrics columns-three">
-                  <div class="metric metric-compact"><dt>MNOP</dt><dd><output id="profile-mnop">—</output></dd></div>
-                  <div class="metric metric-compact"><dt>MNOP START</dt><dd><output id="profile-start">—</output></dd></div>
-                  <div class="metric metric-compact"><dt>ACCELERATION</dt><dd><output id="profile-altitude">—</output></dd></div>
-                </dl>
+                <div class="nadp-ruler-layout">
+                  <section class="approach-scale" aria-labelledby="nadp-scale-title">
+                    <h3 id="nadp-scale-title">HEIGHT ABOVE AERODROME</h3>
+                    <div id="nadp-ruler" aria-hidden="true">
+                      <span id="nadp-window" hidden></span>
+                      <span class="approach-tick" id="nadp-tick-top"></span>
+                      <span class="approach-tick" id="nadp-tick-start"></span>
+                      <span class="approach-tick" id="nadp-tick-zero"></span>
+                    </div>
+                  </section>
+                  <div class="approach-readout">
+                    <dl class="approach-speed-readouts" aria-live="polite">
+                      <div><dt>MNOP</dt><dd><output id="profile-mnop">—</output></dd></div>
+                      <div><dt>MNOP START · EARLIEST</dt><dd><output id="profile-start">—</output></dd></div>
+                      <div><dt>ACCELERATION</dt><dd><output id="profile-altitude">—</output></dd></div>
+                    </dl>
+                  </div>
+                </div>
+                <small>GENERIC NADP REFERENCE</small>
               </section>
             </div>
             <div class="column phase-details">

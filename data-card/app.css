@@ -511,7 +511,7 @@ select {
 .app #trajectory-step-value { justify-content:end; }
 .app #approach-ruler-layout { display:grid; grid-template-columns:minmax(115px, 1fr) minmax(0, 1.15fr); gap:1.5ch; margin-block:9px 12px; }
 .app .approach-scale h3 { line-height:1.35; }
-.app :is(#approach-ruler,#takeoff-ruler) { position:relative; height:135px; margin:13px 1ch; border-left:1px solid var(--text); }
+.app :is(#approach-ruler,#takeoff-ruler,#nadp-ruler) { position:relative; height:135px; margin:13px 1ch; border-left:1px solid var(--text); }
 .app :is(#approach-ticks,#takeoff-ticks) { position:absolute; inset:0; }
 .app .approach-tick { position:absolute; left:0; inline-size:100%; display:flex; gap:.5ch; align-items:center; transform:translateY(50%); white-space:nowrap; }
 .app .approach-tick::before { content:""; border-top:1px solid var(--rule); width:1ch; }
@@ -665,3 +665,25 @@ select {
 #terminal-keyboard button:is(:active,[aria-pressed="true"],.primary) { color: var(--tube); background: var(--beam); }
 #terminal-keyboard .terminal-keyboard-actions { flex-wrap: wrap; }
 #terminal-keyboard .terminal-keyboard-actions button { flex: 1 0 auto; padding-inline: .5ch; }
+
+.app .nadp-ruler-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 1.5ch;
+  margin-block: 9px 12px;
+}
+.app #nadp-ruler { height: 164px; }
+.app #nadp-ruler .approach-tick[data-active]::before {
+  border-top: 3px solid var(--beam);
+  box-shadow: 0 0 7px var(--text);
+}
+.app #nadp-window {
+  position: absolute;
+  inset: 0 auto auto -.28ch;
+  width: .55ch;
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+@media (max-width: 520px) {
+  .app .nadp-ruler-layout { grid-template-columns: 1fr; }
+  .app .nadp-ruler-layout .approach-readout { border-inline-start: 0; padding-inline-start: 0; }
+}
