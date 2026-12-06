@@ -124,9 +124,10 @@ button:disabled { opacity: .55; cursor: wait; }
   gap: 0.5ch;
   margin-bottom: 8px;
 }
-.phase-control { text-align: start; }
-.phase-control kbd { margin-inline-end: .25ch; }
+.phase-control { text-align: center; white-space: nowrap; }
+
 .phase-control[aria-pressed="true"],
+.app button.auto-setting[aria-pressed="true"],
 .switches input:checked + span {
   color: var(--tube);
   background: var(--beam);
@@ -332,7 +333,6 @@ footer {
   .topbar { grid-template-areas: 'brand' 'uplink' 'phase'; grid-template-columns: minmax(0, 1fr); }
   .uplink-form { grid-template-columns: minmax(6ch, 1fr) auto; }
   .phase-control { text-align: center; padding: 2px .15ch; }
-  .phase-control kbd { display: block; margin: 0; }
   .metars > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .metars > div + div { margin-top: 5px; }
   .cruise-levels .disclosure-body { padding-left: 0; }
@@ -433,7 +433,6 @@ select {
 #mmel-landing { margin-top: 12px; }
 #mmel-back { display: none; }
 @media (max-width: 650px) {
-  .phase-control kbd { display: none; }
   .phase-control { padding-inline: 2px; text-align: center; }
   .mmel-layout { display: block; }
   #mmel-detail { display: none; border: 0; padding: 0; }
@@ -521,7 +520,6 @@ select {
 .app .approach-readout { display:grid; align-content:center; justify-items:start; gap:.4ch; padding-inline-start:1ch; border-inline-start:1px solid var(--rule); }
 .app #oei-arrival-value-slot { font-size:clamp(25px,5vw,39px); line-height:1.2; }
 .app .auto-setting { display:flex; align-items:center; gap:1ch; min-height:44px; }
-.app .auto-setting input { width:1em; height:1em; accent-color:var(--beam); }
 .app .auto-source { display:block; color:var(--text); }
 .app .auto-source[data-estimated] { color:var(--qualified); }
 .app .approach-speed-readouts { display:grid; gap:7px; margin:0 0 5px; width:100%; }

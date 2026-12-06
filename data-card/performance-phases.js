@@ -5,9 +5,10 @@ const intervals = [['CLIMB','off','toc','climb'],['CRUISE','toc','tod','cruise']
 const make = (tag,text='') => Object.assign(document.createElement(tag),{textContent:text});
 export const elapsedFrom = (anchor,utc) => (parseClock(utc)-parseClock(anchor)+1440)%1440;
 
-export function phaseSummary(points, reference) {
+export function phaseSummary(points, reference, weight = value => Math.round(value)+' lb') {
   const wrapper=make('div');
   const signed = x => (x>0?'+':'')+x;
+  const signedWeight = x => (x>0?'+':'')+weight(x);
   for (const [name,start,end,ref] of intervals) {
     if (!points[start] || !points[end]) continue;
     const section=make('section');
@@ -15,14 +16,14 @@ export function phaseSummary(points, reference) {
     section.append(make('h4',name+' · '+(ref==='cruise'?'MNOP':'OFP')));
     const minutes=elapsedFrom(points[start].utc,points[end].utc);
     const fuel=points[start].fuel-points[end].fuel;
-    section.append(make('p','MEASURED · '+minutes+' min · '+fuel+' lb'));
+    section.append(make('p','MEASURED · '+minutes+' min · '+weight(fuel)));
     const baseline=reference?.[ref];
     if (baseline) {
       const hasTime=Number.isFinite(baseline.seconds),hasFuel=Number.isFinite(baseline.fuel);
       section.append(make('p','REFERENCE · '+(hasTime?Math.round(baseline.seconds/60)+' min':'—')+
-        ' · '+(hasFuel?Math.round(baseline.fuel)+' lb':'—')));
+        ' · '+(hasFuel?weight(baseline.fuel):'—')));
       section.append(make('p','DELTA · '+(hasTime?signed(Math.round(minutes-baseline.seconds/60))+' min':'—')+
-        ' · '+(hasFuel?signed(Math.round(fuel-baseline.fuel))+' lb':'—')));
+        ' · '+(hasFuel?signedWeight(fuel-baseline.fuel):'—')));
     } else section.append(make('p','REFERENCE UNAVAILABLE'));
     if (points[end].event) section.append(make('p','EVENT RECORDED · REVIEW REQUIRED'));
     wrapper.append(section);
@@ -30,7 +31,7 @@ export function phaseSummary(points, reference) {
   return wrapper;
 }
 
-export function createPerformancePhases(root,request,{onChange,openSample,hasDraft,isSaving,discard,pause}) {
+export function createPerformancePhases(root,request,{units,weight,onChange,openSample,hasDraft,isSaving,discard,pause}) {
   const get = id => root.querySelector('#perf-'+id);
   const dialog=get('attention');
   const rows=[...root.querySelectorAll('[data-flight-point]')];
@@ -57,13 +58,13 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
       const utc=row.querySelector('[data-phase-utc]');
       const fuel=row.querySelector('[data-phase-fuel]');
       const event=row.querySelector('[data-phase-event]');
-      if (value) { utc.value=value.utc; fuel.value=value.fuel; setEvent(event,!!value.event); }
+      if (value) { utc.value=value.utc; units.write(fuel,value.fuel); setEvent(event,!!value.event); }
       utc.readOnly=fuel.readOnly=!enabled;
       if(event)event.disabled=!enabled;
       row.querySelector('[data-confirm-point]').disabled=!enabled;
       row.querySelector('[data-confirm-point]').textContent=value ? stage.toUpperCase()+' CONFIRMED' : 'CONFIRM '+stage.toUpperCase();
     });
-    get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference));
+    get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference,weight));
     onChange(points);
   }
 
@@ -120,21 +121,21 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
       const utc=row.querySelector('[data-phase-utc]').value.trim();
       const fuelText=row.querySelector('[data-phase-fuel]').value.trim();
       const error=row.querySelector('[data-phase-error]');
-      const point={utc,fuel:Number(fuelText),event:row.querySelector('[data-phase-event]')?.getAttribute('aria-pressed')==='true'};
+      const point={utc,fuel:Math.round(units.read(row.querySelector('[data-phase-fuel]'))),event:row.querySelector('[data-phase-event]')?.getAttribute('aria-pressed')==='true'};
       const previous=points[stages[index-1]];
       const elapsed=points.off&&elapsedFrom(points.off.utc,utc);
       if (!Number.isFinite(parseClock(utc))) { error.textContent='ENTER UTC AS HH:MM'; return; }
-      if (!/^\d{1,5}$/.test(fuelText)) { error.textContent='ENTER FUEL IN WHOLE LB'; return; }
+      if (!/^\d{1,5}$/.test(fuelText)) { error.textContent='ENTER FUEL IN WHOLE '+units.label('weight').toUpperCase(); return; }
       if (previous && (elapsed<=elapsedFrom(points.off.utc,previous.utc)||elapsed>720)) {
         error.textContent='UTC MUST FOLLOW '+stages[index-1].toUpperCase()+' WITHIN 12 H OF OFF'; return;
       }
-      if (previous && point.fuel>previous.fuel) { error.textContent='FOB EXCEEDS PREVIOUS POINT · '+previous.fuel+' LB'; return; }
+      if (previous && point.fuel>previous.fuel) { error.textContent='FOB EXCEEDS PREVIOUS POINT · '+weight(previous.fuel); return; }
       error.textContent='';
       if (stage!=='tod'){ save(stage,point,row); return; }
       if(isSaving()){error.textContent='WAIT FOR CRUISE SAMPLE SAVE';return;}
       const unfinished=hasDraft();
       prompt(unfinished?'CRUISE SAMPLE INCOMPLETE':'CONFIRM TOD · CLOSE CRUISE COLLECTION?',
-        'TOD '+utc+'Z · '+point.fuel+' LB',unfinished?'RETURN TO SAMPLE':'REVIEW',
+        'TOD '+utc+'Z · '+weight(point.fuel),unfinished?'RETURN TO SAMPLE':'REVIEW',
         ()=>save(stage,point,row,unfinished),unfinished?openSample:undefined);
     });
   });
@@ -145,7 +146,7 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
     if(dialog.open)dialog.close();
     for(const row of rows){
       row.querySelector('[data-phase-utc]').value='';
-      row.querySelector('[data-phase-fuel]').value='';
+      units.write(row.querySelector('[data-phase-fuel]'));
       row.querySelector('[data-phase-error]').textContent='';
       setEvent(row.querySelector('[data-phase-event]'),false);
     }
@@ -160,6 +161,6 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
     }
   }
 
-  return {setFlight,points:()=>points,canCollect:()=>loaded&&!!points.toc&&!points.tod,
+  return {setFlight,refreshUnits:notify,points:()=>points,canCollect:()=>loaded&&!!points.toc&&!points.tod,
     retry:()=>{if(flight&&!loaded)setFlight(flight);}};
 }

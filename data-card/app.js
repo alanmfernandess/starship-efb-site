@@ -19,8 +19,8 @@ const $ = id => document.getElementById(id);
 const form = $('takeoff');
 bindTerminalKeyboard($('terminal-keyboard'));
 const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset);
-const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise);
-const units = createUnitControls(form);
+const units = createUnitControls(document.querySelector('main'));
+const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise, units);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
   if (!Number.isFinite(value)) return '—';
@@ -164,6 +164,7 @@ function clearDepartureRunway() {
 }
 
 function renderOfpRoute(data) {
+  $('mmel-registration').textContent=data?.registration ?? '—';
   $('origin').textContent = data?.originIata ?? '—';
   $('destination').textContent = data?.destinationIata ?? '—';
   const alternates = $('ofp-alternates');
@@ -386,8 +387,6 @@ form.addEventListener('input', event => {
 });
 form.addEventListener('change', event => {
   const input = event.target;
-  if (input.id === 'length-unit') units.select('length', input.value);
-  if (input.id === 'weight-unit') units.select('weight', input.value);
   if (input.matches('[data-number]') && Number.isFinite(readDecimal(input.value))) {
     if (input.dataset.roundInput) units.write(input, units.read(input));
     else input.value = input.value.trim().replace(',', '.');
@@ -397,6 +396,17 @@ form.addEventListener('change', event => {
 form.addEventListener('submit', event => event.preventDefault());
 
 const main = document.querySelector('main');
+const flightStrip = main.querySelector('.flight-strip');
+const unitControls = flightStrip.querySelector('.unit-controls');
+for (const kind of ['length','weight']) {
+  const select = $(kind+'-unit');
+  select.addEventListener('change',()=>{
+    units.select(kind,select.value);
+    performance.unitChanged();
+    if(!form.contains(select)) refresh();
+  });
+}
+
 const terminalRedraw = createTerminalRedraw(main, $('module-redraw-status'));
 const phaseControls = [...document.querySelectorAll('.phase-control')];
 for (const control of phaseControls) {
@@ -410,6 +420,7 @@ for (const control of phaseControls) {
     $('mmel-view').hidden = phase !== 'mmel';
     $('logbook-view').hidden = phase !== 'logbook';
     $('performance-view').hidden = phase !== 'performance';
+    (phase === 'performance' ? $('perf-unit-controls') : flightStrip).append(unitControls);
     if (phase === 'performance') performance.open();
     if (phase === 'logbook') logbook.openReport();
     form.hidden = ['mmel','logbook','performance'].includes(phase);

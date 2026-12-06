@@ -40,11 +40,22 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     resetSurface();
   }
 
+  const gearProfile = $('auto-arrival');
+  const useGearProfile = () => gearProfile.getAttribute('aria-pressed')==='true';
+  function setGearProfile(active) {
+    gearProfile.setAttribute('aria-pressed',String(active));
+    gearProfile.textContent='USE GEAR-UP PROFILE · '+(active?'YES':'NO');
+  }
+  gearProfile.addEventListener('click',()=>{
+    setGearProfile(!useGearProfile());
+    gearProfile.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+
   function clear() {
     imported = null;
     manualWeight = false;
     for (const id of fields) set(id);
-    $('auto-arrival').checked = true;
+    setGearProfile(true);
     set('ldg-ret-height', DEFAULT_GEAR_UP_HEIGHT_FT);
     resetSurface();
     form.elements.landingAntiIce.value = 'off';
@@ -94,7 +105,7 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     const nonDry = surface === 'wet' || surface === 'contaminated';
     $('ldg-rwycc-field').hidden = !nonDry;
     $('ldg-distance-label').textContent = nonDry ? 'LDG REQD · LDF' : 'LDG DIST · 50 FT';
-    const usingProfile = $('auto-arrival').checked;
+    const usingProfile = useGearProfile();
     const height = read('ldg-ret-height');
     const conditions = usingProfile
       ? estimateGearUpConditions(read('ldg-alt'), read('ldg-oat'), height)

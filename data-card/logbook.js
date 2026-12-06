@@ -554,7 +554,7 @@ export function createLogbook(app, connection) {
     historyTail=undefined;
     flight = data ? {
       id: String(data.generatedAt ?? '') + '/' + data.origin + '/' + data.destination + '/' + (data.registration ?? ''),
-      tail: data.registration ?? '—', route: data.origin + ' → ' + data.destination,
+      tail: data.registration ?? '—', route: (data.originIata ?? '—') + ' → ' + (data.destinationIata ?? '—'),
     } : unlinked;
     get('flight').textContent = data ? flight.tail + ' · ' + flight.route : 'NO OFP IMPORTED';
     render();
