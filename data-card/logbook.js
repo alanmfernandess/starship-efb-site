@@ -22,6 +22,7 @@ export function createLogbook(app, connection) {
   let view = 'flight';
   let filter = '';
   let syncState = {};
+  let reportReceipt;
   let selected;
   let draftFlight;
   let editing = false;
@@ -37,15 +38,26 @@ export function createLogbook(app, connection) {
   const sync = createLogbookSync(syncConfig, state => {
     syncState = state;
     get('sync-status').textContent = !state.available ? 'SYNC UNAVAILABLE'
-      : !(state.signedIn || state.paired) ? 'LOCAL ONLY · OPEN SYNC TO LINK'
-      : state.issue || state.pending ? 'SYNC PENDING'
+      : state.pending ? 'SYNC PENDING · ' + state.pending
+      : state.issue ? 'SYNC PENDING'
+      : !(state.signedIn || state.paired) ? 'REMOTE SAVE STARTS WITH FIRST REPORT'
       : state.checked ? 'SYNCED' : 'WAITING FOR SYNC';
-    const count = records.filter(report => !state.known.includes(report.key)).length;
+    const count = localReports().length;
+    if (reportReceipt && !state.pendingIds.includes(reportReceipt)) {
+      if (get('message').textContent === 'REPORT PENDING · AWAITING DATABASE') {
+        get('message').textContent = state.recovery ? 'REPORT SAVED TO DATABASE · SAVE RECOVERY KEY IN SYNC'
+          : 'REPORT SAVED TO DATABASE';
+      }
+      reportReceipt = undefined;
+    }
     get('import').textContent = count ? 'IMPORT LOCAL LOGBOOK (' + count + ')' : 'IMPORT LOCAL LOGBOOK';
     get('sync-account').textContent = state.signedIn && state.email ? state.email : '';
     for (const id of ['email','code','send','verify']) get(id).disabled = state.signedIn || !state.available;
     const linked = state.paired || state.signedIn;
-    for (const id of ['import','refresh']) { get(id).hidden = !linked; get(id).disabled = !linked; }
+    get('import').hidden = !linked || !count;
+    get('import').disabled = get('import').hidden;
+    get('refresh').hidden = !linked && !state.pending;
+    get('refresh').disabled = get('refresh').hidden || !state.available;
     get('signout').hidden = !state.signedIn || state.paired;
     get('signout').disabled = get('signout').hidden;
     get('legacy-toggle').hidden = state.paired || !state.available;
@@ -77,6 +89,13 @@ export function createLogbook(app, connection) {
       }));
     }
   });
+  records = mergeLogbookReports(records, sync.queuedReports());
+
+  function localReports() {
+    const known = new Set([...syncState.known, ...sync.queuedReports().map(report => report.key)]);
+    return records.filter(report => !known.has(report.key));
+  }
+
   function syncNow() { return sync.sync(incoming => {
     records = mergeLogbookReports(records,incoming);
     if (!persist()) throw new Error('LOCAL STORAGE UNAVAILABLE');
@@ -229,13 +248,25 @@ export function createLogbook(app, connection) {
     if (editingReport && (values.symptom !== original.symptom || values.context !== original.context || values.action !== original.action || values.outcome !== original.outcome)) {
       report = appendLogEvent(report, 'REPORT DETAILS', [values.symptom,values.context,values.action,values.outcome].filter(Boolean).join(' · '));
     }
+    if (!syncState.available) {
+      get('message').textContent = 'DATABASE UNAVAILABLE · REPORT NOT SAVED';
+      return;
+    }
+    try { [reportReceipt] = sync.enqueue([report]); }
+    catch {
+      get('message').textContent = 'STORAGE UNAVAILABLE · REPORT NOT SAVED';
+      return;
+    }
     selected = report.key;
     editing = false;
     if (!editingReport) chooseView('flight');
     get('search').value = '';
     setFilter('');
-    get('message').textContent = 'REPORT SAVED';
-    commit([report]);
+    get('message').textContent = 'REPORT PENDING · AWAITING DATABASE';
+    records = mergeLogbookReports(records, [report]);
+    persist();
+    render();
+    syncNow();
     get('list').querySelector('button')?.focus();
   });
   get('resolve').addEventListener('click', () => {
@@ -248,7 +279,7 @@ export function createLogbook(app, connection) {
   function commit(changes) {
     records = mergeLogbookReports(records, changes);
     persist();
-    if (syncState.owner) {
+    if (syncState.available) {
       try { sync.enqueue(changes); } catch { get('message').textContent = 'LOCAL STORAGE UNAVAILABLE'; }
       syncNow();
     }
@@ -407,8 +438,7 @@ export function createLogbook(app, connection) {
   }));
   get('refresh').addEventListener('click',()=>syncAction('refresh',syncNow));
   get('import').addEventListener('click',()=>syncAction('import',async()=>{
-    const known = new Set(syncState.known);
-    const local = records.filter(report=>!known.has(report.key));
+    const local = localReports();
     if(!local.length){get('message').textContent='NO LOCAL REPORTS TO IMPORT';return;}
     sync.enqueue(local);
     await syncNow();

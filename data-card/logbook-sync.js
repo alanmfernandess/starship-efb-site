@@ -10,7 +10,7 @@ export function createLogbookSync(config, onChange) {
   let checked = false;
   function save() { localStorage.setItem(key, JSON.stringify(data)); }
   function notify() {
-    onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, issue, checked, known: data.known,
+    onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, pendingIds: data.pending.map(change => change.change_id), issue, checked, known: data.known,
       paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key });
   }
 
@@ -181,7 +181,18 @@ export function createLogbookSync(config, onChange) {
   }
 
   async function sync(merge) {
-    if (busy || (!data.book && !data.session) || !navigator.onLine) return;
+    if (busy || !config?.key || !navigator.onLine) return;
+    if (!data.book && !data.session) {
+      if (!data.pending.length || waiting) return;
+      try {
+        await startBook();
+      } catch (error) {
+        issue = error.message;
+        notify();
+        return;
+      }
+    }
+    if (busy) return;
     busy = true;
     try {
       if (data.book) {
@@ -222,13 +233,18 @@ export function createLogbookSync(config, onChange) {
   }
 
   function enqueue(reports) {
-    for (const report of reports) {
-      data.pending.push({ change_id: crypto.randomUUID(), report_key: report.key, payload: report });
-    }
-    data.known = [...new Set([...data.known, ...reports.map(report => report.key)])];
-    save();
+    const changes = reports.map(report => ({
+      change_id: crypto.randomUUID(), report_key: report.key, payload: report,
+    }));
+    const previous = data.pending;
+    data.pending = [...previous, ...changes];
+    try { save(); }
+    catch (error) { data.pending = previous; throw error; }
     notify();
+    return changes.map(change => change.change_id);
   }
+
+  function queuedReports() { return data.pending.map(change => change.payload); }
 
   async function signOut() {
     if (busy) throw new Error('SYNC IN PROGRESS');
@@ -244,6 +260,6 @@ export function createLogbookSync(config, onChange) {
     }
   }
 
-  return { enqueue, sync, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
+  return { enqueue, queuedReports, sync, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }
