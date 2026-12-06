@@ -1,0 +1,156 @@
+import { parseClock } from './perf-model.js';
+
+const stages = ['off','toc','tod','on'];
+const intervals = [['CLIMB','off','toc','climb'],['CRUISE','toc','tod','cruise'],['DESCENT','tod','on','descent']];
+const make = (tag,text='') => Object.assign(document.createElement(tag),{textContent:text});
+export const elapsedFrom = (anchor,utc) => (parseClock(utc)-parseClock(anchor)+1440)%1440;
+
+export function phaseSummary(points, reference) {
+  const wrapper=make('div');
+  const signed = x => (x>0?'+':'')+x;
+  for (const [name,start,end,ref] of intervals) {
+    if (!points[start] || !points[end]) continue;
+    const section=make('section');
+    section.className='perf-flight';
+    section.append(make('h4',name+' · '+(ref==='cruise'?'MNOP':'OFP')));
+    const minutes=elapsedFrom(points[start].utc,points[end].utc);
+    const fuel=points[start].fuel-points[end].fuel;
+    section.append(make('p','MEASURED · '+minutes+' min · '+fuel+' lb'));
+    const baseline=reference?.[ref];
+    if (baseline) {
+      const hasTime=Number.isFinite(baseline.seconds),hasFuel=Number.isFinite(baseline.fuel);
+      section.append(make('p','REFERENCE · '+(hasTime?Math.round(baseline.seconds/60)+' min':'—')+
+        ' · '+(hasFuel?Math.round(baseline.fuel)+' lb':'—')));
+      section.append(make('p','DELTA · '+(hasTime?signed(Math.round(minutes-baseline.seconds/60))+' min':'—')+
+        ' · '+(hasFuel?signed(Math.round(fuel-baseline.fuel))+' lb':'—')));
+    } else section.append(make('p','REFERENCE UNAVAILABLE'));
+    if (points[end].event) section.append(make('p','EVENT RECORDED · REVIEW REQUIRED'));
+    wrapper.append(section);
+  }
+  return wrapper;
+}
+
+export function createPerformancePhases(root,request,{onChange,openSample,hasDraft,isSaving,discard,pause}) {
+  const get = id => root.querySelector('#perf-'+id);
+  const dialog=get('attention');
+  const rows=[...root.querySelectorAll('[data-flight-point]')];
+  const state=get('flight-state');
+  let flight, points={}, loaded=false, pending=false, token=0;
+  let attention;
+
+  function notify(){
+    state.textContent=!flight ? 'IMPORT OFP TO SELECT AIRCRAFT'
+      : !loaded ? 'WAITING FOR FLIGHT POINTS'
+      : points.on ? 'FLIGHT COMPLETE'
+      : points.tod ? 'TOD CONFIRMED · CRUISE CLOSED'
+      : points.toc ? 'TOC CONFIRMED · CRUISE OPEN' : 'CONFIRM TOC FIRST';
+    rows.forEach((row,i)=>{
+      const stage=stages[i];
+      const value=points[stage];
+      const enabled=!!flight&&loaded&&!pending&&!value&&(i===0||!!points[stages[i-1]]);
+      const utc=row.querySelector('[data-phase-utc]');
+      const fuel=row.querySelector('[data-phase-fuel]');
+      const event=row.querySelector('[data-phase-event]');
+      if (value) { utc.value=value.utc; fuel.value=value.fuel; if(event)event.checked=!!value.event; }
+      utc.readOnly=fuel.readOnly=!enabled;
+      if(event)event.disabled=!enabled;
+      row.querySelector('[data-confirm-point]').disabled=!enabled;
+      row.querySelector('[data-confirm-point]').textContent=value ? stage.toUpperCase()+' CONFIRMED' : 'CONFIRM '+stage.toUpperCase();
+    });
+    get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference));
+    onChange(points);
+  }
+
+  async function save(stage,point,row,abandon=false) {
+    if (pending || !flight || isSaving()) return;
+    pending=true; notify();
+    const current=flight;
+    const error=row.querySelector('[data-phase-error]');
+    error.textContent='SAVING TO DATABASE';
+    try {
+      const response=await request('phase-set',{ tail:current.tail,flight:current.id,stage,point,reference:current.reference ?? {} });
+      if(flight!==current)return;
+      points=response.points;
+      error.textContent='';
+      if (abandon) discard();
+      if (stage==='tod') pause();
+    } catch (e) {
+      if(flight!==current)return;
+      error.textContent=e.message.toUpperCase();
+      if (stage==='tod' && /PRECEDES/i.test(e.message)) {
+        let latest='';
+        try {
+          const result=await request('read',{tail:current.tail});
+          latest=(result?.rows ?? []).filter(({sample})=>sample.flight===current.id && sample.tocUtc)
+            .map(({sample})=>sample.end).filter(utc=>Number.isFinite(parseClock(utc)))
+            .sort((a,b)=>elapsedFrom(points.off.utc,b)-elapsedFrom(points.off.utc,a))[0] ?? '';
+        } catch { /* Keep the corrective prompt if the history lookup is unavailable. */ }
+        if(flight===current)prompt('TOD PRECEDES LAST CRUISE SAMPLE',
+          'TOD '+point.utc+'Z'+(latest?' · LAST SAMPLE END '+latest+'Z':'')+' · CORRECT TOD BEFORE CLOSING CRUISE.',
+          'CORRECT TOD',null,()=>row.querySelector('[data-phase-utc]').focus());
+      }
+    } finally { if(flight===current){ pending=false; notify(); } }
+  }
+
+  function prompt(title,copy,back,confirm,returnAction){
+    attention={confirm,returnAction};
+    get('attention-title').textContent=title;
+    get('attention-copy').textContent=copy;
+    get('attention-back').textContent=back;
+    const button=get('attention-confirm');
+    button.hidden=!confirm;
+    button.textContent=hasDraft()?'DISCARD SAMPLE AND CONFIRM TOD':'CONFIRM TOD';
+    dialog.showModal();
+  }
+  get('attention-back').addEventListener('click',()=>{ dialog.close(); attention?.returnAction?.(); });
+  get('attention-confirm').addEventListener('click',()=>{ dialog.close(); attention?.confirm?.(); });
+
+  rows.forEach((row,index)=>{
+    const stage=stages[index];
+    row.querySelector('[data-confirm-point]').addEventListener('click',()=>{
+      const utc=row.querySelector('[data-phase-utc]').value.trim();
+      const fuelText=row.querySelector('[data-phase-fuel]').value.trim();
+      const error=row.querySelector('[data-phase-error]');
+      const point={utc,fuel:Number(fuelText),event:!!row.querySelector('[data-phase-event]')?.checked};
+      const previous=points[stages[index-1]];
+      const elapsed=points.off&&elapsedFrom(points.off.utc,utc);
+      if (!Number.isFinite(parseClock(utc))) { error.textContent='ENTER UTC AS HH:MM'; return; }
+      if (!/^\d{1,5}$/.test(fuelText)) { error.textContent='ENTER FUEL IN WHOLE LB'; return; }
+      if (previous && (elapsed<=elapsedFrom(points.off.utc,previous.utc)||elapsed>720)) {
+        error.textContent='UTC MUST FOLLOW '+stages[index-1].toUpperCase()+' WITHIN 12 H OF OFF'; return;
+      }
+      if (previous && point.fuel>previous.fuel) { error.textContent='FOB EXCEEDS PREVIOUS POINT · '+previous.fuel+' LB'; return; }
+      error.textContent='';
+      if (stage!=='tod'){ save(stage,point,row); return; }
+      if(isSaving()){error.textContent='WAIT FOR CRUISE SAMPLE SAVE';return;}
+      const unfinished=hasDraft();
+      prompt(unfinished?'CRUISE SAMPLE INCOMPLETE':'CONFIRM TOD · CLOSE CRUISE COLLECTION?',
+        'TOD '+utc+'Z · '+point.fuel+' LB',unfinished?'RETURN TO SAMPLE':'REVIEW',
+        ()=>save(stage,point,row,unfinished),unfinished?openSample:undefined);
+    });
+  });
+
+  async function setFlight(next){
+    const serial=++token;
+    flight=next;points={};loaded=false;pending=false;
+    if(dialog.open)dialog.close();
+    for(const row of rows){
+      row.querySelector('[data-phase-utc]').value='';
+      row.querySelector('[data-phase-fuel]').value='';
+      row.querySelector('[data-phase-error]').textContent='';
+      if(row.querySelector('[data-phase-event]'))row.querySelector('[data-phase-event]').checked=false;
+    }
+    notify();
+    if(!flight)return;
+    try {
+      const data=await request('phase-read',{tail:flight.tail,flight:flight.id});
+      if(serial!==token)return;
+      points=data?.points??{};loaded=true;notify();
+    } catch {
+      if(serial===token)state.textContent='FLIGHT POINTS UNAVAILABLE · REOPEN F6 TO RETRY';
+    }
+  }
+
+  return {setFlight,points:()=>points,canCollect:()=>loaded&&!!points.toc&&!points.tod,
+    retry:()=>{if(flight&&!loaded)setFlight(flight);}};
+}

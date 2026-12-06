@@ -1,3 +1,4 @@
+import { createPerformancePhases, elapsedFrom, phaseSummary } from './performance-phases.js';
 import { calculateSample, FACTOR_LIMIT, suggestFactor, TOLERANCE } from './perf-model.js';
 
 const number = text => text.trim() ? Number(text.replace(',','.')) : NaN;
@@ -11,7 +12,7 @@ export function createPerformanceView(root, request, onFactor) {
   const fields = [...root.querySelectorAll('input[name]')];
   const active = new Map();
   let flight, draftFlight, snapshot, draftId, pendingSample, saved, stable = false, ice = 'off';
-  let page = 'start', sample, rows = [], suggestion, generation = 0, busy = false, committed = false;
+  let page = 'phases', sample, rows = [], phaseRows = [], suggestion, generation = 0, busy = false, committed = false;
   const pendingKey = 'starship.efb.performance.pending.v1';
   try {
     const retained = JSON.parse(localStorage.getItem(pendingKey) ?? 'null');
@@ -26,6 +27,22 @@ export function createPerformanceView(root, request, onFactor) {
     }
   } catch { /* The existing report stays available in the database. */ }
   const status = text => { get('message').textContent = text; };
+
+  const cruisePages = ['start','end','review'];
+  const phases = createPerformancePhases(root,request,{
+    onChange:points=>{
+      const open=!!points.toc&&!points.tod;
+      for(const button of root.querySelectorAll('nav [data-perf-page]')){
+        if(cruisePages.includes(button.dataset.perfPage))button.disabled=!open;
+      }
+      if(!open&&cruisePages.includes(page))show('phases');
+    },
+    openSample:()=>show(sample && !saved ? 'review' : 'end'),
+    hasDraft:()=>committed&&!saved&&draftFlight?.id===flight?.id,
+    isSaving:()=>busy,
+    discard:()=>{draft();committed=false;},
+    pause:()=>show('phases'),
+  });
 
   function draft() {
     draftFlight = flight;
@@ -63,10 +80,12 @@ export function createPerformanceView(root, request, onFactor) {
       applyState(tail,data);
       if (!history) return;
       rows = data?.rows ?? [];
-      while (rows.length && rows.length % 100 === 0) {
-        const next = await request('read',{ tail,offset:rows.length });
-        if (token !== generation || !next?.rows.length) break;
-        rows = rows.concat(next.rows);
+      phaseRows = data?.flights ?? [];
+      for(let offset=100; rows.length===offset || phaseRows.length===offset; offset+=100){
+        const next=await request('read',{tail,offset});
+        if(token!==generation||!next)break;
+        rows=rows.concat(next.rows ?? []);
+        phaseRows=phaseRows.concat(next.flights ?? []);
       }
       if (token === generation) renderHistory();
     } catch (error) {
@@ -112,6 +131,12 @@ export function createPerformanceView(root, request, onFactor) {
       sample = pendingSample ?? calculateSample({ ...values, antiIce:ice,stable, zfw:draftFlight.zfw,
         tail:draftFlight.tail, route:draftFlight.route, flight:draftFlight.id, factor:snapshot?.factor ?? 0,
         factorRevision:snapshot?.revision ?? 0 });
+      const points=phases.points();
+      if(!phases.canCollect()||draftFlight.id!==flight?.id)throw new Error('CRUISE COLLECTION CLOSED FOR THIS FLIGHT');
+      const start=elapsedFrom(points.off.utc,sample.start);
+      const end=elapsedFrom(points.off.utc,sample.end);
+      if(start<elapsedFrom(points.off.utc,points.toc.utc)||end<=start||end>720)
+        throw new Error('SAMPLE MUST START AT OR AFTER TOC');
       const magnitude = Math.abs(sample.deviation);
       get('result').append(make('p',magnitude<=TOLERANCE ? 'WITHIN TOLERANCE'
         : magnitude<=FACTOR_LIMIT ? 'OUTSIDE TOLERANCE' : 'OUTSIDE APPLICATION LIMIT'),readouts(sample));
@@ -122,7 +147,11 @@ export function createPerformanceView(root, request, onFactor) {
   function renderHistory() {
     const history = get('history');
     history.replaceChildren();
-    suggestion = suggestFactor(rows);
+    const phasesByFlight=new Map(phaseRows.map(row=>[row.flight,row]));
+    suggestion = suggestFactor(rows.filter(({sample})=>{
+      const points=phasesByFlight.get(sample.flight)?.points;
+      return !sample.tocUtc || (!!points?.tod&&!points.tod.event);
+    }));
     const current = active.get(flight?.tail);
     get('suggestion').textContent = !flight?.tail ? 'IMPORT OFP TO SELECT AIRCRAFT'
       : 'ACTIVE '+formatFactor(current?.factor)+' · '+suggestion.count+' QUALIFIED FLIGHTS · '+
@@ -135,12 +164,27 @@ export function createPerformanceView(root, request, onFactor) {
       if (!groups.has(key)) groups.set(key,[]);
       groups.get(key).push(row);
     }
+    for(const record of phaseRows)if(!groups.has(record.flight))groups.set(record.flight,[]);
     if (!groups.size && flight?.tail) history.append(make('p','NO SAMPLES FOR '+flight.tail));
-    for (const items of groups.values()) {
+    for (const [id,items] of groups) {
       const section = make('section','');
       section.className = 'perf-flight';
       const initial = items[0];
-      section.append(make('h3',initial.sample.route+' · '+initial.captured_at.slice(0,10)+' · '+items.length+' SAMPLE(S)'));
+      const [,origin,destination]=id.split('/');
+      const date = initial?.captured_at?.slice(0,10) ?? new Date(Number(id.split('/')[0])*1000).toISOString().slice(0,10);
+      section.append(make('h3',(initial?.sample.route ?? origin+' → '+destination)+' · '+date+' · '+items.length+' SAMPLE(S)'));
+      const record=phasesByFlight.get(id);
+      if(record){
+        const phaseButton=make('button','FLIGHT POINTS');
+        phaseButton.type='button';
+        phaseButton.setAttribute('aria-expanded','false');
+        const details=phaseSummary(record.points,record.reference);
+        const checkpoints=Object.entries(record.points).map(([key,p])=>key.toUpperCase()+' '+p.utc+'Z / '+p.fuel+' LB');
+        details.prepend(make('p',checkpoints.join(' · ')));
+        details.hidden=true;
+        phaseButton.addEventListener('click',()=>{details.hidden=!details.hidden;phaseButton.setAttribute('aria-expanded',String(!details.hidden));});
+        section.append(phaseButton,details,document.createElement('br'));
+      }
       for (const {sample:entry} of items) {
         const entryButton=make('button',entry.start+'–'+entry.end+'Z · '+formatFactor(entry.deviation));
         entryButton.type='button';
@@ -159,15 +203,16 @@ export function createPerformanceView(root, request, onFactor) {
   }
 
   function show(next) {
+    if(cruisePages.includes(next)&&!phases.canCollect()) next='phases';
     page=next;
     for (const panel of root.querySelectorAll('[data-perf-screen]')) panel.hidden=panel.dataset.perfScreen!==next;
     for (const item of root.querySelectorAll('nav [data-perf-page]')) item.setAttribute('aria-pressed',String(item.dataset.perfPage===next));
     if (next==='review') review();
-    if (next==='history') { rows=[]; renderHistory(); load(true); }
+    if (next==='history') { rows=[]; phaseRows=[]; renderHistory(); load(true); }
   }
 
   async function save() {
-    if (!sample || saved || busy) return;
+    if (!sample || saved || busy || !phases.canCollect() || draftFlight?.id!==flight?.id) return;
     busy=true; get('save').disabled=true;
     pendingSample ??= sample;
     try { localStorage.setItem(pendingKey,JSON.stringify({ id:draftId,sample:pendingSample })); }
@@ -205,13 +250,16 @@ export function createPerformanceView(root, request, onFactor) {
     const item=event.target.closest('button');
     if (!item) return;
     if (item.dataset.perfPage) {
-      if (!draftFlight) draft();
-      if (item.dataset.perfPage!=='history') committed=true;
-      show(item.dataset.perfPage);
+      const next=item.dataset.perfPage;
+      if (cruisePages.includes(next)&&(!draftFlight || draftFlight.id!==flight?.id)) {
+        if(committed&&!saved){ status('DRAFT BELONGS TO '+draftFlight.tail+' · '+draftFlight.route); return; }
+        draft();
+      }
+      show(next);
     }
     if (item.dataset.perfIce && !pendingSample) { ice=item.dataset.perfIce; committed=true; updateToggles(); }
   });
-  root.addEventListener('input',()=>{ committed=true; });
+  root.addEventListener('input',event=>{ if(fields.includes(event.target))committed=true; });
   get('stable').addEventListener('click',()=>{ if (!pendingSample) { stable=!stable; updateToggles(); } });
   get('save').addEventListener('click',save);
   get('new').hidden = false;
@@ -222,12 +270,13 @@ export function createPerformanceView(root, request, onFactor) {
   function setFlight(data) {
     flight=data?.registration ? { tail:data.registration, zfw:data.zeroFuelWeightLb,
       route:data.origin+' → '+data.destination, id:[data.generatedAt,data.origin,data.destination,data.registration].join('/'),
-      level:data.cruise?.off?.primaryLevelFt / 100 } : null;
-    if (!committed && !busy) draft();
+      level:data.cruise?.off?.primaryLevelFt / 100, reference:data.cruise?.off?.phaseBasis } : null;
+    if ((!committed || saved) && !busy) { draft(); committed=false; }
+    phases.setFlight(flight);
     get('aircraft').textContent=flight ? flight.tail+' · '+flight.route : 'NO SIMBRIEF AIRCRAFT';
     if (draftFlight && draftFlight.id!==flight?.id && committed) status('DRAFT RETAINED · '+draftFlight.tail+' · '+draftFlight.route);
     return load(page==='history');
   }
-  function open() { if (!draftFlight) draft(); show(page); }
+  function open() { if (!draftFlight) draft(); phases.retry(); show(page); }
   return { setFlight,open,factor:tail=>active.get(tail)?.factor ?? 0 };
 }

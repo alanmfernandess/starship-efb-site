@@ -70,7 +70,7 @@ export function createLogbookSync(config, onChange) {
 
   async function performance(action, values) {
     if (!data.book) {
-      if (action === 'read') return null;
+      if (action === 'read' || action === 'phase-read') return null;
       await startBook();
     }
     return request('/rest/v1/rpc/starship_aircraft_performance', {

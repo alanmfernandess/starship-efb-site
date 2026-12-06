@@ -525,12 +525,59 @@
 <section id="performance-view" aria-labelledby="perf-title" hidden>
   <header class="perf-header"><h2 id="perf-title">PERF FACTOR</h2><output id="perf-aircraft"></output></header>
   <nav class="perf-actions" aria-label="Calibration workflow">
-    <button type="button" data-perf-page="start" aria-pressed="true">1=START</button>
-    <button type="button" data-perf-page="end" aria-pressed="false">2=END</button>
-    <button type="button" data-perf-page="review" aria-pressed="false">3=REVIEW</button>
+    <button type="button" data-perf-page="phases" aria-pressed="true">FLIGHT POINTS</button>
+    <button type="button" data-perf-page="start" aria-pressed="false" disabled>1=START</button>
+    <button type="button" data-perf-page="end" aria-pressed="false" disabled>2=END</button>
+    <button type="button" data-perf-page="review" aria-pressed="false" disabled>3=REVIEW</button>
     <button type="button" data-perf-page="history" aria-pressed="false">4=HISTORY</button>
   </nav>
-  <section data-perf-screen="start">
+  <section data-perf-screen="phases">
+    <h3>OFF → TOC → TOD → ON</h3>
+    <p id="perf-flight-state" role="status">IMPORT OFP TO SELECT AIRCRAFT</p>
+    <div id="perf-flight-points">
+      <section data-flight-point="off" aria-labelledby="perf-point-off">
+        <h4 id="perf-point-off">OFF · TAKEOFF</h4>
+        <div class="perf-fields">
+          <label>OFF UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
+          <label>OFF FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <button type="button" data-confirm-point>CONFIRM OFF</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+      <section data-flight-point="toc" aria-labelledby="perf-point-toc">
+        <h4 id="perf-point-toc">TOC · TOP OF CLIMB</h4>
+        <div class="perf-fields">
+          <label>TOC UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
+          <label>TOC FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <label><input type="checkbox" data-phase-event> CLIMB EVENT</label>
+        <button type="button" data-confirm-point>CONFIRM TOC</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+      <section data-flight-point="tod" aria-labelledby="perf-point-tod">
+        <h4 id="perf-point-tod">TOD · TOP OF DESCENT</h4>
+        <div class="perf-fields">
+          <label>TOD UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
+          <label>TOD FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <label><input type="checkbox" data-phase-event> CRUISE ROUTE CHANGE</label>
+        <button type="button" data-confirm-point>CONFIRM TOD</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+      <section data-flight-point="on" aria-labelledby="perf-point-on">
+        <h4 id="perf-point-on">ON · LANDING</h4>
+        <div class="perf-fields">
+          <label>ON UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
+          <label>ON FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <label><input type="checkbox" data-phase-event> HOLD / GO-AROUND</label>
+        <button type="button" data-confirm-point>CONFIRM ON</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+    </div>
+    <div id="perf-flight-summary"></div>
+  </section>
+  <section data-perf-screen="start" hidden>
     <h3>START · STABILIZED CRUISE</h3>
     <div class="perf-fields">
       <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM"></label>
@@ -577,6 +624,14 @@
     </div>
     <div id="perf-history"></div>
   </section>
+  <dialog id="perf-attention" aria-labelledby="perf-attention-title">
+    <h3 id="perf-attention-title"></h3>
+    <p id="perf-attention-copy"></p>
+    <div class="perf-actions">
+      <button type="button" id="perf-attention-back" autofocus>REVIEW</button>
+      <button type="button" id="perf-attention-confirm">CONFIRM TOD</button>
+    </div>
+  </dialog>
   <output id="perf-message" aria-live="polite"></output>
 </section>
 <section id="logbook-view" aria-label="Failure logbook" hidden>

@@ -705,3 +705,14 @@ select {
 #performance-view .perf-sample { margin:6px 0 0; }
 #perf-message { display:block; margin-top:10px; }
 @media(max-width:460px){ #performance-view .perf-fields { grid-template-columns:minmax(0,1fr); } }
+
+#perf-flight-points { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 2ch; }
+#perf-flight-points section { border-top:1px solid var(--rule); padding-top:7px; }
+#perf-flight-points h4 { margin:0 0 5px; font:inherit; color:var(--beam); }
+#perf-flight-points label { display:block; margin:4px 0; }
+#perf-flight-points output { display:block; color:var(--attention); }
+#perf-flight-state { color:var(--beam); }
+#perf-flight-summary { margin-top:12px; }
+#perf-attention { max-width:min(60ch,calc(100vw - 24px)); color:var(--text); background:var(--tube); border:1px solid var(--beam); font:inherit; }
+#perf-attention::backdrop { background:#080e09aa; }
+@media(max-width:640px){ #perf-flight-points { grid-template-columns:minmax(0,1fr); } }

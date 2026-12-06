@@ -203,8 +203,17 @@ function projectCruise(raw, antiIce, additionalFuelLb = 0) {
   const adjustedSeconds = plannedSeconds !== null && replacedPlanSeconds <= plannedSeconds
     ? Math.round(plannedSeconds - replacedPlanSeconds + cruiseIntegral.timeHours * 3600) : null;
   const enrouteSeconds = Number.isSafeInteger(adjustedSeconds) && adjustedSeconds > 0 ? adjustedSeconds : null;
+  const tocSeconds = number(fixes[toc].time_total);
+  const todSeconds = number(fixes[tod].time_total);
+  const validPhaseTimes = plannedSeconds !== null && [tocSeconds,todSeconds].every(Number.isSafeInteger)
+    && tocSeconds > 0 && todSeconds > tocSeconds && todSeconds < plannedSeconds;
+  const phaseBasis = {
+    climb: { fuel:takeoffFuel-tocFuel, seconds:validPhaseTimes ? tocSeconds : null },
+    cruise: { fuel:cruiseIntegral.burnLb, seconds:Math.round(cruiseIntegral.timeHours*3600) },
+    descent: { fuel:todFuel-arrivalPlan, seconds:validPhaseTimes ? plannedSeconds-todSeconds : null },
+  };
   return { propellerRpm: MNOP_RPM, arrivalFuelLb, vsPlanLb: arrivalFuelLb - arrivalPlan, enrouteSeconds, levels,
-    primaryLevelFt, cruiseBurnLb: cruiseIntegral.burnLb, average: averagePerformance(cruiseIntegral) };
+    primaryLevelFt, phaseBasis, cruiseBurnLb: cruiseIntegral.burnLb, average: averagePerformance(cruiseIntegral) };
 }
 
 
