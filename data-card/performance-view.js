@@ -33,7 +33,10 @@ export function createPerformanceView(root, request, onFactor, units) {
       updateToggles();
     }
   } catch { /* The existing report stays available in the database. */ }
-  const status = text => { get('message').textContent = text; };
+  const status = (text, failed = false) => {
+    get('message').toggleAttribute('data-operation-error', failed);
+    get('message').textContent = text;
+  };
 
   const cruisePages = ['start','end','review'];
   const phases = createPerformancePhases(root,request,{ units,weight,
@@ -96,7 +99,7 @@ export function createPerformanceView(root, request, onFactor, units) {
       }
       if (token === generation) renderHistory();
     } catch (error) {
-      if (token === generation && !root.hidden) status(error.message.toUpperCase());
+      if (token === generation && !root.hidden) status(error.message.toUpperCase(), true);
     }
   }
 
@@ -235,7 +238,7 @@ export function createPerformanceView(root, request, onFactor, units) {
       status('SAMPLE SAVED TO DATABASE');
       if (page==='history') load(true);
     } catch (error) {
-      status('SAVE FAILED · '+error.message.toUpperCase());
+      status('SAVE FAILED · '+error.message.toUpperCase(), true);
     } finally {
       busy=false; get('save').disabled=saved;
     }
@@ -249,7 +252,7 @@ export function createPerformanceView(root, request, onFactor, units) {
       const data=await request('factor',{ tail,percent:factor,revision:active.get(tail)?.revision ?? 0 });
       applyState(tail,data);
       status(tail+' · FACTOR SAVED TO DATABASE');
-    } catch (error) { status(error.message.toUpperCase()); }
+    } catch (error) { status(error.message.toUpperCase(), true); }
     finally { busy=false; if (page==='history') load(true); }
   }
 

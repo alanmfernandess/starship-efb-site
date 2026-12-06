@@ -9,16 +9,28 @@ export function createLogbook(app, connection) {
   const unlinked = { id:'unlinked', tail:'—', route:'—' };
   let flight = unlinked;
 
+  function operationError(error) {
+    get('message').dataset.operationError = error.message.toUpperCase();
+    get('message').textContent = error.message.toUpperCase();
+  }
+
   function loadRecords() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
       return Array.isArray(saved) ? saved.filter(validLogbookReport) : [];
     } catch {
+      get('message').textContent = 'LOCAL HISTORY UNAVAILABLE';
       return [];
     }
   }
 
   let records = loadRecords();
+  const message = get('message');
+  new MutationObserver(() => {
+    if (message.dataset.operationError && message.dataset.operationError !== message.textContent) {
+      delete message.dataset.operationError;
+    }
+  }).observe(message, { childList:true });
   let view = 'flight';
   let historyTail;
   let filter = '';
@@ -38,13 +50,14 @@ export function createLogbook(app, connection) {
     ? { url:new URL(connection.endpoint).origin, key:connection.apiKey } : null;
   const sync = createLogbookSync(syncConfig, state => {
     syncState = state;
+    get('sync-status').dataset.alertCode = state.issue ? state.issue.toUpperCase() : '';
     get('sync-status').textContent = !state.available ? 'SYNC UNAVAILABLE'
+      : state.issue ? 'SYNC FAILED · ' + state.issue.toUpperCase()
       : state.pending ? 'SYNC PENDING · ' + state.pending
-      : state.issue ? 'SYNC PENDING'
       : !(state.signedIn || state.paired) ? 'REMOTE SAVE STARTS WITH FIRST REPORT'
       : state.checked ? 'SYNCED' : 'WAITING FOR SYNC';
     const count = localReports().length;
-    if (reportReceipt && !state.pendingIds.includes(reportReceipt)) {
+    if (reportReceipt && reportReceipt.every(id => !state.pendingIds.includes(id))) {
       if (get('message').textContent === 'REPORT PENDING · AWAITING DATABASE') {
         get('message').textContent = state.recovery ? 'REPORT SAVED TO DATABASE · SAVE RECOVERY KEY IN SYNC'
           : 'REPORT SAVED TO DATABASE';
@@ -140,6 +153,7 @@ export function createLogbook(app, connection) {
     get('detail-title').textContent = report?.failure ?? (search || filter ? 'NO MATCHING REPORTS'
       : view === 'flight' ? 'NO REPORTS FOR THIS FLIGHT'
       : view === 'open' ? 'NO OPEN ITEMS' : 'NO REPORTS IN HISTORY');
+    get('detail-title').dataset.alertCode = !report && (search || filter) ? 'NO MATCHING REPORTS' : '';
     get('empty-history').hidden = !!report || view === 'history' || !!search || !!filter;
     get('status').textContent = statusLabel(report?.status ?? '');
     get('edit').hidden = !report;
@@ -262,7 +276,7 @@ export function createLogbook(app, connection) {
       get('message').textContent = 'DATABASE UNAVAILABLE · REPORT NOT SAVED';
       return;
     }
-    try { [reportReceipt] = sync.enqueue([report]); }
+    try { reportReceipt = sync.enqueue([report]); }
     catch {
       get('message').textContent = 'STORAGE UNAVAILABLE · REPORT NOT SAVED';
       return;
@@ -282,18 +296,24 @@ export function createLogbook(app, connection) {
   get('resolve').addEventListener('click', () => {
     const current = records.find(report => report.key === selected);
     if (!current || current.status !== 'OPEN') return;
-    get('message').textContent = 'REPORT CLOSED';
     commit([appendLogEvent({ ...current, status:'RESOLVED' }, 'REPORT CLOSED')]);
   });
 
   function commit(changes) {
+    if (!syncState.available) {
+      get('message').textContent = 'DATABASE UNAVAILABLE · CHANGES NOT SAVED';
+      return false;
+    }
+    try { reportReceipt = sync.enqueue(changes); } catch {
+      get('message').textContent = 'STORAGE UNAVAILABLE · CHANGES NOT SAVED';
+      return false;
+    }
+    get('message').textContent = 'REPORT PENDING · AWAITING DATABASE';
     records = mergeLogbookReports(records, changes);
     persist();
-    if (syncState.available) {
-      try { sync.enqueue(changes); } catch { get('message').textContent = 'LOCAL STORAGE UNAVAILABLE'; }
-      syncNow();
-    }
+    syncNow();
     render();
+    return true;
   }
 
   function setFilter(value) {
@@ -382,7 +402,7 @@ export function createLogbook(app, connection) {
     const report=records.find(item=>item.key===selected);
     const note=get('note-input').value.trim();
     if (!report || !note) {get('message').textContent='ENTER AN OBSERVATION';return;}
-    commit([appendLogEvent(report,'OBSERVATION',note)]);
+    if (!commit([appendLogEvent(report,'OBSERVATION',note)])) return;
     switchPage('note-page',false,'note-key');
   });
 
@@ -399,7 +419,7 @@ export function createLogbook(app, connection) {
     const button=get(id);
     if(button.disabled)return;
     button.disabled=true;
-    try { await action(); } catch(error) { get('message').textContent=error.message.toUpperCase(); }
+    try { await action(); } catch(error) { operationError(error); }
     finally { sync.notify(); }
   }
   let checkingDevices = false;
@@ -411,7 +431,7 @@ export function createLogbook(app, connection) {
       await sync.refreshPairing();
       if (!wasPaired && syncState.paired) await syncNow();
     } catch (error) {
-      get('message').textContent = error.message.toUpperCase();
+      operationError(error);
     } finally {
       checkingDevices = false;
     }
@@ -448,15 +468,16 @@ export function createLogbook(app, connection) {
     }
     delete get('device-list').dataset.confirm;
     try { await sync.managePairing('revoke',{device}); }
-    catch (error) { get('message').textContent = error.message.toUpperCase(); }
+    catch (error) { operationError(error); }
   }
   get('send').addEventListener('click',()=>syncAction('send',async()=>{
-    if(!get('email').value || !get('email').reportValidity())return;
+    if (!get('email').value || !get('email').checkValidity()) throw new Error('INVALID EMAIL');
     await sync.sendCode(get('email').value.trim());
     get('message').textContent='CHECK EMAIL · PASTE CODE OR COPY SIGN-IN LINK';
   }));
   get('verify').addEventListener('click',()=>syncAction('verify',async()=>{
     const code=get('code').value;
+    if (!code.trim()) throw new Error('INVALID CODE OR LINK');
     get('code').value='';
     await sync.signIn(get('email').value.trim(),code);
     get('message').textContent='SIGNED IN';
@@ -474,10 +495,14 @@ export function createLogbook(app, connection) {
     get('message').textContent='SIGNED OUT';
   }));
   function download(name,text,type) {
-    const url=URL.createObjectURL(new Blob([text],{type}));
-    const link=document.createElement('a');
-    link.href=url;link.download=name;link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    try {
+      const url=URL.createObjectURL(new Blob([text],{type}));
+      const link=document.createElement('a');
+      link.href=url;link.download=name;link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch {
+      get('message').textContent='EXPORT FAILED';
+    }
   }
   get('export').addEventListener('click',()=>switchPage('export-page',true,'export-flight'));
   get('export-back').addEventListener('click',()=>switchPage('export-page',false,'export'));
@@ -503,7 +528,6 @@ export function createLogbook(app, connection) {
       const backup=JSON.parse(await file.text());
       if(backup.version!==1 || !Array.isArray(backup.reports) || !backup.reports.every(validLogbookReport)) throw new Error();
       commit(backup.reports);
-      get('message').textContent='BACKUP MERGED';
     } catch {get('message').textContent='INVALID BACKUP';}
   });
   for (const [panel,back] of [['sync-page','sync-back'],['note-page','note-back'],['export-page','export-back']]) {

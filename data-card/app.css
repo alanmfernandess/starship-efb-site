@@ -733,3 +733,5 @@ select {
 #efb-alert h3 { margin-top:0; border-bottom:1px solid var(--rule); color:var(--beam); }
 #efb-alert strong { display:block; color:var(--beam); }
 [data-alert-link] { cursor:pointer; text-decoration:underline dotted; text-underline-offset:.2em; }
+
+:is(#cruise-time-warning,#cruise-fuel-warning,#ldg-climb-warning):empty { display:none; }

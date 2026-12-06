@@ -18,7 +18,7 @@ const index = entries.map(entry => ({
 
 let results = entries;
 let selected = entries.find(entry => entry.ata === '32-02');
-let page = Math.floor(entries.indexOf(selected) / pageSize);
+let page = Math.max(0, Math.floor(entries.indexOf(selected) / pageSize));
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -68,7 +68,7 @@ function renderDetail() {
   detail.replaceChildren();
   landing.hidden = selected?.ata !== '32-02';
   if (!selected) {
-    detail.append(node('p', 'NO MATCHING ITEMS'));
+    detail.append(indexNotice());
     return;
   }
   const {ata, system, title, page: sourcePage, pdfPage, optional, scope, options} = selected;
@@ -90,10 +90,16 @@ function renderDetail() {
   detail.append(citation);
 }
 
+function indexNotice(tag = 'p') {
+  const notice = node(tag, entries.length ? 'NO MATCHING ITEMS' : 'MMEL INDEX UNAVAILABLE');
+  notice.dataset.alertCode = notice.textContent;
+  return notice;
+}
+
 function renderList() {
   const start = page * pageSize;
   list.replaceChildren(...results.slice(start, start + pageSize).map(row));
-  if (!results.length) list.append(node('li', 'NO MATCHING ITEMS'));
+  if (!results.length) list.append(indexNotice('li'));
   get('mmel-count').value = results.length
     ? `${start + 1}–${Math.min(start + pageSize, results.length)} / ${results.length}`
     : '0 ITEMS';
@@ -114,6 +120,12 @@ function selectItem(event) {
   const button = event.target.closest('button[data-item]');
   if (!button) return;
   selected = entries.find(entry => entry.key === button.dataset.item);
+  if (!selected) {
+    detail.replaceChildren(node('p', 'MMEL ITEM UNAVAILABLE'));
+    detail.firstElementChild.dataset.alertCode = 'MMEL ITEM UNAVAILABLE';
+    landing.hidden = true;
+    return;
+  }
   for (const row of list.querySelectorAll('button')) {
     if (row.dataset.item === selected.key) row.setAttribute('aria-current', 'true');
     else row.removeAttribute('aria-current');

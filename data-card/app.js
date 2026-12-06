@@ -115,8 +115,10 @@ function renderCruise() {
   $('cruise-assumption').textContent = plan !== basePlan
     ? 'PERF FACTOR · FUEL ONLY · BASE MNOP TRAJECTORY · NO ICE ACCUM.'
     : 'ESTIMATE · NO ICE ACCUM.';
+  $('cruise-time-warning').textContent = plan && !hasMnopDuration ? 'MNOP TIME UNAVAILABLE' : '';
+  $('cruise-fuel-warning').textContent = plan && !Number.isFinite(plan.suggestedBlockFuelLb) ? 'MNOP BLOCK FUEL UNAVAILABLE' : '';
   if (!plan) {
-    status.textContent = 'DATA UNAVAILABLE';
+    status.textContent = hasRoute ? 'MNOP PROJECTION UNAVAILABLE' : 'IMPORT STARSHIP OFP';
     status.dataset.state = '';
     margin.dataset.state = '';
     for (const id of ['cruise-torque', 'cruise-flow', 'cruise-arrival', 'cruise-margin',
@@ -257,6 +259,7 @@ function refresh() {
     : result.runway.margin < 0 ? 'bad' : 'ok';
   const status = $('status');
   $('takeoff-along-label').textContent = Number.isFinite(result.wind?.crosswindLimitKt) ? 'TAILWIND CASE' : 'ALONG RWY';
+  delete status.dataset.takeoffIssues;
   delete status.dataset.v1Issue;
   delete status.dataset.v1Source;
   if (!result.valid) {
@@ -270,16 +273,32 @@ function refresh() {
   const needsTora = result.dispatch === 'INCOMPLETE' && result.runway.tofl !== null && !(result.runway.tora > 0);
   const altitudeNote = takeoffInputs.altitude < 0 ? ' · SL CHART' : '';
   const unavailable = [['V1', result.speeds.v1], ['TOFL', result.runway.tofl],
-    ['CLIMB LIMIT', result.limits.climb], ['TIRE LIMIT', result.limits.tire]]
+    ['CLIMB LIMIT', result.limits.climb], ['TIRE LIMIT', result.limits.tire], ['TORQUE', result.power.torque]]
     .filter(([, value]) => !Number.isFinite(value)).map(([label]) => label);
-  const condition = needsTora ? 'ENTER · TORA'
-    : result.dispatch === 'INCOMPLETE' && unavailable.length ? `UNAVAILABLE · ${unavailable.join(' / ')}` : result.dispatch;
+  if (result.oei.state !== 'available') unavailable.push('OEI');
+  if (result.oei.obstacle.state === 'outside') unavailable.push('OBSTACLE');
+  const failures = [];
+  if (result.runway.margin < 0) failures.push('TOFL exceeds TORA');
+  if (Number.isFinite(result.limits.limitingWeight) && takeoffInputs.weight > result.limits.limitingWeight)
+    failures.push('takeoff weight exceeds the limiting weight');
+  if (result.oei.obstacle.state === 'fails') failures.push('OEI obstacle clearance is insufficient');
+  const notes = [];
+  if (needsTora) notes.push('ENTER · TORA');
+  if (unavailable.length) notes.push('UNAVAILABLE · ' + unavailable.join(' / '));
+  if (result.dispatch === 'DOES NOT MEET' || !notes.length) notes.unshift(result.dispatch);
   if (result.v1Issue) {
     status.dataset.v1Issue = result.v1Issue;
     status.dataset.v1Source = takeoffInputs.flaps === 'extended' ? '5-35' : '5-57';
   }
-  const additionalV1 = result.v1Issue && !condition.includes('V1') ? ' · UNAVAILABLE V1' : '';
-  status.textContent = condition + additionalV1 + altitudeNote;
+  const otherUnavailable = unavailable.filter(label => label !== 'V1' || !result.v1Issue);
+  if (failures.length || otherUnavailable.length || needsTora) {
+    status.dataset.takeoffIssues = [
+      failures.length ? failures.join('; ') + '.' : '',
+      otherUnavailable.length ? 'No usable result for ' + otherUnavailable.join(', ') + '.' : '',
+      needsTora ? 'TORA is needed for the runway margin.' : '',
+    ].filter(Boolean).join(' ');
+  }
+  status.textContent = notes.join(' · ') + altitudeNote;
   status.dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
   set('v1', result.speeds.v1);
   set('vr', result.speeds.vr); set('v2', result.speeds.v2); set('v35', result.speeds.v35);

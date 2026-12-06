@@ -5,6 +5,12 @@ const intervals = [['CLIMB','off','toc','climb'],['CRUISE','toc','tod','cruise']
 const make = (tag,text='') => Object.assign(document.createElement(tag),{textContent:text});
 export const elapsedFrom = (anchor,utc) => (parseClock(utc)-parseClock(anchor)+1440)%1440;
 
+function notice(text) {
+  const entry = make('p',text);
+  entry.dataset.phaseNotice = '';
+  return entry;
+}
+
 export function phaseSummary(points, reference, weight = value => Math.round(value)+' lb') {
   const wrapper=make('div');
   const signed = x => (x>0?'+':'')+x;
@@ -24,8 +30,9 @@ export function phaseSummary(points, reference, weight = value => Math.round(val
         ' · '+(hasFuel?weight(baseline.fuel):'—')));
       section.append(make('p','DELTA · '+(hasTime?signed(Math.round(minutes-baseline.seconds/60))+' min':'—')+
         ' · '+(hasFuel?signedWeight(fuel-baseline.fuel):'—')));
-    } else section.append(make('p','REFERENCE UNAVAILABLE'));
-    if (points[end].event) section.append(make('p','EVENT RECORDED · REVIEW REQUIRED'));
+      if (!hasTime || !hasFuel) section.append(notice('REFERENCE UNAVAILABLE · PARTIAL DATA'));
+    } else section.append(notice('REFERENCE UNAVAILABLE'));
+    if (points[end].event) section.append(notice('EVENT RECORDED · REVIEW REQUIRED'));
     wrapper.append(section);
   }
   return wrapper;
@@ -38,6 +45,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   const state=get('flight-state');
   let flight, points={}, loaded=false, pending=false, token=0;
   let attention;
+  let loadError;
 
   function setEvent(button, active) {
     if (!button) return;
@@ -47,7 +55,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
 
   function notify(){
     state.textContent=!flight ? 'IMPORT OFP TO SELECT AIRCRAFT'
-      : !loaded ? 'WAITING FOR FLIGHT POINTS'
+      : !loaded ? loadError ?? 'WAITING FOR FLIGHT POINTS'
       : points.on ? 'FLIGHT COMPLETE'
       : points.tod ? 'TOD CONFIRMED · CRUISE CLOSED'
       : points.toc ? 'TOC CONFIRMED · CRUISE OPEN' : 'CONFIRM TOC FIRST';
@@ -100,6 +108,14 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   }
 
   function prompt(title,copy,back,confirm,returnAction){
+    const rejected = title === 'TOD PRECEDES LAST CRUISE SAMPLE';
+    const unfinished = title === 'CRUISE SAMPLE INCOMPLETE';
+    get('attention-reason').textContent = rejected ? 'TOD is earlier than the end of a saved cruise sample.'
+      : unfinished ? 'A cruise sample is still in progress. Confirming TOD closes cruise collection.'
+        : 'Confirming TOD closes cruise collection for this flight.';
+    get('attention-action').textContent = rejected ? 'Correct the TOD time before closing cruise.'
+      : unfinished ? 'Return to the sample, or discard it and confirm TOD.'
+        : 'Review UTC and FOB, then confirm TOD.';
     attention={confirm,returnAction};
     get('attention-title').textContent=title;
     get('attention-copy').textContent=copy;
@@ -125,7 +141,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       const previous=points[stages[index-1]];
       const elapsed=points.off&&elapsedFrom(points.off.utc,utc);
       if (!Number.isFinite(parseClock(utc))) { error.textContent='ENTER UTC AS HH:MM'; return; }
-      if (!/^\d{1,5}$/.test(fuelText)) { error.textContent='ENTER FUEL IN WHOLE '+units.label('weight').toUpperCase(); return; }
+      if (!/^\d{1,5}$/.test(fuelText) || point.fuel > 99999) { error.textContent='ENTER FUEL IN WHOLE '+units.label('weight').toUpperCase(); return; }
       if (previous && (elapsed<=elapsedFrom(points.off.utc,previous.utc)||elapsed>720)) {
         error.textContent='UTC MUST FOLLOW '+stages[index-1].toUpperCase()+' WITHIN 12 H OF OFF'; return;
       }
@@ -142,7 +158,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
 
   async function setFlight(next){
     const serial=++token;
-    flight=next;points={};loaded=false;pending=false;
+    flight=next;points={};loaded=false;pending=false;loadError=undefined;
     if(dialog.open)dialog.close();
     for(const row of rows){
       row.querySelector('[data-phase-utc]').value='';
@@ -156,8 +172,10 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       const data=await request('phase-read',{tail:flight.tail,flight:flight.id});
       if(serial!==token)return;
       points=data?.points??{};loaded=true;notify();
-    } catch {
-      if(serial===token)state.textContent='FLIGHT POINTS UNAVAILABLE · REOPEN F6 TO RETRY';
+    } catch (error) {
+      if(serial!==token)return;
+      loadError='FLIGHT POINTS UNAVAILABLE · '+error.message.toUpperCase();
+      notify();
     }
   }
 

@@ -1,7 +1,9 @@
+import { alertCatalog } from './alert-catalog.js';
+
 const sources = [
   '#uplink-status', '#status', '#cruise-status', '#oei-status', '#oei-segment-result', '#obstacle-status',
   '#ldg-distance-status', '#ldg-weight-status', '#auto-source-arrival',
-  '#sl-form-message', '#sl-message', '#sl-sync-status', '#sl-pair-status',
+  '#oei-ceiling', '#rwy-plot-status', '[data-alert-code]', '[data-phase-notice]', '#sl-form-message', '#sl-message', '#sl-sync-status', '#sl-pair-status',
   '#perf-flight-state', '#perf-aircraft', '#perf-message', '[data-phase-error]', '#perf-result > p',
   '[data-option-status]', '#terminal-keyboard-status',
 ].join(', ');
@@ -14,7 +16,7 @@ const v1Reasons = {
   bounds: 'The baseline V1, runway slope or wind component is outside the V1 correction chart limits.',
 };
 
-function messageFor(node) {
+export function messageFor(node) {
   const message = node.textContent.trim();
   if (!message) return null;
   const { id } = node;
@@ -22,18 +24,47 @@ function messageFor(node) {
 
   if (node.dataset.v1Issue) {
     const source = node.dataset.v1Source;
-    return advice(v1Reasons[node.dataset.v1Issue] + ' AFM ' + source + '.',
+    return advice(v1Reasons[node.dataset.v1Issue] + ' AFM ' + source + '.' +
+      (node.dataset.takeoffIssues ? ' ' + node.dataset.takeoffIssues : ''),
       'Verify runway, slope and wind. If correct, consider another applicable runway in SimBrief.');
   }
-  if (message === 'STARSHIP PROFILE REQUIRED') return advice('The imported aircraft profile is not Starship (STAR).', 'Select a Starship profile in SimBrief, regenerate the OFP, then run UPLINK.');
-  if (message === 'UPLINK FAILED') return advice('The EFB could not retrieve a usable OFP.', 'Check the Pilot ID and connection, then generate or import the latest OFP again.');
+  const code = message.replace(/^SAVE FAILED · /, '').toUpperCase();
+  const catalogKey = node.dataset.alertCode || code;
+  const catalogEntry = (Object.hasOwn(alertCatalog, catalogKey) ? alertCatalog[catalogKey] : undefined) ??
+    Object.entries(alertCatalog).find(([name]) => code.startsWith(name + ' · '))?.[1];
+  if (Array.isArray(catalogEntry)) return advice(...catalogEntry);
+  if (id === 'status' && node.dataset.takeoffIssues) {
+    return advice(node.dataset.takeoffIssues, 'Check the indicated margins and the applicable takeoff inputs in F1.');
+  }
+  if (message === 'IMPORT STARSHIP OFP' && id === 'cruise-status') {
+    return advice('No flight plan is loaded for the cruise calculation.', 'Import the latest Starship OFP through UPLINK.');
+  }
+  if (message === 'MNOP PROJECTION UNAVAILABLE') return advice(
+    'The selected anti-ice case has no usable projection from the OFP route, fuel and chart inputs.',
+    'Review TOC/TOD, cruise level, ISA, winds and planned fuel in SimBrief, then regenerate the OFP.');
+  if (message === 'MNOP TIME UNAVAILABLE') return advice('There is insufficient OFP timing data to estimate the full MNOP flight time.',
+    'Verify the SimBrief navlog times and regenerate the OFP.');
+  if (message === 'MNOP BLOCK FUEL UNAVAILABLE') return advice('No block fuel recommendation could be established from the OFP inputs within the model limits.',
+    'Review taxi fuel, tank capacity and takeoff and landing weights in SimBrief.');
+  if (message === 'DATA REQUIRED' && id === 'rwy-plot-status') return advice(
+    'The schematic requires available runway length and a calculated distance.',
+    'Check TORA in F1 or LDA in F3 and review the performance status.');
+  if (message === 'WIND INPUT OUT OF RANGE') return advice('The runway wind component could not be calculated from the supplied wind and heading.',
+    'Verify runway heading, wind direction and speed in F3.');
+  if (message === 'LANDING CLIMB OUT OF CHART') return advice('The balked landing climb chart has no reading for the gear-extension conditions and weight.',
+    'Verify gear-extension altitude, temperature, anti-ice and landing weight in F3.');
   if (message === 'DATA REQUIRED' && id.startsWith('ldg-')) return advice(
     id === 'ldg-weight-status' ? 'Landing weight is unavailable.' : 'The landing calculation is missing one or more runway or aircraft inputs.',
     'Import the OFP or complete the applicable inputs in F3.');
+  if (message === 'ENTER · RUNWAY / LDA') return advice('A valid runway identifier and positive LDA are required to compare distances.',
+    'Select the arrival runway in F3 and verify LDA against the OFP.');
+  if (message === 'ENTER · GEAR EXT') return advice('The landing weight limit depends on the conditions at gear extension.',
+    'Enter pressure altitude and OAT at gear extension in F3.');
+  if (message.startsWith('START NEW REPORT TO USE')) return advice('The draft belongs to an earlier flight.', 'Start a new report to use the current OFP.');
+  if (message.startsWith('UTC MUST FOLLOW')) return advice(...alertCatalog['CHECK UTC POINT ORDER']);
   if (/^(ENTER UTC|ENTER FUEL)/.test(message)) return advice('The flight point requires a valid UTC and fuel on board.', 'Use HH:MM for UTC and enter a whole fuel quantity in the selected unit.');
-  if (message === 'INVALID BACKUP') return advice('The file is not a readable EFB logbook backup.', 'Select a backup exported by F5.');
   if (message.includes('STORAGE UNAVAILABLE')) return advice('The browser could not store local EFB data.');
-  if (message.startsWith('FLIGHT POINTS UNAVAILABLE')) return advice('The EFB could not load this flight’s checkpoints.', 'Reopen F6 to retry.');
+
   if (message.startsWith('ENTER') || /^(MISSING DATA|CHECK CONFIGURATION|FIELD OAT|LANDING WEIGHT REQUIRED)/.test(message)) {
     return advice('Required inputs for this check are missing or invalid.', id === 'obstacle-status'
       ? 'Enter obstacle height and distance in F1.'
@@ -61,7 +92,6 @@ function messageFor(node) {
   if (message === 'PARTIAL' && id === 'oei-status') return advice('One or more OEI climb segments have no chart reading.');
   if (message.startsWith('WAIT FOR CRUISE SAMPLE SAVE')) return advice('A cruise sample is still being saved.', 'Wait for confirmation, then confirm TOD again.');
   if (message === 'INCOMPLETE') return advice('At least one required takeoff performance check is unavailable.');
-  if (message === 'INVALID OPTION') return advice('The command does not match an option on this terminal screen.', 'Enter a number from the displayed list.');
   if (/^(INVALID ENTRY|USE 00:00|COMPLETE THE ENTRY|PASTE UNAVAILABLE)/.test(message)) {
     return advice('The terminal could not accept the entry.', 'Check the field format or enter the value using the terminal keys.');
   }
@@ -76,10 +106,11 @@ function messageFor(node) {
     return advice('The requested operation could not be completed.',
       'If the connection is available again, retry the operation in this module.');
   }
-  if (node.hasAttribute('data-phase-error') && !/^SAVING|^WAIT/.test(message)) {
+  if (node.hasAttribute('data-operation-error') || code.startsWith('SYNC FAILED · ')) return advice('The operation could not be completed.', 'Review the current module and retry if appropriate.');
+  if (node.hasAttribute?.('data-phase-error') && !/^SAVING|^WAIT/.test(message)) {
     return advice('The flight point was not accepted.', 'Review the indicated readings in F6 before trying again.');
   }
-  if (node.matches('#perf-result > p') && !message.startsWith('WITHIN TOLERANCE')) {
+  if (node.matches?.('#perf-result > p') && !message.startsWith('WITHIN TOLERANCE')) {
     return advice('The sample cannot be evaluated with the current readings.', 'Review the indicated fields in F6.');
   }
   return null;
@@ -100,6 +131,7 @@ export function createAlerts(dialog) {
   const originalRoles = new WeakMap();
   function update(node) {
     const actionable = Boolean(messageFor(node));
+    if (node.hasAttribute('data-alert-link') === actionable) return;
     node.toggleAttribute('data-alert-link', actionable);
     if (actionable) {
       if (!originalRoles.has(node)) originalRoles.set(node, node.getAttribute('role'));
@@ -127,7 +159,8 @@ export function createAlerts(dialog) {
     }
     for (const node of modified) update(node);
   });
-  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+  observer.observe(document.body, { childList: true, characterData: true, subtree: true,
+    attributes: true, attributeFilter: ['data-alert-code', 'data-operation-error'] });
   for (const node of document.querySelectorAll(sources)) update(node);
   document.addEventListener('click', event => show(event.target.closest('[data-alert-link]')));
   document.addEventListener('keydown', event => {

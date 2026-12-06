@@ -395,7 +395,9 @@
               </section>
               <div class="card-meta cruise-meta">
                 <div class="column">
-                  <output id="cruise-status" class="status" aria-live="polite">DATA UNAVAILABLE</output>
+                  <output id="cruise-status" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
+                  <output id="cruise-time-warning" class="status" data-alert-code="MNOP TIME UNAVAILABLE" aria-live="polite"></output>
+                  <output id="cruise-fuel-warning" class="status" data-alert-code="MNOP BLOCK FUEL UNAVAILABLE" aria-live="polite"></output>
                   <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUM.</p>
                 </div>
                 <fieldset class="control">
@@ -444,6 +446,7 @@
               <div class="card-meta">
                 <p class="footnote">FLAPS EXT · GROUND FINE · NO AIRFRAME ICE</p>
                 <output id="ldg-distance-status" class="status" aria-live="polite">DATA REQUIRED</output>
+                <output id="ldg-climb-warning" class="status" data-alert-code="LANDING CLIMB OUT OF CHART" aria-live="polite"></output>
               </div>
             </div>
             <section class="panel phase-inputs" aria-labelledby="landing-conditions-title">
@@ -645,6 +648,8 @@
   <dialog id="perf-attention" aria-labelledby="perf-attention-title">
     <h3 id="perf-attention-title"></h3>
     <p id="perf-attention-copy"></p>
+    <p><strong>REASON</strong> <span id="perf-attention-reason"></span></p>
+    <p><strong>ACTION</strong> <span id="perf-attention-action"></span></p>
     <div class="perf-actions">
       <button type="button" id="perf-attention-back" autofocus>REVIEW</button>
       <button type="button" id="perf-attention-confirm">CONFIRM TOD</button>

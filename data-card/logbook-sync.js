@@ -49,9 +49,9 @@ export function createLogbookSync(config, onChange) {
     let body;
     if (/^\d{6,10}$/.test(credential)) body = { email, token: credential, type: 'email' };
     else {
-      const url = new URL(credential);
-      const token = url.searchParams.get('token_hash') ?? url.searchParams.get('token');
-      if (url.origin !== config.url || url.pathname !== '/auth/v1/verify' || !token) throw new Error('INVALID CODE OR LINK');
+      const url = URL.canParse(credential) ? new URL(credential) : null;
+      const token = url?.searchParams.get('token_hash') ?? url?.searchParams.get('token');
+      if (url?.origin !== config.url || url.pathname !== '/auth/v1/verify' || !token) throw new Error('INVALID CODE OR LINK');
       body = { token_hash: token, type: 'email' };
     }
     setSession(await request('/auth/v1/verify', { method: 'POST', body }));
@@ -234,8 +234,8 @@ export function createLogbookSync(config, onChange) {
       } while (rows.length === 100);
       issue = '';
       checked = true;
-    } catch {
-      issue = 'SYNC PENDING';
+    } catch (error) {
+      issue = error.message;
     } finally {
       busy = false;
       notify();

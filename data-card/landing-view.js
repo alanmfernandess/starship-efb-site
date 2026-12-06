@@ -1,3 +1,4 @@
+import { hasRunwayWindInputs } from './src/wind.js';
 import { estimateGearUpConditions } from './oei-rates.js';
 import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
 import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
@@ -114,13 +115,14 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
       ? Object.values(conditions).every(Number.isFinite) ? 'MANUAL CONDITIONS' : 'ENTER · GEAR-UP CONDITIONS'
       : !Number.isFinite(height) || height < 0 ? 'ENTER · HEIGHT AGL'
         : !conditions ? 'FIELD OAT / PRESS ALT REQUIRED' : 'ESTIMATED · GEAR-UP PROFILE';
-    const result = analyzeLanding({
+    const inputs = {
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
       antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface, rwycc: rwyccInput.value,
       gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
       gearRetractionAltitudeFt: conditions?.altitudeFt, gearRetractionOatC: conditions?.oatC,
-    });
+    };
+    const result = analyzeLanding(inputs);
     const length = (value, rounding) => format(units.display(value, 'length'), 0, rounding);
     $('ldg-vref').textContent = format(result.vref);
     $('ldg-distance').textContent = length(result.distance, 'ceil');
@@ -147,8 +149,15 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
       : nonDry && result.distanceState === 'fails' ? 'FAA LDF EST. · SHORT' : null;
     const dryStatus = dryEstimate && result.distanceState === 'meets' ? 'DRY PAVED EST.'
       : dryEstimate && result.distanceState === 'fails' ? 'DRY EST. · SHORT' : null;
+    const missingRunway = result.distance !== null && result.margin === null;
+    const invalidWind = hasRunwayWindInputs(inputs.windKt, inputs.windFrom, inputs.runwayHeading) && !result.wind;
+    $('ldg-climb-warning').textContent =
+      [inputs.gearExtensionAltitudeFt, inputs.gearExtensionOatC, weightLb].every(Number.isFinite)
+      && !Number.isFinite(result.climb.balkedRate) ? 'LANDING CLIMB OUT OF CHART' : '';
     $('ldg-distance-status').textContent = landingIssues[result.distanceIssue] ?? ldfStatus ?? dryStatus
-      ?? (!dryEstimate && imported && surface === 'unknown' ? 'CONFIRM SURFACE' : stateText[result.distanceState]);
+      ?? (!dryEstimate && imported && surface === 'unknown' ? 'CONFIRM SURFACE'
+        : invalidWind ? 'WIND INPUT OUT OF RANGE'
+          : missingRunway ? 'ENTER · RUNWAY / LDA' : stateText[result.distanceState]);
     $('ldg-distance-status').dataset.state = distanceSeverity;
     $('ldg-weight-status').textContent = Number.isFinite(weightLb) && result.weightState === 'waiting' ? 'ENTER · GEAR EXT' : stateText[result.weightState];
     $('ldg-weight-status').dataset.state = severity[result.weightState];
