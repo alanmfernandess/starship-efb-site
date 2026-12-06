@@ -87,8 +87,7 @@ function flightDuration(seconds) {
 
 function renderCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
-  const hasRoute = cruisePlan?.origin === $('origin').value.trim().toUpperCase()
-    && cruisePlan?.destination === $('destination').value.trim().toUpperCase();
+  const hasRoute = !!cruisePlan;
   const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
   const factor = hasRoute ? performance.factor(cruisePlan.tail) : 0;
   const plan = applyCruiseFactor(basePlan,factor);
@@ -164,18 +163,28 @@ function clearDepartureRunway() {
   for (const id of ['runway-heading', 'tora', 'gradient']) units.write($(id));
 }
 
+function renderOfpRoute(data) {
+  $('origin').textContent = data?.originIata ?? '—';
+  $('destination').textContent = data?.destinationIata ?? '—';
+  const alternates = $('ofp-alternates');
+  const entries = Array.isArray(data?.alternates) ? data.alternates : [];
+  alternates.textContent = entries.map(airport => airport.role + ' ' + (airport.iata ?? airport.icao)).join(' · ');
+  alternates.hidden = !entries.length;
+}
+
 function clearImportedFlight() {
   $('footer-aircraft').textContent = '—';
   logbook.setFlight(null);
   performance.setFlight(null);
   runwayCourses = null;
-  for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
+  for (const id of ['runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
   clearDepartureRunway();
   clearObstacle();
   $('origin-metar').textContent = '—';
   $('destination-metar').textContent = '—';
   importedFlight = false;
   cruisePlan = null;
+  renderOfpRoute();
   landing.clear();
   refresh();
 }
@@ -333,7 +342,6 @@ uplinkForm.addEventListener('submit', async event => {
     const data = payload.data;
     $('footer-aircraft').textContent = data.registration ?? '—';
     logbook.setFlight(data);
-    $('origin').value = data.origin; $('destination').value = data.destination;
     importedValue('weight', data.weightLb);
     $('runway').value = data.runway || '';
     const departure = data.departureRunway;
@@ -345,7 +353,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('tora', departure?.toraFt);
     importedValue('gradient', departure?.slopePct);
     departureReference = departure && Object.values(departure).some(Number.isFinite)
-      ? { origin: data.origin, runway: data.runway } : null;
+      ? { runway: data.runway } : null;
     clearObstacle();
     $('ceiling-oat').value = '';
     $('origin-metar').textContent = data.originMetar || '—';
@@ -358,6 +366,7 @@ uplinkForm.addEventListener('submit', async event => {
     cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
     performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
+    renderOfpRoute(data);
     importedFlight = true;
     uplinkValid(true); refresh();
   } catch { uplinkValid(false); if (importedFlight) clearImportedFlight(); }
@@ -369,7 +378,7 @@ form.addEventListener('input', event => {
   units.forget(event.target);
   landing.inputChanged(event.target.id);
   const { id, value } = event.target;
-  if (id === 'origin' || id === 'runway') {
+  if (id === 'runway') {
     clearObstacle();
     if (departureReference && value.trim().toUpperCase() !== departureReference[id]) clearDepartureRunway();
   }
@@ -404,8 +413,6 @@ for (const control of phaseControls) {
     if (phase === 'performance') performance.open();
     if (phase === 'logbook') logbook.openReport();
     form.hidden = ['mmel','logbook','performance'].includes(phase);
-    $('origin').readOnly = cruise;
-    $('destination').readOnly = cruise;
     main.scrollTop = 0;
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
     runwayPlot.render(runwayCourses);

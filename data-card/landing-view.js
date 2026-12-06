@@ -74,7 +74,6 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
   function inputChanged(id) {
     if (id === 'ldg-weight') manualWeight = true;
     if (id === 'ldg-runway') resetRunway();
-    if (imported && (id === 'origin' || id === 'destination') && $(id).value.trim().toUpperCase() !== imported[id]) clear();
   }
 
   function render(cruiseAntiIce) {

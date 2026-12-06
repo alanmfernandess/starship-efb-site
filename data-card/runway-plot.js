@@ -10,9 +10,9 @@ export function createRunwayPlot(root) {
   const scan = get("rwy-scan-line");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const phases = {
-    takeoff: { available: "tora", required: "tofl", margin: "margin", runway: "runway", airport: "origin",
+    takeoff: { available: "tora", required: "tofl", margin: "margin", runway: "runway",
       availableLabel: "TORA", requiredLabel: "TOFL", marginLabel: "TORA − TOFL" },
-    landing: { available: "ldg-lda-result", required: "ldg-distance", margin: "ldg-margin", runway: "ldg-runway", airport: "destination",
+    landing: { available: "ldg-lda-result", required: "ldg-distance", margin: "ldg-margin", runway: "ldg-runway",
       availableLabel: "LDA", requiredLabel: "LDG DIST", marginLabel: "RWY MARGIN" }
   };
   let phase;
@@ -63,9 +63,8 @@ export function createRunwayPlot(root) {
     if (!config) { finish(); phase = current; return; }
     const unit = get("length-unit").value;
     const designator = get(config.runway).value.trim().toUpperCase();
-    const airport = get(config.airport).value.trim().toUpperCase();
     const courses = runwayCourses?.[current];
-    const matching = courses?.airport === airport && courses.active === designator ? courses : null;
+    const matching = courses?.active === designator ? courses : null;
     const available = measure(config.available);
     const required = measure(config.required);
     const margin = measure(config.margin);

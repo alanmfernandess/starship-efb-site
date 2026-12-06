@@ -1,8 +1,11 @@
+import { bindFieldEntries, completeEntry, normalizeEntry } from './field-entry.js';
+
 const layouts = {
   digits: ['123', '456', '789', '0'],
   decimal: ['123', '456', '789', '−0.'],
   wind: ['123', '456', '789', ['0', 'VRB']],
-  time: ['123', '456', '789', ':0'],
+  time: ['123', '456', '789', '0'],
+  runway: ['123', '456', '789', '0LCR'],
   text: ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', ['SHIFT', 'SPACE', 'SYM']],
   symbols: ['@._-:/+?&=', '!#%(),;[]', 'áàâãéêíóôõúç', ['SHIFT', 'SPACE', 'ABC']],
 };
@@ -14,6 +17,7 @@ const commandButtons = {
 const touchDevice = matchMedia('(any-pointer: coarse)');
 
 export function bindTerminalKeyboard(dialog) {
+  bindFieldEntries(document);
   const label = dialog.querySelector('strong');
   const status = dialog.querySelector('#terminal-keyboard-status');
   const keys = dialog.querySelector('#terminal-keyboard-keys');
@@ -74,13 +78,23 @@ export function bindTerminalKeyboard(dialog) {
   function edit(text, start = caret, end = caret) {
     const room = field.maxLength < 0 ? text.length : Math.max(0, field.maxLength - draft.length + end - start);
     text = text.slice(0, room);
-    draft = draft.slice(0, start) + text + draft.slice(end);
-    caret = start + text.length;
+    const proposed = draft.slice(0, start) + text + draft.slice(end);
+    const next = normalizeEntry(mode,proposed);
+    if (next===null) {
+      status.textContent = mode==='time' ? 'USE 00:00–23:59' : 'INVALID ENTRY';
+      return;
+    }
+    draft = next;
+    caret = start + text.length + Math.max(0,next.length-proposed.length);
     status.textContent = '';
     draw();
   }
 
   function close(commit) {
+    if (commit && !completeEntry(mode,draft)) {
+      status.textContent = mode==='time' ? 'ENTER COMPLETE TIME · HH:MM' : 'COMPLETE THE ENTRY';
+      return;
+    }
     const input = field;
     const value = draft;
     // Prevent the dialog from restoring focus to an editable field on touch platforms.
@@ -103,11 +117,6 @@ export function bindTerminalKeyboard(dialog) {
     if (mode === 'wind' && text === 'VRB') edit(text, 0, draft.length);
     else if (mode === 'wind' && /^VRB$/i.test(draft)) edit(text, 0, draft.length);
     else edit(text);
-  }
-
-  function accepts(text) {
-    return mode === 'text' || (mode === 'wind' && /^VRB$/i.test(text)) ||
-      (mode === 'decimal' ? /^[0-9.,+\-]+$/ : mode === 'time' ? /^[0-9:]+$/ : /^[0-9]+$/).test(text);
   }
 
   // On touch, open from the activation itself without focusing the original editor.
@@ -171,8 +180,7 @@ export function bindTerminalKeyboard(dialog) {
         try {
           const text = await navigator.clipboard.readText();
           if (field !== active || !text) return;
-          if (accepts(text)) insert(text);
-          else status.textContent = 'INVALID CHARACTERS';
+          insert(mode==='text' ? text : text.trim());
         } catch {
           if (field === active) status.textContent = 'PASTE UNAVAILABLE';
         }
@@ -186,13 +194,13 @@ export function bindTerminalKeyboard(dialog) {
     else if (event.key === 'ArrowLeft') { caret = Math.max(0, caret - 1); draw(); }
     else if (event.key === 'ArrowRight') { caret = Math.min(draft.length, caret + 1); draw(); }
     else if (event.key === 'Enter' && event.target === preview) close(true);
-    else if ((event.key !== ' ' || event.target === preview) && [...event.key].length === 1 && accepts(event.key)) insert(event.key);
+    else if ((event.key !== ' ' || event.target === preview) && [...event.key].length === 1) insert(event.key);
     else return;
     event.preventDefault();
   });
   dialog.addEventListener('paste', event => {
     const text = event.clipboardData.getData('text/plain');
-    if (text && accepts(text)) insert(text);
+    if (text) insert(mode==='text' ? text : text.trim());
     event.preventDefault();
   });
 }

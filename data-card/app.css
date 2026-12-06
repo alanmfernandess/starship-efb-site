@@ -172,7 +172,9 @@ button:disabled { opacity: .55; cursor: wait; }
   gap: .65ch;
   align-items: center;
 }
-.route input { width: 5.7ch; text-transform: uppercase; text-align: center; }
+.route { flex-wrap: wrap; }
+.route > :is(#origin,#destination) { color:var(--beam); }
+.route-alternates { flex-basis:100%; overflow-wrap:anywhere; }
 .unit-controls { grid-area: units; display: flex; gap: .5ch; }
 .unit-controls select { width: 4.8ch; text-align: start; }
 .metars { grid-area: wx; }
