@@ -68,10 +68,11 @@ export function createLogbookSync(config, onChange) {
     });
   }
 
-  function acceptPairing(status) {
+  function acceptPairing(status, created = false) {
     if (data.book && data.book !== status.book) throw new Error('DEVICE LINKED TO ANOTHER LOGBOOK');
     if (!data.book) {
       data.book = status.book;
+      if (!created) delete data.setupRecovery;
       data.owner ??= status.book;
       data.cursor = 0;
       data.known = [];
@@ -112,7 +113,7 @@ export function createLogbookSync(config, onChange) {
       data.setupRecovery = recovery;
       save();
       const token = await legacyToken();
-      acceptPairing(await deviceRequest('create', { recovery, legacy: !!token }, token));
+      acceptPairing(await deviceRequest('create', { recovery, legacy: !!token }, token), true);
     } finally {
       busy = false;
     }
