@@ -1,3 +1,4 @@
+import { createAlerts } from './alerts.js';
 import { applyCruiseFactor } from './perf-model.js';
 import { createPerformanceView, formatFactor } from './performance-view.js';
 import { bindTerminalKeyboard } from './terminal-keyboard.js';
@@ -17,6 +18,7 @@ import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from 
 
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
+const alerts = createAlerts($('efb-alert'));
 bindTerminalKeyboard($('terminal-keyboard'));
 const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset);
 const units = createUnitControls(document.querySelector('main'));
@@ -255,6 +257,8 @@ function refresh() {
     : result.runway.margin < 0 ? 'bad' : 'ok';
   const status = $('status');
   $('takeoff-along-label').textContent = Number.isFinite(result.wind?.crosswindLimitKt) ? 'TAILWIND CASE' : 'ALONG RWY';
+  delete status.dataset.v1Issue;
+  delete status.dataset.v1Source;
   if (!result.valid) {
     clear();
     for (const [id, value] of Object.entries(result.speeds ?? {})) set(id, value);
@@ -270,7 +274,12 @@ function refresh() {
     .filter(([, value]) => !Number.isFinite(value)).map(([label]) => label);
   const condition = needsTora ? 'ENTER · TORA'
     : result.dispatch === 'INCOMPLETE' && unavailable.length ? `UNAVAILABLE · ${unavailable.join(' / ')}` : result.dispatch;
-  status.textContent = condition + altitudeNote;
+  if (result.v1Issue) {
+    status.dataset.v1Issue = result.v1Issue;
+    status.dataset.v1Source = takeoffInputs.flaps === 'extended' ? '5-35' : '5-57';
+  }
+  const additionalV1 = result.v1Issue && !condition.includes('V1') ? ' · UNAVAILABLE V1' : '';
+  status.textContent = condition + additionalV1 + altitudeNote;
   status.dataset.state = result.dispatch === 'DOES NOT MEET' ? 'bad' : 'partial';
   set('v1', result.speeds.v1);
   set('vr', result.speeds.vr); set('v2', result.speeds.v2); set('v35', result.speeds.v35);
@@ -337,6 +346,7 @@ uplinkForm.addEventListener('submit', async event => {
     if (payload.code === 'STARSHIP_REQUIRED') {
       uplinkStatus.textContent = 'STARSHIP PROFILE REQUIRED';
       if (importedFlight) clearImportedFlight();
+      alerts.show(uplinkStatus);
       return;
     }
     if (!response.ok || !payload.ok) throw new Error('uplink');
@@ -370,7 +380,13 @@ uplinkForm.addEventListener('submit', async event => {
     renderOfpRoute(data);
     importedFlight = true;
     uplinkValid(true); refresh();
-  } catch { uplinkValid(false); if (importedFlight) clearImportedFlight(); }
+    if ($('status').dataset.v1Issue) alerts.show($('status'));
+  } catch {
+    uplinkValid(false);
+    if (importedFlight) clearImportedFlight();
+    uplinkStatus.textContent = 'UPLINK FAILED';
+    alerts.show(uplinkStatus);
+  }
   finally { button.disabled = false; pilotIdField.readOnly = false; }
 });
 

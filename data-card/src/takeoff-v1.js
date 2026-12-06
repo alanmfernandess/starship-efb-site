@@ -97,7 +97,7 @@ function projectV1(value, setting, rows, reducesSpeed, { references, minimumV1 }
     { lower: lowerTarget, upper: upperTarget });
 }
 
-export function correctedTakeoffV1(baseline, rotation, { runwayGradient, windComponent, antiSkid }, flaps = 'extended') {
+export function correctedTakeoffV1(baseline, rotation, { runwayGradient, windComponent, antiSkid }, flaps = 'extended', reportIssue = () => {}) {
   const chart = v1Charts.get(flaps);
   if (!chart) throw new TypeError('Unknown flap setting.');
   const { minimumV1, maximumV1, gradient, wind } = chart;
@@ -112,9 +112,12 @@ export function correctedTakeoffV1(baseline, rotation, { runwayGradient, windCom
       !['on', 'off'].includes(antiSkid)) throw new RangeError('Input is outside the V1 chart.');
 
   const afterGradient = projectV1(baseline, runwayGradient, gradient, runwayGradient < 0, chart);
-  if (afterGradient === null) return null;
+  if (afterGradient === null) { reportIssue('gradient'); return null; }
   const afterWind = projectV1(Math.max(minimumV1, afterGradient), windComponent, wind, windComponent > 0, chart);
-  if (afterWind === null || afterWind > maximumV1) return null;
+  if (afterWind === null || afterWind > maximumV1) {
+    reportIssue(windComponent < 0 && afterGradient < chart.references[0] ? 'tailwind-guide' : 'wind');
+    return null;
+  }
 
   let afterAntiSkid = afterWind;
   if (antiSkid === 'off') {
@@ -125,7 +128,7 @@ export function correctedTakeoffV1(baseline, rotation, { runwayGradient, windCom
       afterAntiSkid = minimumV1;
     } else {
       afterAntiSkid = projectV1(afterWind, 1, retractedAntiSkid, true, chart);
-      if (afterAntiSkid === null) return null;
+      if (afterAntiSkid === null) { reportIssue('anti-skid'); return null; }
     }
   }
   return Math.min(rotation, Math.max(minimumV1, afterAntiSkid));

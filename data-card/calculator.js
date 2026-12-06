@@ -58,7 +58,8 @@ export function analyzeTakeoff(input) {
   if (!table) return { valid: false, reason: 'OUT OF TABLE', oei };
   const correction = { runwayGradient, windComponent: headwind, antiSkid, antiIce };
   const baseline = runwayGradient === 0 && Math.abs(headwind) < 0.000001 && antiSkid === 'on';
-  const v1 = baseline ? table.v1 : tryChart(() => correctedTakeoffV1(table.v1, table.vr, correction, flaps));
+  let v1Issue;
+  const v1 = baseline ? table.v1 : tryChart(() => correctedTakeoffV1(table.v1, table.vr, correction, flaps, issue => { v1Issue = issue; }));
   const tofl = baseline && antiIce === 'off' ? table.fieldLength : tryChart(() =>
     (flaps === 'extended' ? correctedExtendedTOFL : correctedRetractedTOFL)(table.fieldLength, correction));
   const climbLimit = tryChart(() => takeoffClimbLimit(oat, altitude, antiIce, flaps)?.weight);
@@ -76,7 +77,7 @@ export function analyzeTakeoff(input) {
   const dispatch = fails ? 'DOES NOT MEET' : incomplete ? 'INCOMPLETE' : 'PARTIAL';
   const crosswindBound = wind.crosswindLimitKt === undefined ? {} : { crosswindLimitKt: wind.crosswindLimitKt };
   return { valid: true, dispatch, profile: nadpProfile(nadp), wind: { headwind, crosswind: wind.across, ...crosswindBound },
-    speeds: { v1, ...speeds },
+    speeds: { v1, ...speeds }, v1Issue: v1 === null ? v1Issue ?? 'bounds' : null,
     runway: { tofl, tora, margin: runwayMargin },
     limits: { climb: climbLimit, tire: tireLimit, limitingWeight },
     power: { torque }, oei, segments: { first, second, third, final, twoRate: two?.rate ?? null, twoGradient: two?.gradient ?? null },

@@ -794,6 +794,12 @@
         <time data-local-clock aria-label="Local device time">--:--:--</time>
       </footer>
     </div>
+  <dialog id="efb-alert" aria-labelledby="efb-alert-title" aria-describedby="efb-alert-reason">
+    <h3 id="efb-alert-title" data-alert-field></h3>
+    <p><strong>REASON</strong> <span id="efb-alert-reason" data-alert-field></span></p>
+    <p hidden><strong>ACTION</strong> <span data-alert-field></span></p>
+    <form method="dialog"><button autofocus>ACKNOWLEDGE</button></form>
+  </dialog>
   <dialog id="terminal-keyboard" aria-labelledby="terminal-keyboard-label">
     <header><strong id="terminal-keyboard-label"></strong><output id="terminal-keyboard-status" role="status"></output></header>
     <div id="terminal-keyboard-draft" tabindex="-1" role="group" aria-label="Draft"><span></span><span class="terminal-caret" aria-hidden="true"></span><span></span></div>

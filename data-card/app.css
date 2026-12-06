@@ -725,6 +725,11 @@ select {
 #perf-flight-points output { display:block; color:var(--attention); }
 #perf-flight-state { color:var(--beam); }
 #perf-flight-summary { margin-top:12px; }
-#perf-attention { max-width:min(60ch,calc(100vw - 24px)); color:var(--text); background:var(--tube); border:1px solid var(--beam); font:inherit; }
-#perf-attention::backdrop { background:#080e09aa; }
+:is(#perf-attention,#efb-alert) { max-width:min(60ch,calc(100vw - 24px)); color:var(--text); background:var(--tube); border:1px solid var(--beam); font:inherit; }
+:is(#perf-attention,#efb-alert)::backdrop { background:#080e09aa; }
 @media(max-width:640px){ #perf-flight-points { grid-template-columns:minmax(0,1fr); } }
+
+#efb-alert { max-height:80dvh; overflow:auto; overflow-wrap:anywhere; }
+#efb-alert h3 { margin-top:0; border-bottom:1px solid var(--rule); color:var(--beam); }
+#efb-alert strong { display:block; color:var(--beam); }
+[data-alert-link] { cursor:pointer; text-decoration:underline dotted; text-underline-offset:.2em; }
