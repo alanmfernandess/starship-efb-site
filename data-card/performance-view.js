@@ -280,7 +280,7 @@ export function createPerformanceView(root, request, onFactor, units) {
       level:data.cruise?.off?.primaryLevelFt / 100, reference:{ ...data.cruise?.off?.phaseBasis, route:(data.originIata??'—')+' → '+(data.destinationIata??'—') } } : null;
     if ((!committed || saved) && !busy) { draft(); committed=false; }
     phases.setFlight(flight);
-    get('aircraft').textContent=flight ? flight.tail+' · '+flight.route : 'NO SIMBRIEF AIRCRAFT';
+    get('aircraft').textContent=flight ? flight.tail : 'NO SIMBRIEF AIRCRAFT';
     if (draftFlight && draftFlight.id!==flight?.id && committed) status('DRAFT RETAINED · '+draftFlight.tail+' · '+draftFlight.route);
     return load(page==='history');
   }

@@ -25,11 +25,9 @@ export function createTerminalRedraw(main, indicator) {
       logbook: '.log-title, .log-flight, .log-index, .log-detail, .log-footer',
     };
     const blocks = Array.from(screen.querySelectorAll(selectors[phase] ?? '.phase-card, .phase-inputs, .phase-details'));
-    if (!Object.hasOwn(selectors, phase)) {
-      blocks.unshift(main.querySelector('.flight-strip'));
-      if (phase !== 'cruise') blocks.push(main.querySelector(phase === 'takeoff'
-        ? '#oei-departure-review' : '#oei-arrival-review'));
-    }
+    blocks.unshift(main.querySelector('.flight-strip'));
+    if (phase === 'takeoff' || phase === 'landing') blocks.push(main.querySelector(phase === 'takeoff'
+      ? '#oei-departure-review' : '#oei-arrival-review'));
     const visible = blocks.filter(block => block.getClientRects().length)
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
     if (!visible.length) return;

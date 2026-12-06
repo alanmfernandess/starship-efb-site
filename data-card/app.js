@@ -397,13 +397,12 @@ form.addEventListener('submit', event => event.preventDefault());
 
 const main = document.querySelector('main');
 const flightStrip = main.querySelector('.flight-strip');
-const unitControls = flightStrip.querySelector('.unit-controls');
 for (const kind of ['length','weight']) {
   const select = $(kind+'-unit');
   select.addEventListener('change',()=>{
     units.select(kind,select.value);
     performance.unitChanged();
-    if(!form.contains(select)) refresh();
+    refresh();
   });
 }
 
@@ -420,7 +419,7 @@ for (const control of phaseControls) {
     $('mmel-view').hidden = phase !== 'mmel';
     $('logbook-view').hidden = phase !== 'logbook';
     $('performance-view').hidden = phase !== 'performance';
-    (phase === 'performance' ? $('perf-unit-controls') : flightStrip).append(unitControls);
+    flightStrip.hidden = phase === 'mmel' || phase === 'logbook';
     if (phase === 'performance') performance.open();
     if (phase === 'logbook') logbook.openReport();
     form.hidden = ['mmel','logbook','performance'].includes(phase);

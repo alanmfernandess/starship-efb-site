@@ -78,23 +78,23 @@
       </header>
 
       <main>
+        <section class="flight-strip" aria-label="Flight">
+          <div class="route" aria-label="OFP route">
+            <span id="origin" aria-label="Origin IATA">—</span>
+            <span class="route-arrow" aria-hidden="true">→</span>
+            <span id="destination" aria-label="Destination IATA">—</span>
+            <span id="ofp-alternates" class="route-alternates" hidden></span>
+          </div>
+          <div class="metars">
+            <div><span class="label">DEP METAR</span><output id="origin-metar">—</output></div>
+            <div><span class="label">ARR METAR</span><output id="destination-metar">—</output></div>
+          </div>
+          <div class="unit-controls" role="group" aria-label="Display settings">
+            <select id="weight-unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select>
+            <select id="length-unit" aria-label="Length unit"><option value="ft">ft</option><option value="m">m</option></select>
+          </div>
+        </section>
         <form id="takeoff" autocomplete="off">
-          <section class="flight-strip" aria-label="Flight">
-            <div class="route" aria-label="OFP route">
-              <span id="origin" aria-label="Origin IATA">—</span>
-              <span class="route-arrow" aria-hidden="true">→</span>
-              <span id="destination" aria-label="Destination IATA">—</span>
-              <span id="ofp-alternates" class="route-alternates" hidden></span>
-            </div>
-            <div class="metars">
-              <div><span class="label">DEP METAR</span><output id="origin-metar">—</output></div>
-              <div><span class="label">ARR METAR</span><output id="destination-metar">—</output></div>
-            </div>
-            <div class="unit-controls" role="group" aria-label="Display settings">
-              <select id="weight-unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select>
-              <select id="length-unit" aria-label="Length unit"><option value="ft">ft</option><option value="m">m</option></select>
-            </div>
-          </section>
 
 <section id="rwy-schematic" aria-labelledby="rwy-plot-title">
   <header class="rwy-header">
@@ -541,7 +541,7 @@
   </div>
 </section>
 <section id="performance-view" aria-labelledby="perf-title" hidden>
-  <header class="perf-header"><h2 id="perf-title">PERF FACTOR</h2><output id="perf-aircraft"></output><div id="perf-unit-controls"></div></header>
+  <header class="perf-header"><h2 id="perf-title">PERF FACTOR</h2><output id="perf-aircraft"></output></header>
   <nav class="perf-actions" aria-label="Calibration workflow">
     <button type="button" data-perf-page="phases" aria-pressed="true">FLIGHT POINTS</button>
     <button type="button" data-perf-page="start" aria-pressed="false" disabled>1=START</button>
