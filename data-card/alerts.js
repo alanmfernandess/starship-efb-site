@@ -29,7 +29,8 @@ export function messageFor(node) {
       'Verify runway, slope and wind. If correct, consider another applicable runway in SimBrief.');
   }
   const code = message.replace(/^SAVE FAILED · /, '').toUpperCase();
-  const catalogKey = node.dataset.alertCode || code;
+  const serviceError = code.startsWith('FLIGHT POINTS UNAVAILABLE · ') ? code.split(' · ')[1] : '';
+  const catalogKey = node.dataset.alertCode || (Object.hasOwn(alertCatalog, serviceError) ? serviceError : code);
   const catalogEntry = (Object.hasOwn(alertCatalog, catalogKey) ? alertCatalog[catalogKey] : undefined) ??
     Object.entries(alertCatalog).find(([name]) => code.startsWith(name + ' · '))?.[1];
   if (Array.isArray(catalogEntry)) return advice(...catalogEntry);
