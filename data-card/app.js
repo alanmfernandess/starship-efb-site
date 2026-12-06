@@ -1,3 +1,5 @@
+import { applyCruiseFactor } from './perf-model.js';
+import { createPerformanceView, formatFactor } from './performance-view.js';
 import { bindTerminalKeyboard } from './terminal-keyboard.js';
 import { bindTerminalSelects, createTerminalOptions } from './terminal-options.js';
 import { startTerminal } from './startup.js';
@@ -17,6 +19,7 @@ const $ = id => document.getElementById(id);
 const form = $('takeoff');
 bindTerminalKeyboard($('terminal-keyboard'));
 const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset);
+const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise);
 const units = createUnitControls(form);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
@@ -86,7 +89,11 @@ function renderCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
   const hasRoute = cruisePlan?.origin === $('origin').value.trim().toUpperCase()
     && cruisePlan?.destination === $('destination').value.trim().toUpperCase();
-  const plan = hasRoute ? cruisePlan.result?.[antiIce] : null;
+  const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
+  const factor = hasRoute ? performance.factor(cruisePlan.tail) : 0;
+  const plan = applyCruiseFactor(basePlan,factor);
+  $('cruise-factor').textContent = formatFactor(basePlan && Number.isFinite(basePlan.cruiseBurnLb) ? factor : 0);
+  $('cruise-factor').title = 'Cruise fuel flow correction · Black Square Starship';
   const plannedDuration = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
   const mnopDuration = flightDuration(plan?.enrouteSeconds);
   const hasMnopDuration = mnopDuration !== '—';
@@ -104,6 +111,9 @@ function renderCruise() {
   $('cruise-level-table').hidden = !hasLevelDetails;
   $('cruise-detail-label').textContent = hasLevelDetails ? 'DETAILS BY LEVEL' : 'FLIGHT TIME DETAILS';
   $('cruise-assumption').hidden = !plan;
+  $('cruise-assumption').textContent = plan !== basePlan
+    ? 'PERF FACTOR · FUEL ONLY · BASE MNOP TRAJECTORY · NO ICE ACCUM.'
+    : 'ESTIMATE · NO ICE ACCUM.';
   if (!plan) {
     status.textContent = 'DATA UNAVAILABLE';
     status.dataset.state = '';
@@ -157,6 +167,7 @@ function clearDepartureRunway() {
 function clearImportedFlight() {
   $('footer-aircraft').textContent = '—';
   logbook.setFlight(null);
+  performance.setFlight(null);
   runwayCourses = null;
   for (const id of ['origin', 'destination', 'runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
   clearDepartureRunway();
@@ -344,7 +355,8 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('altitude', weather?.pressureAltitudeFt);
     importWindDirection($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', weather?.windSpeedKt);
-    cruisePlan = { origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
+    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
+    performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     importedFlight = true;
     uplinkValid(true); refresh();
@@ -388,8 +400,10 @@ for (const control of phaseControls) {
     $('landing-view').hidden = phase !== 'landing';
     $('mmel-view').hidden = phase !== 'mmel';
     $('logbook-view').hidden = phase !== 'logbook';
+    $('performance-view').hidden = phase !== 'performance';
+    if (phase === 'performance') performance.open();
     if (phase === 'logbook') logbook.openReport();
-    form.hidden = phase === 'mmel' || phase === 'logbook';
+    form.hidden = ['mmel','logbook','performance'].includes(phase);
     $('origin').readOnly = cruise;
     $('destination').readOnly = cruise;
     main.scrollTop = 0;

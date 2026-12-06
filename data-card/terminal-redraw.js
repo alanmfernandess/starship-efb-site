@@ -21,6 +21,7 @@ export function createTerminalRedraw(main, indicator) {
     const screen = main.querySelector('#' + phase + '-view');
     const selectors = {
       mmel: '.mmel-bar, #mmel-index, #mmel-detail',
+      performance: '.perf-header, .perf-actions, [data-perf-screen]',
       logbook: '.log-title, .log-flight, .log-index, .log-detail, .log-footer',
     };
     const blocks = Array.from(screen.querySelectorAll(selectors[phase] ?? '.phase-card, .phase-inputs, .phase-details'));

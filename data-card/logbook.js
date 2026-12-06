@@ -20,6 +20,7 @@ export function createLogbook(app, connection) {
 
   let records = loadRecords();
   let view = 'flight';
+  let historyTail;
   let filter = '';
   let syncState = {};
   let reportReceipt;
@@ -116,7 +117,9 @@ export function createLogbook(app, connection) {
   function render() {
     const search = get('search').value.trim().toUpperCase();
 
-    const matches = records.filter(record => (view === 'history' || (view === 'open' ? record.status === 'OPEN' && flight.tail !== '—' && record.tail === flight.tail : record.id === flight.id))
+    get('history-tail').hidden = view !== 'history';
+    get('history-tail').textContent = 'AIRCRAFT · '+(historyTail ?? flight.tail ?? 'UNASSIGNED').replace(/^—$/,'UNASSIGNED');
+    const matches = records.filter(record => (view === 'history' ? (record.tail || '—') === (historyTail ?? flight.tail) : view === 'open' ? record.status === 'OPEN' && flight.tail !== '—' && record.tail === flight.tail : record.id === flight.id)
       && (!filter || record.status === filter)
       && [record.failure,record.route,record.tail,record.symptom,record.context].join(' ').toUpperCase().includes(search));
     const report = matches.find(record => record.key === selected) ?? matches[0];
@@ -141,6 +144,8 @@ export function createLogbook(app, connection) {
     get('status').textContent = statusLabel(report?.status ?? '');
     get('edit').hidden = !report;
     get('resolve').hidden = report?.status !== 'OPEN';
+    get('assign-tail').hidden = !report || !!(report.tail && report.tail!=='—') || flight.tail==='—';
+    get('assign-tail').textContent = 'ASSIGN TO '+flight.tail;
     get('facts').replaceChildren();
     get('notes').replaceChildren();
     get('timeline').replaceChildren();
@@ -223,6 +228,11 @@ export function createLogbook(app, connection) {
   inputs.symptom.addEventListener('input', () => inputs.symptom.setCustomValidity(''));
   form.addEventListener('submit', event => event.preventDefault());
   get('save').addEventListener('click', () => {
+    if (!editingReport && draftFlight.tail==='—') {
+      if (flight.tail!=='—') get('message').textContent = 'START NEW REPORT TO USE '+flight.tail;
+      else get('message').textContent = 'IMPORT AN OFP WITH AIRCRAFT REGISTRATION';
+      return;
+    }
     if (!inputs.phase.value || (!inputs.failure.value && !inputs.symptom.value.trim())) {
       get('message').textContent = 'ENTER PHASE AND FAILURE OR OBSERVATION';
       return;
@@ -305,9 +315,9 @@ export function createLogbook(app, connection) {
   get('postflight-open').addEventListener('click', () => { postFlight(true); inputs.context.focus(); });
   get('postflight-end').addEventListener('click', () => { postFlight(false); get('postflight-open').focus(); });
   form.addEventListener('keydown', event => {
-    if (!['F3','F6'].includes(event.key) || (event.key === 'F3' && get('postflight-page').hidden)) return;
+    if (event.key !== 'F3' || get('postflight-page').hidden) return;
     event.preventDefault(); event.stopPropagation();
-    get(event.key === 'F3' ? 'postflight-end' : 'postflight-open').click();
+    get('postflight-end').click();
   });
 
   const catalogOptions = failureCatalog.map((value,index) => ({code:String(index+1).padStart(3,'0'),label:value,value}));
@@ -315,6 +325,22 @@ export function createLogbook(app, connection) {
     const button = get(id);
     button.addEventListener('click', () => openOptions({title,options,apply,searchable,returnTo:button,content}));
   }
+  get('history-tail').addEventListener('click',()=>{
+    const tails=[...new Set([flight.tail,...records.map(record=>record.tail || '—')])].sort();
+    openOptions({title:'AIRCRAFT HISTORY',returnTo:get('history-tail'),content,
+      options:tails.map((tail,index)=>({ code:String(index+1),label:tail==='—'?'UNASSIGNED':tail,value:tail })),
+      apply:tail=>{ historyTail=tail; render(); },
+    });
+  });
+  get('assign-tail').addEventListener('click',()=>{
+    const report=records.find(item=>item.key===selected);
+    const tail=flight.tail;
+    if (!report || (report.tail && report.tail!=='—') || tail==='—') return;
+    openOptions({ title:'ASSIGN REPORT TO AIRCRAFT',returnTo:get('assign-tail'),content,
+      options:[{code:'1',label:'CONFIRM '+tail,value:tail}],
+      apply:value=>{ historyTail=value; commit([appendLogEvent({...report,tail:value},'AIRCRAFT ASSIGNED',value)]); },
+    });
+  });
   choice('phase-key','FLIGHT PHASE',numberedOptions(['PREFLIGHT','TAXI','TAKEOFF','CLIMB','CRUISE','DESCENT','APPROACH','LANDING']),
     value=>{inputs.phase.value=value;updateFields();});
   choice('catalog-open','FAILURE CATALOG',catalogOptions,
@@ -525,6 +551,7 @@ export function createLogbook(app, connection) {
   render();
 
   function setFlight(data) {
+    historyTail=undefined;
     flight = data ? {
       id: String(data.generatedAt ?? '') + '/' + data.origin + '/' + data.destination + '/' + (data.registration ?? ''),
       tail: data.registration ?? '—', route: data.origin + ' → ' + data.destination,
@@ -545,5 +572,5 @@ export function createLogbook(app, connection) {
     }
   }
 
-  return { setFlight, openReport };
+  return { setFlight, openReport, performance:sync.performance };
 }

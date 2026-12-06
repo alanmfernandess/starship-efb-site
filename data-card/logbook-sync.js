@@ -22,7 +22,7 @@ export function createLogbookSync(config, onChange) {
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
-      if (path.includes('/rpc/starship_logbook_device')) {
+      if (path.startsWith('/rest/v1/rpc/starship_')) {
         const { message } = await response.json();
         if (/^[A-Z ]{3,48}$/.test(message ?? '')) throw new Error(message);
       }
@@ -65,6 +65,16 @@ export function createLogbookSync(config, onChange) {
   async function deviceRequest(action, values = {}, token) {
     return request('/rest/v1/rpc/starship_logbook_device', {
       method: 'POST', token, body: { p: { action, secret: deviceKey(), ...values } },
+    });
+  }
+
+  async function performance(action, values) {
+    if (!data.book) {
+      if (action === 'read') return null;
+      await startBook();
+    }
+    return request('/rest/v1/rpc/starship_aircraft_performance', {
+      method:'POST', body:{ p:{ ...values, action, secret:deviceKey() } },
     });
   }
 
@@ -260,6 +270,6 @@ export function createLogbookSync(config, onChange) {
     }
   }
 
-  return { enqueue, queuedReports, sync, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
+  return { enqueue, queuedReports, sync, performance, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }

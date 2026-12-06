@@ -51,6 +51,7 @@
           <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view" aria-keyshortcuts="F3"><kbd aria-hidden="true">F3</kbd> LANDING</button>
           <button class="phase-control" type="button" data-phase="mmel" aria-pressed="false" aria-controls="mmel-view" aria-keyshortcuts="F4"><kbd aria-hidden="true">F4</kbd> MMEL</button>
           <button class="phase-control" type="button" data-phase="logbook" aria-pressed="false" aria-controls="logbook-view" aria-keyshortcuts="F5"><kbd aria-hidden="true">F5</kbd> LOGBOOK</button>
+          <button class="phase-control" type="button" data-phase="performance" aria-pressed="false" aria-controls="performance-view" aria-keyshortcuts="F6"><kbd aria-hidden="true">F6</kbd> PERF FACTOR</button>
         </nav>
         <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
           <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false" inputmode="none" data-keyboard="digits">
@@ -364,6 +365,7 @@
                   <dl class="card-column" aria-label="Engine and fuel">
                     <div class="card-row"><dt>AVG MNOP TORQUE</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
                     <div class="card-row"><dt>AVG TOTAL FUEL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
+                    <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="cruise-factor">0.0%</output></dd></div>
                     <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
                     <div class="card-row"><dt>VS PLAN</dt><dd><output id="cruise-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
                   </dl>
@@ -520,6 +522,63 @@
     </section>
   </div>
 </section>
+<section id="performance-view" aria-labelledby="perf-title" hidden>
+  <header class="perf-header"><h2 id="perf-title">PERF FACTOR</h2><output id="perf-aircraft"></output></header>
+  <nav class="perf-actions" aria-label="Calibration workflow">
+    <button type="button" data-perf-page="start" aria-pressed="true">1=START</button>
+    <button type="button" data-perf-page="end" aria-pressed="false">2=END</button>
+    <button type="button" data-perf-page="review" aria-pressed="false">3=REVIEW</button>
+    <button type="button" data-perf-page="history" aria-pressed="false">4=HISTORY</button>
+  </nav>
+  <section data-perf-screen="start">
+    <h3>START · STABILIZED CRUISE</h3>
+    <div class="perf-fields">
+      <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM"></label>
+      <label>START FOB · LB <input name="startFuel" inputmode="none" data-keyboard="digits"></label>
+      <label>FLIGHT LEVEL <input name="level" inputmode="none" data-keyboard="digits"></label>
+      <label>ISA DEVIATION · °C <input name="isa" inputmode="none" data-keyboard="decimal"></label>
+      <label>PROP RPM <input name="rpm" inputmode="none" data-keyboard="digits" value="1600"></label>
+      <label>TORQUE · % <input name="torque" inputmode="none" data-keyboard="decimal"></label>
+      <label>L FUEL FLOW · LB/H <input name="flowLeft" inputmode="none" data-keyboard="digits" placeholder="OPTIONAL"></label>
+      <label>R FUEL FLOW · LB/H <input name="flowRight" inputmode="none" data-keyboard="digits" placeholder="OPTIONAL"></label>
+    </div>
+    <div class="perf-actions" aria-label="Anti-ice">
+      <span>ANTI-ICE</span>
+      <button type="button" data-perf-ice="off" aria-pressed="true">OFF</button>
+      <button type="button" data-perf-ice="on" aria-pressed="false">ON</button>
+    </div>
+    <button type="button" data-perf-page="end">ENTER → END</button>
+  </section>
+  <section data-perf-screen="end" hidden>
+    <h3>END · SAME CRUISE SEGMENT</h3>
+    <div class="perf-fields">
+      <label>END UTC <input name="end" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM"></label>
+      <label>END FOB · LB <input name="endFuel" inputmode="none" data-keyboard="digits"></label>
+    </div>
+    <div class="perf-actions">
+      <button type="button" id="perf-stable" aria-pressed="false">CONDITIONS UNCHANGED · NO</button>
+      <button type="button" data-perf-page="review">ENTER → REVIEW</button>
+    </div>
+  </section>
+  <section data-perf-screen="review" hidden>
+    <div class="perf-result" id="perf-result" aria-live="polite"></div>
+    <div class="perf-actions">
+      <button type="button" id="perf-save" disabled>SAVE SAMPLE</button>
+      <button type="button" id="perf-new" hidden>NEW SAMPLE</button>
+    </div>
+    <p>TOLERANCE ±2.0% · APPLICATION LIMIT ±5.0%</p>
+  </section>
+  <section data-perf-screen="history" hidden>
+    <h3>CALIBRATION HISTORY</h3>
+    <p id="perf-suggestion"></p>
+    <div class="perf-actions">
+      <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>
+      <button type="button" id="perf-reset" hidden>RESTORE MNOP 0.0%</button>
+    </div>
+    <div id="perf-history"></div>
+  </section>
+  <output id="perf-message" aria-live="polite"></output>
+</section>
 <section id="logbook-view" aria-label="Failure logbook" hidden>
   <div class="log-title"><h1>F5 · FAILURE LOGBOOK</h1><span></span></div>
   <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button></div></div>
@@ -527,6 +586,7 @@
   <div class="log-content">
     <section class="log-index" aria-label="Failure records">
       <nav aria-label="Logbook views"><button type="button" data-view="flight" aria-pressed="true">2=THIS FLIGHT</button><button type="button" data-view="history" aria-pressed="false">3=HISTORY</button></nav>
+      <button type="button" id="sl-history-tail" hidden>AIRCRAFT</button>
       <label>SEARCH LOG <input id="sl-search" type="search" placeholder="Failure, tail or airport" inputmode="none" data-keyboard="text"></label>
       <button type="button" id="sl-filter-key">4=STATUS · ALL</button>
       <output class="log-count" id="sl-count" aria-live="polite"></output>
@@ -538,6 +598,7 @@
       <button type="button" id="sl-link">LINK INCIDENT</button><button type="button" id="sl-event-key">FAULT STATE</button>
       <button type="button" id="sl-note-key">ADD OBSERVATION</button></div>
       <button type="button" id="sl-empty-history" hidden>3=HISTORY</button>
+      <button type="button" id="sl-assign-tail" hidden>ASSIGN TO CURRENT AIRCRAFT</button>
       <dl id="sl-facts"></dl>
       <div id="sl-notes"></div>
       <p id="sl-resolution"></p>
@@ -556,7 +617,7 @@
           <label class="log-wide" id="sl-custom-field" hidden>FAILURE NAME · OPTIONAL <input name="customFailure" maxlength="60" autocomplete="off" inputmode="none" data-keyboard="text"></label>
           <label class="log-wide"><span id="sl-note-label">OBSERVATION · OPTIONAL</span><textarea name="symptom" rows="2" maxlength="240" placeholder="What did you see or hear?" inputmode="none" data-keyboard="text"></textarea></label>
         </div>
-        <div class="sl-function-row"><button id="sl-postflight-open" type="button" aria-controls="sl-postflight-page">PF6=POST-FLIGHT</button></div>
+        <div class="sl-function-row"><button id="sl-postflight-open" type="button" aria-controls="sl-postflight-page">POST-FLIGHT</button></div>
         </div>
         <section id="sl-postflight-page" aria-labelledby="sl-postflight-title" hidden>
           <header class="sl-catalog-header"><h3 id="sl-postflight-title">POST-FLIGHT DETAILS</h3></header>
