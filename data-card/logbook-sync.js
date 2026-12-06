@@ -4,9 +4,10 @@ export function createLogbookSync(config, onChange) {
   try { data = { ...data, ...JSON.parse(localStorage.getItem(key) ?? '{}') }; } catch {}
   let busy = false;
   let issue = '';
+  let checked = false;
   function save() { localStorage.setItem(key, JSON.stringify(data)); }
   function notify() {
-    onChange({ signedIn: !!data.session, pending: data.pending.length, issue, known: data.known,
+    onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, issue, checked, known: data.known,
       owner: data.owner, available: !!config?.key });
   }
 
@@ -30,7 +31,7 @@ export function createLogbookSync(config, onChange) {
     if (!session?.user?.id || !session.access_token || !session.refresh_token) throw new Error('INVALID SESSION');
     if (data.owner && data.owner !== session.user.id) throw new Error('USE THE ORIGINAL ACCOUNT ON THIS DEVICE');
     data.owner = session.user.id;
-    data.session = { access: session.access_token, refresh: session.refresh_token,
+    data.session = { access: session.access_token, refresh: session.refresh_token, email: session.user.email ?? data.session?.email,
       expires: Date.now() + session.expires_in * 1000 };
     save();
     notify();
@@ -80,6 +81,7 @@ export function createLogbookSync(config, onChange) {
         }
       } while (rows.length === 100);
       issue = '';
+      checked = true;
     } catch {
       issue = 'SYNC PENDING';
     } finally {
@@ -101,6 +103,8 @@ export function createLogbookSync(config, onChange) {
     if (busy) throw new Error('SYNC IN PROGRESS');
     const token = data.session?.access;
     data.session = null;
+    checked = false;
+    issue = '';
     save();
     notify();
     if (token && navigator.onLine) {

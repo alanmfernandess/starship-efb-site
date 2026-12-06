@@ -36,10 +36,15 @@ export function createLogbook(app, connection) {
     ? { url:new URL(connection.endpoint).origin, key:connection.apiKey } : null;
   const sync = createLogbookSync(syncConfig, state => {
     syncState = state;
-    get('sync-status').textContent = state.pending || state.issue ? 'SYNC PENDING'
-      : state.signedIn ? 'SYNCED' : 'LOCAL LOGBOOK';
+    get('sync-status').textContent = !state.available ? 'SYNC UNAVAILABLE'
+      : !state.signedIn ? 'LOCAL ONLY · SIGN IN TO SYNC'
+      : state.issue || state.pending ? 'SYNC PENDING'
+      : state.checked ? 'SYNCED' : 'WAITING FOR SYNC';
+    const count = records.filter(report => !state.known.includes(report.key)).length;
+    get('import').textContent = count ? 'IMPORT LOCAL LOGBOOK (' + count + ')' : 'IMPORT LOCAL LOGBOOK';
+    get('sync-account').textContent = state.signedIn && state.email ? state.email : '';
     for (const id of ['email','code','send','verify']) get(id).disabled = state.signedIn || !state.available;
-    for (const id of ['import','signout']) { get(id).hidden = !state.signedIn; get(id).disabled = !state.signedIn; }
+    for (const id of ['import','refresh','signout']) { get(id).hidden = !state.signedIn; get(id).disabled = !state.signedIn; }
   });
   function syncNow() { return sync.sync(incoming => {
     records = mergeLogbookReports(records,incoming);
@@ -79,7 +84,10 @@ export function createLogbook(app, connection) {
     }));
     get('editor').hidden = !(editing && showEditor);
     get('detail').hidden = editing && showEditor;
-    get('detail-title').textContent = report?.failure ?? 'NO MATCHING REPORTS';
+    get('detail-title').textContent = report?.failure ?? (search || filter ? 'NO MATCHING REPORTS'
+      : view === 'flight' ? 'NO REPORTS FOR THIS FLIGHT'
+      : view === 'open' ? 'NO OPEN ITEMS' : 'NO REPORTS IN HISTORY');
+    get('empty-history').hidden = !!report || view === 'history' || !!search || !!filter;
     get('status').textContent = statusLabel(report?.status ?? '');
     get('edit').hidden = !report;
     get('resolve').hidden = report?.status !== 'OPEN';
@@ -291,7 +299,12 @@ export function createLogbook(app, connection) {
   });
 
   get('open-items').addEventListener('click',()=>{chooseView('open');setFilter('');render();});
-  get('sync').addEventListener('click',()=>switchPage('sync-page',true,syncState.signedIn?'sync-back':'email'));
+  get('sync').addEventListener('click',()=>{
+    sync.notify();
+    switchPage('sync-page',true,syncState.signedIn?'sync-back':'email');
+    syncNow();
+  });
+  get('empty-history').addEventListener('click',()=>app.querySelector('nav [data-view=history]').click());
   get('sync-back').addEventListener('click',()=>switchPage('sync-page',false,'sync'));
   async function syncAction(id,action) {
     const button=get(id);
@@ -312,6 +325,7 @@ export function createLogbook(app, connection) {
     get('message').textContent='SIGNED IN';
     await syncNow();
   }));
+  get('refresh').addEventListener('click',()=>syncAction('refresh',syncNow));
   get('import').addEventListener('click',()=>syncAction('import',async()=>{
     const known = new Set(syncState.known);
     const local = records.filter(report=>!known.has(report.key));
@@ -389,6 +403,7 @@ export function createLogbook(app, connection) {
     button.addEventListener('click', () => {
       chooseView(button.dataset.view);
       render();
+      if (view === 'history') syncNow();
     });
   }
   get('search').addEventListener('input', render);
@@ -408,6 +423,7 @@ export function createLogbook(app, connection) {
     render();
   }
   function openReport() {
+    syncNow();
     if (!get('catalog').hidden) get('catalog-back').click();
     for (const page of ['sync-page', 'note-page', 'export-page']) switchPage(page, false);
     chooseView('flight');

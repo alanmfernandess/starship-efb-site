@@ -537,6 +537,7 @@
       <div class="log-actions"><button type="button" id="sl-edit">EDIT REPORT</button><button type="button" id="sl-resolve">CLOSE REPORT</button>
       <button type="button" id="sl-link">LINK INCIDENT</button><button type="button" id="sl-event-key">FAULT STATE</button>
       <button type="button" id="sl-note-key">ADD OBSERVATION</button></div>
+      <button type="button" id="sl-empty-history" hidden>3=HISTORY</button>
       <dl id="sl-facts"></dl>
       <div id="sl-notes"></div>
       <p id="sl-resolution"></p>
@@ -584,12 +585,14 @@
   </section>
   <section id="sl-sync-page" aria-label="Logbook synchronization" hidden>
     <h2>LOGBOOK SYNC</h2>
+    <p>USE THE SAME EMAIL ON EACH DEVICE. IMPORT LOCAL LOGBOOK ON THE DEVICE THAT SAVED THE REPORT.</p>
+    <output id="sl-sync-account"></output>
     <label>EMAIL <input id="sl-email" type="email" autocomplete="email" inputmode="none" data-keyboard="text"></label>
     <div class="log-actions"><button type="button" id="sl-send">SEND SIGN-IN EMAIL</button></div>
     <label>EMAIL CODE OR SIGN-IN LINK <input id="sl-code" type="password" autocomplete="one-time-code" inputmode="none" data-keyboard="text"></label>
     <div class="log-actions">
       <button type="button" id="sl-verify">SIGN IN</button><button type="button" id="sl-import">IMPORT LOCAL LOGBOOK</button>
-      <button type="button" id="sl-signout">SIGN OUT</button><button type="button" id="sl-sync-back">PF3=END</button>
+      <button type="button" id="sl-refresh">SYNC NOW</button><button type="button" id="sl-signout">SIGN OUT</button><button type="button" id="sl-sync-back">PF3=END</button>
     </div>
   </section>
   <section id="sl-note-page" aria-label="Record observation" hidden>
