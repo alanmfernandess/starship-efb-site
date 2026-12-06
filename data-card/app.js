@@ -1,3 +1,4 @@
+import { bindTerminalKeyboard } from './terminal-keyboard.js';
 import { bindTerminalSelects, createTerminalOptions } from './terminal-options.js';
 import { startTerminal } from './startup.js';
 import { createLogbook } from './logbook.js';
@@ -14,6 +15,7 @@ import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from 
 
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
+bindTerminalKeyboard($('terminal-keyboard'));
 const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset);
 const units = createUnitControls(form);
 const numeric = id => units.read($(id));
@@ -368,6 +370,7 @@ for (const control of phaseControls) {
     $('landing-view').hidden = phase !== 'landing';
     $('mmel-view').hidden = phase !== 'mmel';
     $('logbook-view').hidden = phase !== 'logbook';
+    if (phase === 'logbook') logbook.openReport();
     form.hidden = phase === 'mmel' || phase === 'logbook';
     $('origin').readOnly = cruise;
     $('destination').readOnly = cruise;

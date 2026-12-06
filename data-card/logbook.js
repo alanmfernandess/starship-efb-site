@@ -25,6 +25,7 @@ export function createLogbook(app, connection) {
   let selected;
   let draftFlight;
   let editing = false;
+  let showEditor = false;
   let editingReport = null;
   const form = get('form');
   const inputs = form.elements;
@@ -71,13 +72,13 @@ export function createLogbook(app, connection) {
       const button = node('button','');
       button.type = 'button';
       button.dataset.key = record.key;
-      button.setAttribute('aria-current', String(record.key === selected && !editing));
+      button.setAttribute('aria-current', String(record.key === selected && !(editing && showEditor)));
       button.append(node('span', record.failure), node('small', record.phase+' · '+record.time+'Z · '+statusLabel(record.status)));
       item.append(button);
       return item;
     }));
-    get('editor').hidden = !editing;
-    get('detail').hidden = editing;
+    get('editor').hidden = !(editing && showEditor);
+    get('detail').hidden = editing && showEditor;
     get('detail-title').textContent = report?.failure ?? 'NO MATCHING REPORTS';
     get('status').textContent = statusLabel(report?.status ?? '');
     get('edit').hidden = !report;
@@ -118,6 +119,7 @@ export function createLogbook(app, connection) {
   }
   function chooseView(next) {
     view = next;
+    showEditor = false;
     for (const button of app.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed',String(button.dataset.view === view));
   }
   function syncObservation() {
@@ -126,7 +128,7 @@ export function createLogbook(app, connection) {
     get('note-label').textContent = inputs.symptom.required ? 'OBSERVATION · REQUIRED' : 'OBSERVATION · OPTIONAL';
     inputs.symptom.setCustomValidity('');
   }
-  get('new').addEventListener('click', () => {
+  function startReport() {
     editingReport = null;
     get('editor-title').textContent = 'NEW FAILURE REPORT';
     form.reset();
@@ -135,9 +137,13 @@ export function createLogbook(app, connection) {
     postFlight(false);
     updateFields();
     editing = true;
+    showEditor = true;
     get('message').textContent = '';
     syncObservation();
     render();
+  }
+  get('new').addEventListener('click', () => {
+    startReport();
     get('phase-key').focus();
   });
   get('edit').addEventListener('click', () => {
@@ -150,6 +156,7 @@ export function createLogbook(app, connection) {
     postFlight(false);
     updateFields();
     editing = true;
+    showEditor = true;
     syncObservation();
     render();
     get('phase-key').focus();
@@ -400,5 +407,17 @@ export function createLogbook(app, connection) {
     get('flight').textContent = data ? flight.tail + ' · ' + flight.route : 'NO OFP IMPORTED';
     render();
   }
-  return { setFlight };
+  function openReport() {
+    if (!get('catalog').hidden) get('catalog-back').click();
+    for (const page of ['sync-page', 'note-page', 'export-page']) switchPage(page, false);
+    chooseView('flight');
+    if (!editing || editingReport) startReport();
+    else {
+      showEditor = true;
+      postFlight(false);
+      render();
+    }
+  }
+
+  return { setFlight, openReport };
 }

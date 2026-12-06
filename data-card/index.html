@@ -53,7 +53,7 @@
           <button class="phase-control" type="button" data-phase="logbook" aria-pressed="false" aria-controls="logbook-view" aria-keyshortcuts="F5"><kbd aria-hidden="true">F5</kbd> LOGBOOK</button>
         </nav>
         <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
-          <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false">
+          <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false" inputmode="none" data-keyboard="digits">
           <button id="uplink" class="uplink" type="submit"><span id="led" class="led" role="img" aria-label="No valid data"></span>SIMBRIEF UPLINK</button>
           <output id="uplink-status" class="uplink-status" role="status"></output>
         </form>
@@ -63,9 +63,9 @@
         <form id="takeoff" autocomplete="off">
           <section class="flight-strip" aria-label="Flight">
             <div class="route">
-              <input id="origin" aria-label="Origin" maxlength="4" placeholder="ICAO" inputmode="text">
+              <input id="origin" aria-label="Origin" maxlength="4" placeholder="ICAO" inputmode="none" data-keyboard="text">
               <span class="route-arrow" aria-hidden="true">→</span>
-              <input id="destination" aria-label="Destination" maxlength="4" placeholder="ICAO" inputmode="text">
+              <input id="destination" aria-label="Destination" maxlength="4" placeholder="ICAO" inputmode="none" data-keyboard="text">
             </div>
             <div class="metars">
               <div><span class="label">DEP METAR</span><output id="origin-metar">—</output></div>
@@ -174,8 +174,8 @@
     <div id="oei-obstacle-content"><div class="disclosure-body">
                     <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
                     <div class="field-grid">
-                      <label class="field"><span class="label">OBSTACLE HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="0" data-max="1465" placeholder="—"></label>
-                      <label class="field"><span class="label">HORIZONTAL DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
+                      <label class="field"><span class="label">OBSTACLE HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" data-number data-min="0" data-max="1465" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                      <label class="field"><span class="label">HORIZONTAL DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" data-number data-min="1" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                     </div>
                     <div class="oei-comparison" id="obstacle-comparison" hidden>
                       <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
@@ -194,7 +194,7 @@
     <div id="oei-ceiling-content"><div class="disclosure-body">
                     <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
                     <div class="field-grid">
-                      <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                     </div>
                   </div></div>
 
@@ -225,12 +225,12 @@
   <div id="oei-arrival-content">
     <h3>GEAR-UP POINT</h3>
     <div id="oei-gear-manual"><div class="field-grid">
-                      <label class="field"><span class="label">PRESSURE ALTITUDE</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-                      <label class="field"><span class="label">OUTSIDE AIR TEMP</span><span class="unit">°C</span><input id="ldg-ret-oat" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">PRESSURE ALTITUDE</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                      <label class="field"><span class="label">OUTSIDE AIR TEMP</span><span class="unit">°C</span><input id="ldg-ret-oat" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                     </div></div>
     <div id="oei-gear-profile" hidden>
       <div class="field-grid">
-        <label class="field"><span class="label">HEIGHT AGL</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-height" data-input-unit="length" data-round-input="round" data-min="0" inputmode="decimal" data-number placeholder="—"></label>
+        <label class="field"><span class="label">HEIGHT AGL</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ret-height" data-input-unit="length" data-round-input="round" data-min="0" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
         <div class="field"><span class="label">PRESSURE ALTITUDE</span><output id="oei-profile-alt">—</output></div>
         <div class="field"><span class="label">OUTSIDE AIR TEMP</span><output id="oei-profile-oat">—</output></div>
       </div>
@@ -265,15 +265,15 @@
               <section class="panel" aria-labelledby="takeoff-conditions">
                 <h2 id="takeoff-conditions">CONDITIONS</h2>
                 <div class="field-grid">
-                  <label class="field" id="runway-label"><span class="label">TAKEOFF RWY</span><input id="runway" maxlength="3" placeholder="—"></label>
-                  <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-round-input="floor" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="1" placeholder="—"></label>
-                  <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                  <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-round-input="round" data-input-unit="length" type="text" inputmode="decimal" data-number data-min="-2000" data-max="10000" placeholder="—"></label>
-                  <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" inputmode="numeric" data-number placeholder="—"></label>
-                  <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" inputmode="decimal" data-number placeholder="—"></label>
-                  <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="runway-heading" type="text" inputmode="numeric" data-number placeholder="—"></label>
-                  <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" inputmode="decimal" data-number value="0"></label>
-                  <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-round-input="ceil" data-input-unit="weight" type="text" inputmode="decimal" data-number data-min="12000" data-max="14900" placeholder="—"></label>
+                  <label class="field" id="runway-label"><span class="label">TAKEOFF RWY</span><input id="runway" maxlength="3" placeholder="—" inputmode="none" data-keyboard="text"></label>
+                  <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-round-input="floor" data-input-unit="length" type="text" data-number data-min="1" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                  <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                  <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-round-input="round" data-input-unit="length" type="text" data-number data-min="-2000" data-max="10000" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                  <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" data-number placeholder="—" inputmode="none" data-keyboard="wind"></label>
+                  <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                  <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="runway-heading" type="text" data-number placeholder="—" inputmode="none" data-keyboard="digits"></label>
+                  <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" data-number value="0" inputmode="none" data-keyboard="decimal"></label>
+                  <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-round-input="ceil" data-input-unit="weight" type="text" data-number data-min="12000" data-max="14900" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                 </div>
                 <div class="control-grid">
                   <fieldset class="control">
@@ -415,15 +415,15 @@
             <section class="panel phase-inputs" aria-labelledby="landing-conditions-title">
               <h2 id="landing-conditions-title">ARRIVAL CONDITIONS</h2>
               <div class="field-grid">
-                <label class="field"><span class="label">LANDING RWY</span><input id="ldg-runway" maxlength="3" placeholder="—"></label>
-                <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="ldg-heading" inputmode="numeric" data-number placeholder="—"></label>
-                <label class="field"><span class="label">LDA</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-lda" data-round-input="floor" data-input-unit="length" data-min="1" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="ldg-slope" inputmode="decimal" data-number aria-label="Landing runway slope in percent, uphill positive" placeholder="—"></label>
-                <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-oat" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="ldg-wind-dir" inputmode="numeric" data-number placeholder="—"></label>
-                <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="ldg-wind" inputmode="decimal" data-number placeholder="—"></label>
-                <label class="field"><span class="label">LDG WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="ldg-weight" data-input-unit="weight" data-round-input="ceil" data-min="11000" data-max="14900" inputmode="decimal" data-number placeholder="—"></label>
+                <label class="field"><span class="label">LANDING RWY</span><input id="ldg-runway" maxlength="3" placeholder="—" inputmode="none" data-keyboard="text"></label>
+                <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="ldg-heading" data-number placeholder="—" inputmode="none" data-keyboard="digits"></label>
+                <label class="field"><span class="label">LDA</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-lda" data-round-input="floor" data-input-unit="length" data-min="1" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="ldg-slope" data-number aria-label="Landing runway slope in percent, uphill positive" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-oat" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="ldg-wind-dir" data-number placeholder="—" inputmode="none" data-keyboard="wind"></label>
+                <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="ldg-wind" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                <label class="field"><span class="label">LDG WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="ldg-weight" data-input-unit="weight" data-round-input="ceil" data-min="11000" data-max="14900" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                 <label class="field"><span class="label">SURFACE</span><select id="ldg-surface"><option value="unknown">UNCONFIRMED</option><option value="dry">DRY PAVED</option><option value="wet">WET</option><option value="contaminated">CONTAMINATED</option></select></label>
                 <label class="field" id="ldg-rwycc-field" hidden>
                   <span class="label">RWYCC</span>
@@ -470,8 +470,8 @@
                   <section class="column" aria-label="Gear extension conditions">
                     <h3>GEAR EXTENSION</h3>
                     <div class="field-grid">
-                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" inputmode="decimal" data-number placeholder="—"></label>
-                      <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ext-oat" inputmode="decimal" data-number placeholder="—"></label>
+                      <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                      <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ext-oat" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                     </div>
                     <dl class="metrics columns-two">
                       <div class="metric"><dt>BALKED LDG RATE</dt><dd><output id="ldg-balked-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
@@ -491,7 +491,7 @@
   <div class="mmel-layout">
     <section id="mmel-index" aria-label="MMEL index">
       <label class="mmel-muted" for="mmel-search">SEARCH ATA / EQUIPMENT</label>
-      <input id="mmel-search" type="search" placeholder="32-02, anti-skid, GPWS…" autocomplete="off" spellcheck="false">
+      <input id="mmel-search" type="search" placeholder="32-02, anti-skid, GPWS…" autocomplete="off" spellcheck="false" inputmode="none" data-keyboard="text">
       <ul id="mmel-list"></ul>
       <div class="mmel-page">
         <button id="mmel-prev" type="button">PREV</button>
@@ -509,11 +509,11 @@
 <section id="logbook-view" aria-label="Failure logbook" hidden>
   <div class="log-title"><h1>F5 · FAILURE LOGBOOK</h1><span></span></div>
   <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button></div></div>
-  <div class="sl-command"><label for="sl-main-command">OPTION ===&gt;</label><input id="sl-main-command" type="text" autocomplete="off" spellcheck="false" maxlength="3"><button id="sl-main-enter" type="button">ENTER</button></div>
+  <div class="sl-command"><label for="sl-main-command">OPTION ===&gt;</label><input id="sl-main-command" type="text" autocomplete="off" spellcheck="false" maxlength="3" inputmode="none" data-keyboard="digits"><button id="sl-main-enter" type="button">ENTER</button></div>
   <div class="log-content">
     <section class="log-index" aria-label="Failure records">
       <nav aria-label="Logbook views"><button type="button" data-view="flight" aria-pressed="true">2=THIS FLIGHT</button><button type="button" data-view="history" aria-pressed="false">3=HISTORY</button></nav>
-      <label>SEARCH LOG <input id="sl-search" type="search" placeholder="Failure, tail or airport"></label>
+      <label>SEARCH LOG <input id="sl-search" type="search" placeholder="Failure, tail or airport" inputmode="none" data-keyboard="text"></label>
       <button type="button" id="sl-filter-key">4=STATUS · ALL</button>
       <output class="log-count" id="sl-count" aria-live="polite"></output>
       <ul id="sl-list" aria-label="Matching reports"></ul>
@@ -536,18 +536,18 @@
         <div id="sl-report-page">
         <div class="log-fields">
           <div class="sl-short-field"><span>FLIGHT PHASE</span><button type="button" id="sl-phase-key">SELECT PHASE</button><input name="phase" type="hidden"></div>
-          <label>EVENT TIME · UTC <input name="time" type="text" inputmode="numeric" maxlength="5" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]" placeholder="HH:MM" required></label>
+          <label>EVENT TIME · UTC <input name="time" type="text" maxlength="5" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]" placeholder="HH:MM" required inputmode="none" data-keyboard="time"></label>
           <div class="log-wide sl-short-field"><span>FAILURE</span><button id="sl-catalog-open" type="button" aria-expanded="false" aria-controls="sl-catalog">SELECT FAILURE</button><input name="failure" type="hidden"></div>
-          <label class="log-wide" id="sl-custom-field" hidden>FAILURE NAME · OPTIONAL <input name="customFailure" maxlength="60" autocomplete="off"></label>
-          <label class="log-wide"><span id="sl-note-label">OBSERVATION · OPTIONAL</span><textarea name="symptom" rows="2" maxlength="240" placeholder="What did you see or hear?"></textarea></label>
+          <label class="log-wide" id="sl-custom-field" hidden>FAILURE NAME · OPTIONAL <input name="customFailure" maxlength="60" autocomplete="off" inputmode="none" data-keyboard="text"></label>
+          <label class="log-wide"><span id="sl-note-label">OBSERVATION · OPTIONAL</span><textarea name="symptom" rows="2" maxlength="240" placeholder="What did you see or hear?" inputmode="none" data-keyboard="text"></textarea></label>
         </div>
         <div class="sl-function-row"><button id="sl-postflight-open" type="button" aria-controls="sl-postflight-page">PF6=POST-FLIGHT</button></div>
         </div>
         <section id="sl-postflight-page" aria-labelledby="sl-postflight-title" hidden>
           <header class="sl-catalog-header"><h3 id="sl-postflight-title">POST-FLIGHT DETAILS</h3></header>
           <div class="log-fields">
-          <label class="log-wide">CONTEXT <textarea name="context" rows="2" maxlength="240" placeholder="Altitude, icing or EICAS message"></textarea></label>
-          <label class="log-wide">ACTION TAKEN <textarea name="action" rows="2" maxlength="240"></textarea></label>
+          <label class="log-wide">CONTEXT <textarea name="context" rows="2" maxlength="240" placeholder="Altitude, icing or EICAS message" inputmode="none" data-keyboard="text"></textarea></label>
+          <label class="log-wide">ACTION TAKEN <textarea name="action" rows="2" maxlength="240" inputmode="none" data-keyboard="text"></textarea></label>
           <div class="log-wide sl-short-field"><span>FLIGHT OUTCOME</span><button type="button" id="sl-outcome-key">UNRECORDED</button><input name="outcome" type="hidden"></div>
           </div>
           <div class="sl-function-row"><button id="sl-postflight-end" type="button">PF3=END</button></div>
@@ -560,7 +560,7 @@
   <section id="sl-catalog" class="terminal-options" aria-labelledby="sl-catalog-title" hidden>
     <header class="sl-catalog-header"><h3 id="sl-catalog-title" data-option-title></h3><output id="sl-page" data-option-page aria-live="polite"></output></header>
     <ol id="sl-catalog-lines" data-option-lines aria-label="Numbered options"></ol>
-    <div class="sl-command"><label for="sl-catalog-query">OPTION ===&gt;</label><input id="sl-catalog-query" data-option-query type="text" autocomplete="off" spellcheck="false" maxlength="60"><button id="sl-option-enter" data-option-enter type="button">ENTER</button></div>
+    <div class="sl-command"><label for="sl-catalog-query">OPTION ===&gt;</label><input id="sl-catalog-query" data-option-query type="text" autocomplete="off" spellcheck="false" maxlength="60" inputmode="none" data-keyboard="text"><button id="sl-option-enter" data-option-enter type="button">ENTER</button></div>
     <output id="sl-command-status" data-option-status aria-live="polite"></output>
     <div class="sl-function-row">
       <button id="sl-catalog-back" data-option-back type="button">PF3=END</button>
@@ -570,16 +570,16 @@
   </section>
   <section id="sl-sync-page" aria-label="Logbook synchronization" hidden>
     <h2>LOGBOOK SYNC</h2>
-    <label>EMAIL <input id="sl-email" type="email" autocomplete="email"></label>
+    <label>EMAIL <input id="sl-email" type="email" autocomplete="email" inputmode="none" data-keyboard="text"></label>
     <div class="log-actions"><button type="button" id="sl-send">SEND SIGN-IN EMAIL</button></div>
-    <label>EMAIL CODE OR SIGN-IN LINK <input id="sl-code" type="password" autocomplete="one-time-code"></label>
+    <label>EMAIL CODE OR SIGN-IN LINK <input id="sl-code" type="password" autocomplete="one-time-code" inputmode="none" data-keyboard="text"></label>
     <div class="log-actions">
       <button type="button" id="sl-verify">SIGN IN</button><button type="button" id="sl-import">IMPORT LOCAL LOGBOOK</button>
       <button type="button" id="sl-signout">SIGN OUT</button><button type="button" id="sl-sync-back">PF3=END</button>
     </div>
   </section>
   <section id="sl-note-page" aria-label="Record observation" hidden>
-    <label>OBSERVATION <textarea id="sl-note-input" rows="3" maxlength="240"></textarea></label>
+    <label>OBSERVATION <textarea id="sl-note-input" rows="3" maxlength="240" inputmode="none" data-keyboard="text"></textarea></label>
     <div class="log-actions"><button id="sl-note-save" type="button">SAVE OBSERVATION</button><button id="sl-note-back" type="button">PF3=END</button></div>
   </section>
   <section id="sl-export-page" aria-label="Logbook export" hidden>
@@ -597,7 +597,7 @@
   <section id="terminal-options" class="terminal-options terminal-overlay" role="dialog" aria-labelledby="global-option-catalog-title" hidden>
     <header class="sl-catalog-header"><h3 id="global-option-catalog-title" data-option-title></h3><output id="global-option-page" data-option-page aria-live="polite"></output></header>
     <ol id="global-option-catalog-lines" data-option-lines aria-label="Numbered options"></ol>
-    <div class="sl-command"><label for="global-option-catalog-query">OPTION ===&gt;</label><input id="global-option-catalog-query" data-option-query type="text" autocomplete="off" spellcheck="false" maxlength="60"><button id="global-option-option-enter" data-option-enter type="button">ENTER</button></div>
+    <div class="sl-command"><label for="global-option-catalog-query">OPTION ===&gt;</label><input id="global-option-catalog-query" data-option-query type="text" autocomplete="off" spellcheck="false" maxlength="60" inputmode="none" data-keyboard="text"><button id="global-option-option-enter" data-option-enter type="button">ENTER</button></div>
     <output id="global-option-command-status" data-option-status aria-live="polite"></output>
     <div class="sl-function-row">
       <button id="global-option-catalog-back" data-option-back type="button">PF3=END</button>
@@ -613,6 +613,20 @@
         <time data-local-clock aria-label="Local device time">--:--:--</time>
       </footer>
     </div>
+  <dialog id="terminal-keyboard" aria-labelledby="terminal-keyboard-label">
+    <header><strong id="terminal-keyboard-label"></strong><output id="terminal-keyboard-status" role="status"></output></header>
+    <div id="terminal-keyboard-draft" tabindex="-1" role="group" aria-label="Draft"><span></span><span class="terminal-caret" aria-hidden="true"></span><span></span></div>
+    <div id="terminal-keyboard-keys" aria-label="Terminal keys"></div>
+    <div class="terminal-keyboard-actions">
+      <button type="button" data-key-action="left" aria-label="Move cursor left">◀</button>
+      <button type="button" data-key-action="right" aria-label="Move cursor right">▶</button>
+      <button type="button" data-key-action="erase">BACKSPACE</button>
+      <button type="button" data-key-action="clear">CLEAR</button>
+      <button type="button" data-key-action="paste">PASTE</button>
+      <button type="button" data-key-action="cancel">CANCEL</button>
+      <button type="button" data-key-action="enter" class="primary">ENTER</button>
+    </div>
+  </dialog>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
