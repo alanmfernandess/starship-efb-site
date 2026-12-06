@@ -585,14 +585,44 @@
   </section>
   <section id="sl-sync-page" aria-label="Logbook synchronization" hidden>
     <h2>LOGBOOK SYNC</h2>
-    <p>USE THE SAME EMAIL ON EACH DEVICE. IMPORT LOCAL LOGBOOK ON THE DEVICE THAT SAVED THE REPORT.</p>
+    <p id="sl-pair-status" role="status"></p>
+    <div class="log-actions">
+      <button type="button" id="sl-create-book">CREATE PRIVATE LOGBOOK</button>
+      <button type="button" id="sl-generate">GENERATE PAIRING CODE</button>
+    </div>
+    <div id="sl-pair-join">
+      <label>PAIRING CODE <input id="sl-pair-code" type="text" inputmode="none" data-keyboard="digits" maxlength="8" autocomplete="off"></label>
+      <button type="button" id="sl-claim">LINK DEVICE</button>
+      <label>RECOVERY KEY <input id="sl-recovery" type="password" inputmode="none" data-keyboard="text" maxlength="64" autocomplete="off"></label>
+      <button type="button" id="sl-recover">RECOVER LOGBOOK</button>
+    </div>
+    <div id="sl-pair-approval" hidden>
+      <p>APPROVE ONLY IF THE VERIFICATION CODE MATCHES ON BOTH DEVICES.</p>
+      <div class="log-actions">
+        <button type="button" id="sl-approve">APPROVE DEVICE</button>
+        <button type="button" id="sl-deny">DENY</button>
+      </div>
+    </div>
+    <div id="sl-recovery-display" hidden>
+      <p>SAVE THIS RECOVERY KEY OUTSIDE THIS DEVICE.</p>
+      <output id="sl-new-recovery" style="overflow-wrap:anywhere"></output>
+      <button type="button" id="sl-recovery-done">I SAVED THE KEY</button>
+    </div>
+    <div id="sl-device-list" class="log-actions" aria-label="Linked devices"></div>
+    <button type="button" id="sl-legacy-toggle">LEGACY EMAIL LOGBOOK</button>
+    <div id="sl-legacy" hidden>
     <output id="sl-sync-account"></output>
     <label>EMAIL <input id="sl-email" type="email" autocomplete="email" inputmode="none" data-keyboard="text"></label>
     <div class="log-actions"><button type="button" id="sl-send">SEND SIGN-IN EMAIL</button></div>
     <label>EMAIL CODE OR SIGN-IN LINK <input id="sl-code" type="password" autocomplete="one-time-code" inputmode="none" data-keyboard="text"></label>
     <div class="log-actions">
-      <button type="button" id="sl-verify">SIGN IN</button><button type="button" id="sl-import">IMPORT LOCAL LOGBOOK</button>
-      <button type="button" id="sl-refresh">SYNC NOW</button><button type="button" id="sl-signout">SIGN OUT</button><button type="button" id="sl-sync-back">PF3=END</button>
+      <button type="button" id="sl-verify">SIGN IN</button>
+      <button type="button" id="sl-signout">SIGN OUT</button>
+    </div>
+    </div>
+    <div class="log-actions">
+      <button type="button" id="sl-import">IMPORT LOCAL LOGBOOK</button>
+      <button type="button" id="sl-refresh">SYNC NOW</button><button type="button" id="sl-sync-back">PF3=END</button>
     </div>
   </section>
   <section id="sl-note-page" aria-label="Record observation" hidden>

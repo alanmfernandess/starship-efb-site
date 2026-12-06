@@ -2,13 +2,16 @@ export function createLogbookSync(config, onChange) {
   const key = 'starship.efb.logbook.sync.v1';
   let data = { session: null, owner: null, cursor: 0, pending: [], known: [] };
   try { data = { ...data, ...JSON.parse(localStorage.getItem(key) ?? '{}') }; } catch {}
+  const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,'0')).join('');
+  let pairing = {};
+  let waiting = data.waiting ?? null;
   let busy = false;
   let issue = '';
   let checked = false;
   function save() { localStorage.setItem(key, JSON.stringify(data)); }
   function notify() {
     onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, issue, checked, known: data.known,
-      owner: data.owner, available: !!config?.key });
+      paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key });
   }
 
   async function request(path, { token, method = 'GET', body, prefer } = {}) {
@@ -19,6 +22,10 @@ export function createLogbookSync(config, onChange) {
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
+      if (path.includes('/rpc/starship_logbook_device')) {
+        const { message } = await response.json();
+        if (/^[A-Z ]{3,48}$/.test(message ?? '')) throw new Error(message);
+      }
       if (response.status === 429) throw new Error('TRY AGAIN LATER');
       if (path === '/auth/v1/otp') throw new Error('SIGN-IN EMAIL UNAVAILABLE');
       throw new Error('REQUEST FAILED');
@@ -50,16 +57,139 @@ export function createLogbookSync(config, onChange) {
     setSession(await request('/auth/v1/verify', { method: 'POST', body }));
   }
 
-  async function sync(merge) {
-    if (busy || !data.session || !navigator.onLine) return;
+  function deviceKey() {
+    if (!data.deviceKey) { data.deviceKey = secret(); save(); }
+    return data.deviceKey;
+  }
+
+  async function deviceRequest(action, values = {}, token) {
+    return request('/rest/v1/rpc/starship_logbook_device', {
+      method: 'POST', token, body: { p: { action, secret: deviceKey(), ...values } },
+    });
+  }
+
+  function acceptPairing(status) {
+    if (data.book && data.book !== status.book) throw new Error('DEVICE LINKED TO ANOTHER LOGBOOK');
+    if (!data.book) {
+      data.book = status.book;
+      data.owner ??= status.book;
+      data.cursor = 0;
+      data.known = [];
+      checked = false;
+      save();
+    }
+    waiting = null;
+    if (data.waiting) { delete data.waiting; save(); }
+    pairing = status;
+    notify();
+  }
+
+  async function refreshPairing() {
+    if (busy || (!data.book && !waiting)) return;
+    try {
+      const status = await deviceRequest('status');
+      if (!busy) acceptPairing(status);
+    }
+    catch (error) {
+      if (waiting && error.message === 'DEVICE NOT LINKED') {
+        if (Date.now() < Date.parse(waiting.expires)) return;
+        waiting = null;
+        delete data.waiting;
+        save();
+        notify();
+        throw new Error('PAIRING EXPIRED · REQUEST A NEW CODE');
+      }
+      throw error;
+    }
+  }
+
+  async function startBook() {
+    if (data.book) throw new Error('DEVICE ALREADY LINKED');
+    if (busy) throw new Error('SYNC IN PROGRESS · TRY AGAIN');
     busy = true;
     try {
-      if (Date.now() + 60000 >= data.session.expires) {
-        const session = await request('/auth/v1/token?grant_type=refresh_token', {
-          method:'POST', body:{ refresh_token:data.session.refresh },
-        });
-        setSession(session);
+      const recovery = data.setupRecovery ?? secret();
+      data.setupRecovery = recovery;
+      save();
+      const token = await legacyToken();
+      acceptPairing(await deviceRequest('create', { recovery, legacy: !!token }, token));
+    } finally {
+      busy = false;
+    }
+  }
+
+  function acknowledgeRecovery() {
+    delete data.setupRecovery;
+    save();
+    notify();
+  }
+
+  async function recoverBook(recovery) {
+    if (data.book) throw new Error('DEVICE ALREADY LINKED');
+    if (busy) throw new Error('SYNC IN PROGRESS · TRY AGAIN');
+    busy = true;
+    try {
+      const token = await legacyToken();
+      acceptPairing(await deviceRequest('recover', { recovery: recovery.trim().toLowerCase(), legacy: !!token }, token));
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function claim(code) {
+    if (data.book) throw new Error('DEVICE ALREADY LINKED');
+    const token = await legacyToken();
+    const status = await deviceRequest('claim', { code: code.trim(), legacy: !!token }, token);
+    if (status.book) { acceptPairing(status); return; }
+    waiting = { challenge:status.challenge, expires:status.expires };
+    data.waiting = waiting;
+    save();
+    notify();
+  }
+
+  async function legacyToken() {
+    if (data.owner && !data.session) throw new Error('SIGN IN TO LINK LEGACY DEVICE');
+    if (data.session && Date.now() + 60000 >= data.session.expires) await renew();
+    return data.session?.access;
+  }
+
+  async function managePairing(action, values) {
+    acceptPairing(await deviceRequest(action, values));
+  }
+
+  async function renew() {
+    setSession(await request('/auth/v1/token?grant_type=refresh_token', {
+      method:'POST', body:{ refresh_token:data.session.refresh },
+    }));
+  }
+
+  async function syncPaired(merge) {
+    let rows;
+    do {
+      const batch = data.pending.slice(0,25);
+      ({ rows } = await deviceRequest('sync',{ changes:batch,cursor:data.cursor }));
+      if (rows.length) {
+        merge(rows.map(row=>row.payload));
+        data.known = [...new Set([...data.known, ...rows.map(row=>row.payload.key)])];
+        data.cursor = rows.at(-1).sequence;
       }
+      const uploaded = new Set(batch.map(change=>change.change_id));
+      data.pending = data.pending.filter(change=>!uploaded.has(change.change_id));
+      save();
+    } while (rows.length === 100 || data.pending.length);
+  }
+
+  async function sync(merge) {
+    if (busy || (!data.book && !data.session) || !navigator.onLine) return;
+    busy = true;
+    try {
+      if (data.book) {
+        await syncPaired(merge);
+        issue = '';
+        checked = true;
+        return;
+      }
+      if (Date.now() + 60000 >= data.session.expires) await renew();
       const token = data.session.access;
       if (data.pending.length) {
         const batch = data.pending.slice(0, 25);
@@ -113,6 +243,6 @@ export function createLogbookSync(config, onChange) {
     }
   }
 
-  return { enqueue, sync, notify, signIn, signOut,
+  return { enqueue, sync, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }

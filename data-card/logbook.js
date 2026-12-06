@@ -37,14 +37,45 @@ export function createLogbook(app, connection) {
   const sync = createLogbookSync(syncConfig, state => {
     syncState = state;
     get('sync-status').textContent = !state.available ? 'SYNC UNAVAILABLE'
-      : !state.signedIn ? 'LOCAL ONLY · SIGN IN TO SYNC'
+      : !(state.signedIn || state.paired) ? 'LOCAL ONLY · OPEN SYNC TO LINK'
       : state.issue || state.pending ? 'SYNC PENDING'
       : state.checked ? 'SYNCED' : 'WAITING FOR SYNC';
     const count = records.filter(report => !state.known.includes(report.key)).length;
     get('import').textContent = count ? 'IMPORT LOCAL LOGBOOK (' + count + ')' : 'IMPORT LOCAL LOGBOOK';
     get('sync-account').textContent = state.signedIn && state.email ? state.email : '';
     for (const id of ['email','code','send','verify']) get(id).disabled = state.signedIn || !state.available;
-    for (const id of ['import','refresh','signout']) { get(id).hidden = !state.signedIn; get(id).disabled = !state.signedIn; }
+    const linked = state.paired || state.signedIn;
+    for (const id of ['import','refresh']) { get(id).hidden = !linked; get(id).disabled = !linked; }
+    get('signout').hidden = !state.signedIn || state.paired;
+    get('signout').disabled = get('signout').hidden;
+    get('legacy-toggle').hidden = state.paired || !state.available;
+    if (state.paired) get('legacy').hidden = true;
+    for (const id of ['create-book','generate','pair-join']) {
+      get(id).hidden = !state.available || (id === 'generate' ? !state.paired : state.paired);
+      if (get(id) instanceof HTMLButtonElement) get(id).disabled = get(id).hidden;
+    }
+    for (const id of ['claim','recover','approve','deny']) get(id).disabled = !state.available;
+    const { code, challenge, devices = [] } = state.pairing;
+    get('pair-approval').hidden = !challenge;
+    const pairingText = state.waiting ? 'VERIFY ' + state.waiting + ' · WAITING FOR APPROVAL'
+      : challenge ? 'VERIFY ' + challenge
+      : code ? 'PAIRING CODE ' + code + ' · SINGLE USE · 5 MIN'
+      : state.paired ? 'PRIVATE LOGBOOK LINKED' : '';
+    if (get('pair-status').textContent !== pairingText) get('pair-status').textContent = pairingText;
+    get('recovery-display').hidden = !state.recovery;
+    get('new-recovery').textContent = state.recovery || '';
+    const deviceFingerprint = JSON.stringify(devices);
+    if (get('device-list').dataset.devices !== deviceFingerprint) {
+      get('device-list').dataset.devices = deviceFingerprint;
+      get('device-list').replaceChildren(...devices.map((device,index) => {
+        const label = 'DEVICE ' + (index+1) + ' · ' + device.created.slice(0,10);
+        if (device.current) return node('span',label + ' · THIS DEVICE');
+        const button = node('button','REVOKE ' + label);
+        button.type = 'button';
+        button.addEventListener('click',()=>revokeDevice(device.id));
+        return button;
+      }));
+    }
   });
   function syncNow() { return sync.sync(incoming => {
     records = mergeLogbookReports(records,incoming);
@@ -301,7 +332,8 @@ export function createLogbook(app, connection) {
   get('open-items').addEventListener('click',()=>{chooseView('open');setFilter('');render();});
   get('sync').addEventListener('click',()=>{
     sync.notify();
-    switchPage('sync-page',true,syncState.signedIn?'sync-back':'email');
+    switchPage('sync-page',true,'sync-back');
+    refreshDevices();
     syncNow();
   });
   get('empty-history').addEventListener('click',()=>app.querySelector('nav [data-view=history]').click());
@@ -312,6 +344,54 @@ export function createLogbook(app, connection) {
     button.disabled=true;
     try { await action(); } catch(error) { get('message').textContent=error.message.toUpperCase(); }
     finally { sync.notify(); }
+  }
+  let checkingDevices = false;
+  async function refreshDevices() {
+    if (checkingDevices || get('sync-page').hidden || app.hidden) return;
+    checkingDevices = true;
+    const wasPaired = syncState.paired;
+    try {
+      await sync.refreshPairing();
+      if (!wasPaired && syncState.paired) await syncNow();
+    } catch (error) {
+      get('message').textContent = error.message.toUpperCase();
+    } finally {
+      checkingDevices = false;
+    }
+  }
+  setInterval(refreshDevices, 2500);
+  get('legacy-toggle').addEventListener('click',()=>{
+    get('legacy').hidden = !get('legacy').hidden;
+  });
+  get('create-book').addEventListener('click',()=>syncAction('create-book',async()=>{
+    await sync.startBook();
+    get('message').textContent = 'PRIVATE LOGBOOK CREATED · IMPORT LOCAL REPORTS IF NEEDED';
+    await syncNow();
+  }));
+  get('recovery-done').addEventListener('click',()=>sync.acknowledgeRecovery());
+  get('generate').addEventListener('click',()=>syncAction('generate',()=>sync.managePairing('generate')));
+  get('claim').addEventListener('click',()=>syncAction('claim',async()=>{
+    await sync.claim(get('pair-code').value);
+    get('pair-code').value = '';
+  }));
+  get('recover').addEventListener('click',()=>syncAction('recover',async()=>{
+    await sync.recoverBook(get('recovery').value);
+    get('recovery').value = '';
+    await syncNow();
+  }));
+  for (const action of ['approve','deny']) {
+    get(action).addEventListener('click',()=>syncAction(action,()=>
+      sync.managePairing(action,{ challenge:syncState.pairing.challenge })));
+  }
+  async function revokeDevice(device) {
+    if (get('device-list').dataset.confirm !== device) {
+      get('device-list').dataset.confirm = device;
+      get('message').textContent = 'SELECT REVOKE AGAIN TO CONFIRM';
+      return;
+    }
+    delete get('device-list').dataset.confirm;
+    try { await sync.managePairing('revoke',{device}); }
+    catch (error) { get('message').textContent = error.message.toUpperCase(); }
   }
   get('send').addEventListener('click',()=>syncAction('send',async()=>{
     if(!get('email').value || !get('email').reportValidity())return;
