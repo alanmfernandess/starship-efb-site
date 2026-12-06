@@ -550,7 +550,7 @@
           <label>TOC UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
           <label>TOC FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
         </div>
-        <label><input type="checkbox" data-phase-event> CLIMB EVENT</label>
+        <button type="button" data-phase-event="CLIMB EVENT" aria-pressed="false">CLIMB EVENT · NO</button>
         <button type="button" data-confirm-point>CONFIRM TOC</button>
         <output data-phase-error aria-live="polite"></output>
       </section>
@@ -560,7 +560,7 @@
           <label>TOD UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
           <label>TOD FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
         </div>
-        <label><input type="checkbox" data-phase-event> CRUISE ROUTE CHANGE</label>
+        <button type="button" data-phase-event="CRUISE ROUTE CHANGE" aria-pressed="false">CRUISE ROUTE CHANGE · NO</button>
         <button type="button" data-confirm-point>CONFIRM TOD</button>
         <output data-phase-error aria-live="polite"></output>
       </section>
@@ -570,7 +570,7 @@
           <label>ON UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM"></label>
           <label>ON FOB · LB <input inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
         </div>
-        <label><input type="checkbox" data-phase-event> HOLD / GO-AROUND</label>
+        <button type="button" data-phase-event="HOLD / GO-AROUND" aria-pressed="false">HOLD / GO-AROUND · NO</button>
         <button type="button" data-confirm-point>CONFIRM ON</button>
         <output data-phase-error aria-live="polite"></output>
       </section>

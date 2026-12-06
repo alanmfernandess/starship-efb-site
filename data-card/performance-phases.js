@@ -38,6 +38,12 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
   let flight, points={}, loaded=false, pending=false, token=0;
   let attention;
 
+  function setEvent(button, active) {
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = button.dataset.phaseEvent + ' · ' + (active ? 'YES' : 'NO');
+  }
+
   function notify(){
     state.textContent=!flight ? 'IMPORT OFP TO SELECT AIRCRAFT'
       : !loaded ? 'WAITING FOR FLIGHT POINTS'
@@ -51,7 +57,7 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
       const utc=row.querySelector('[data-phase-utc]');
       const fuel=row.querySelector('[data-phase-fuel]');
       const event=row.querySelector('[data-phase-event]');
-      if (value) { utc.value=value.utc; fuel.value=value.fuel; if(event)event.checked=!!value.event; }
+      if (value) { utc.value=value.utc; fuel.value=value.fuel; setEvent(event,!!value.event); }
       utc.readOnly=fuel.readOnly=!enabled;
       if(event)event.disabled=!enabled;
       row.querySelector('[data-confirm-point]').disabled=!enabled;
@@ -107,11 +113,14 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
 
   rows.forEach((row,index)=>{
     const stage=stages[index];
+    const eventToggle=row.querySelector('[data-phase-event]');
+    eventToggle?.addEventListener('click',()=>
+      setEvent(eventToggle,eventToggle.getAttribute('aria-pressed')!=='true'));
     row.querySelector('[data-confirm-point]').addEventListener('click',()=>{
       const utc=row.querySelector('[data-phase-utc]').value.trim();
       const fuelText=row.querySelector('[data-phase-fuel]').value.trim();
       const error=row.querySelector('[data-phase-error]');
-      const point={utc,fuel:Number(fuelText),event:!!row.querySelector('[data-phase-event]')?.checked};
+      const point={utc,fuel:Number(fuelText),event:row.querySelector('[data-phase-event]')?.getAttribute('aria-pressed')==='true'};
       const previous=points[stages[index-1]];
       const elapsed=points.off&&elapsedFrom(points.off.utc,utc);
       if (!Number.isFinite(parseClock(utc))) { error.textContent='ENTER UTC AS HH:MM'; return; }
@@ -138,7 +147,7 @@ export function createPerformancePhases(root,request,{onChange,openSample,hasDra
       row.querySelector('[data-phase-utc]').value='';
       row.querySelector('[data-phase-fuel]').value='';
       row.querySelector('[data-phase-error]').textContent='';
-      if(row.querySelector('[data-phase-event]'))row.querySelector('[data-phase-event]').checked=false;
+      setEvent(row.querySelector('[data-phase-event]'),false);
     }
     notify();
     if(!flight)return;
