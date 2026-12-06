@@ -14,13 +14,11 @@ export function startTerminal(document) {
   const progress = get('startup-progress');
   const status = get('startup-status');
   const percent = get('startup-percent');
-  const sound = get('startup-sound');
   const clocks = [...document.querySelectorAll('[data-local-clock]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let timer;
   let audio;
-  let beepPlayed = false;
-  let diagnosticStarted = false;
+  const activationEvents = ['pointerup','keydown'];
 
   function updateClock() {
     const date = new Date();
@@ -33,8 +31,7 @@ export function startTerminal(document) {
   }
 
   function bootBeep() {
-    if (beepPlayed || startup.hidden || audio?.state !== 'running') return;
-    beepPlayed = true;
+    if (startup.hidden || audio?.state !== 'running') return;
     const at = audio.currentTime;
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
@@ -47,19 +44,24 @@ export function startTerminal(document) {
     gain.connect(audio.destination);
     oscillator.start(at);
     oscillator.stop(at+.08);
-    oscillator.addEventListener('ended',()=>audio.close().catch(()=>{}),{once:true});
+    oscillator.addEventListener('ended',()=>{
+      oscillator.disconnect();
+      gain.disconnect();
+    },{once:true});
   }
 
   const Audio = window.AudioContext || window.webkitAudioContext;
+  function removeAudioListeners() {
+    for (const event of activationEvents) document.removeEventListener(event,enableSound,true);
+  }
+
   async function enableSound() {
-    if (!Audio || beepPlayed || startup.hidden) return;
+    if (!Audio || startup.hidden) return;
     try {
       audio ??= new Audio();
       if (audio.state !== 'running') await audio.resume();
-      if (startup.hidden) return;
-      sound.hidden = true;
-      if (diagnosticStarted) bootBeep();
-    } catch { sound.hidden = true; }
+      if (audio.state === 'running') removeAudioListeners();
+    } catch { /* Autoplay may be blocked until the first interaction. */ }
   }
 
   function enter() {
@@ -67,7 +69,8 @@ export function startTerminal(document) {
     startup.hidden = true;
     app.inert = false;
     motion.removeEventListener('change',skipMotion);
-    if (!beepPlayed && audio?.state !== 'closed') audio?.close().catch(()=>{});
+    removeAudioListeners();
+    if (audio?.state !== 'closed') audio?.close().catch(()=>{});
   }
 
   function skipMotion() {
@@ -114,6 +117,7 @@ export function startTerminal(document) {
       later(presentation,800,1350);
       return;
     }
+    bootBeep();
     const check = display.dataset.startupTest;
     if (check === 'config') {
       get('startup-diagnostic-title').textContent = 'SYSTEM FILES';
@@ -135,17 +139,12 @@ export function startTerminal(document) {
   varyCrt(document.documentElement);
   if (motion.matches) { enter(); return; }
   if (Audio) {
-    sound.hidden = false;
-    sound.addEventListener('click',enableSound);
-    if (navigator.userActivation?.hasBeenActive || navigator.getAutoplayPolicy?.('audiocontext') === 'allowed') enableSound();
+    for (const event of activationEvents) document.addEventListener(event,enableSound,true);
+    enableSound();
   }
   const warm = randomBetween(3800,5800);
   inner.style.setProperty('--startup-warm',warm+'ms');
   inner.hidden = false;
   motion.addEventListener('change',skipMotion);
-  timer = setTimeout(()=>{
-    diagnosticStarted = true;
-    bootBeep();
-    diagnose(0);
-  },warm);
+  timer = setTimeout(()=>diagnose(0),warm);
 }
