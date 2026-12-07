@@ -71,6 +71,7 @@ export function createLogbookSync(config, onChange, clearReports = () => {}) {
   async function performance(action, values) {
     if (!data.book) {
       if (action === 'read' || action === 'phase-read') return null;
+      if (action === 'factor-master-reset') throw new Error('DEVICE NOT LINKED');
       await startBook();
     }
     return request('/rest/v1/rpc/starship_aircraft_performance', {

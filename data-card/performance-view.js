@@ -168,6 +168,8 @@ export function createPerformanceView(root, request, onFactor, units) {
         (suggestion.factor===null ? 'NO FACTOR SUGGESTED' : 'SUGGESTED '+formatFactor(suggestion.factor));
     get('apply').hidden = busy || suggestion.factor===null || suggestion.factor===current?.factor;
     get('reset').hidden = busy || !current?.factor;
+    get('master-reset').hidden = !flight?.tail;
+    get('master-reset').disabled = busy;
     const groups = new Map();
     for (const row of rows) {
       const key = row.sample.flight;
@@ -281,7 +283,42 @@ export function createPerformanceView(root, request, onFactor, units) {
   get('apply').addEventListener('click',()=>setFactor(suggestion?.factor));
   get('reset').addEventListener('click',()=>setFactor(0));
 
+  const resetDialog = get('master-dialog');
+  const resetConfirm = get('master-confirm');
+  let resetTail;
+  get('master-reset').addEventListener('click', () => {
+    if (!flight?.tail || busy) return;
+    resetTail = flight.tail;
+    get('master-copy').textContent = 'Delete all saved PERF FACTOR revisions for ' + resetTail +
+      '. Flight points and samples are retained.';
+    resetDialog.showModal();
+  });
+  get('master-cancel').addEventListener('click', () => resetDialog.close());
+  resetConfirm.addEventListener('click', async () => {
+    const tail = resetTail;
+    if (!tail || busy || flight?.tail !== tail) return;
+    busy = true;
+    resetConfirm.disabled = true;
+    generation++;
+    try {
+      const result = await request('factor-master-reset', { tail });
+      if (result?.factor !== 0) throw new Error('REQUEST FAILED');
+      applyState(tail, result);
+      if (draftFlight?.tail === tail) snapshot = active.get(tail);
+      if (flight?.tail === tail) status(tail + ' · PERF FACTOR DELETED');
+    } catch (error) {
+      if (flight?.tail === tail) status(error.message.toUpperCase(), true);
+    } finally {
+      resetDialog.close();
+      resetConfirm.disabled = false;
+      busy = false;
+      if (page === 'history') load(true);
+    }
+  });
+
+
   function setFlight(data) {
+    if (resetDialog.open) resetDialog.close();
     flight=data?.registration ? { tail:data.registration, zfw:data.zeroFuelWeightLb,
       route:(data.originIata??'—')+' → '+(data.destinationIata??'—'), id:[data.generatedAt,data.origin,data.destination,data.registration].join('/'),
       level:data.cruise?.off?.primaryLevelFt / 100, reference:{ ...data.cruise?.off?.phaseBasis, route:(data.originIata??'—')+' → '+(data.destinationIata??'—') } } : null;

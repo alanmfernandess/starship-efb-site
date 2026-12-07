@@ -649,6 +649,7 @@
     <div class="perf-actions">
       <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>
       <button type="button" id="perf-reset" hidden>RESTORE MNOP 0.0%</button>
+      <button type="button" id="perf-master-reset" hidden>MASTER RESET</button>
     </div>
     <div id="perf-history"></div>
   </section>
@@ -660,6 +661,14 @@
     <div class="perf-actions">
       <button type="button" id="perf-attention-back" autofocus>REVIEW</button>
       <button type="button" id="perf-attention-confirm">CONFIRM TOD</button>
+    </div>
+  </dialog>
+  <dialog id="perf-master-dialog" aria-labelledby="perf-master-title">
+    <h3 id="perf-master-title">MASTER RESET</h3>
+    <p id="perf-master-copy"></p>
+    <div class="perf-actions">
+      <button type="button" id="perf-master-cancel" autofocus>CANCEL</button>
+      <button type="button" id="perf-master-confirm">CONFIRM MASTER RESET</button>
     </div>
   </dialog>
   <output id="perf-message" aria-live="polite"></output>
