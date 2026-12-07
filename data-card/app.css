@@ -543,7 +543,7 @@ select {
 .brand.starship-mark { width: clamp(110px, 21vw, 190px); max-width: 100%; }
 .brand.starship-mark::before { content: none; }
 .phase-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.app > footer [data-local-clock] { margin-inline-start: auto; color: var(--beam); white-space: nowrap; }
+.app > footer [data-utc-clock] { margin-inline-start: auto; color: var(--beam); white-space: nowrap; }
 #module-redraw-status:empty { display: none; }
 #module-redraw-status { font-size: max(11px, .75em); }
 #startup { position: fixed; inset: 0; z-index: 50; display: grid; justify-items: center; overflow-y: auto;
@@ -567,7 +567,7 @@ select {
   filter:drop-shadow(2px 0 0 color-mix(in srgb,var(--beam) 23%,transparent)) drop-shadow(0 0 7px var(--rule)); }
 #startup-mark { width:min(98%,155svh); clip-path:inset(0 0 100% 0); }
 .startup-label,.startup-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.startup-footer [data-local-clock] { margin-inline-start:auto; }
+.startup-footer [data-utc-clock] { margin-inline-start:auto; }
 .startup-progress { height:4px; margin:8px 0 12px; background:color-mix(in srgb,var(--beam) 20%, var(--tube)); }
 .startup-progress span { display:block; height:100%; width:0; background:var(--beam); box-shadow:0 0 7px var(--beam); }
 @media (max-width:470px) { .phase-control { font-size:.83em; } }

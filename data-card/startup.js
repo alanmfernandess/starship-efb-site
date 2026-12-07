@@ -14,7 +14,7 @@ export function startTerminal(document) {
   const progress = get('startup-progress');
   const status = get('startup-status');
   const percent = get('startup-percent');
-  const clocks = [...document.querySelectorAll('[data-local-clock]')];
+  const clocks = [...document.querySelectorAll('[data-utc-clock]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let timer;
   let audio;
@@ -22,11 +22,10 @@ export function startTerminal(document) {
 
   function updateClock() {
     const date = new Date();
-    const text = [date.getHours(), date.getMinutes(), date.getSeconds()]
-      .map(part => String(part).padStart(2, '0')).join(':');
+    const text = date.toISOString().slice(11, 19);
     for (const clock of clocks) {
-      clock.dateTime = text;
-      clock.textContent = text;
+      clock.dateTime = text + 'Z';
+      clock.textContent = text + ' UTC';
     }
   }
 

@@ -56,7 +56,7 @@
           <div class="startup-label"><output id="startup-status" aria-live="polite">LOADING · PLEASE WAIT</output><span id="startup-percent" aria-hidden="true">0%</span></div>
           <div id="startup-progress" class="startup-progress" role="progressbar" aria-label="Startup" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
         </div>
-        <div class="startup-footer"><time data-local-clock aria-label="Local device time">--:--:--</time></div>
+        <div class="startup-footer"><time data-utc-clock aria-label="UTC time">--:--:-- UTC</time></div>
       </div>
     </section>
     <div class="app" inert>
@@ -824,7 +824,7 @@
         <span id="footer-aircraft" aria-label="Aircraft registration">—</span>
         <output id="module-redraw-status"></output>
         <button id="fullscreen" type="button" aria-live="polite" hidden>FULL SCREEN</button>
-        <time data-local-clock aria-label="Local device time">--:--:--</time>
+        <time data-utc-clock aria-label="UTC time">--:--:-- UTC</time>
       </footer>
     </div>
   <dialog id="efb-alert" aria-labelledby="efb-alert-title" aria-describedby="efb-alert-reason">
