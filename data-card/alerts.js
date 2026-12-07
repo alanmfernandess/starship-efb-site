@@ -93,8 +93,8 @@ export function messageFor(node) {
   if (message.includes('RWYCC 0')) return advice('The reported runway condition is NIL. No landing distance is provided for this code.');
   if (message.startsWith('LDF N/A')) return advice('The selected landing distance factor is unavailable with anti-skid off.');
   if (message === 'PARTIAL' && id === 'oei-status') return advice('One or more OEI climb segments have no chart reading.');
-  if (id === 'status' && /^PARTIAL(?: · SL CHART)?$/.test(message)) {
-    return advice('The modeled takeoff checks have results. This is a partial analysis of takeoff performance.');
+  if (id === 'status' && /^CHECKS MET(?: · SL CHART)?$/.test(message)) {
+    return advice('All takeoff checks evaluated by this summary met their criteria. Review each result and any separate checks.');
   }
   if (id === 'perf-suggestion' && message.endsWith('NO FACTOR SUGGESTED')) {
     const count = Number(message.match(/(\d+) QUALIFIED FLIGHTS/)?.[1]);

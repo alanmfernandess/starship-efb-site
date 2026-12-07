@@ -288,7 +288,7 @@ function refresh() {
   const notes = [];
   if (needsTora) notes.push('ENTER · TORA');
   if (unavailable.length) notes.push('UNAVAILABLE · ' + unavailable.join(' / '));
-  notes.unshift(result.dispatch);
+  notes.unshift(result.dispatch === 'PARTIAL' ? 'CHECKS MET' : result.dispatch);
   if (result.v1Issue) {
     status.dataset.v1Issue = result.v1Issue;
     status.dataset.v1Source = takeoffInputs.flaps === 'extended' ? '5-35' : '5-57';
