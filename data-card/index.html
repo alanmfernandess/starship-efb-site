@@ -755,6 +755,18 @@
       <button type="button" id="sl-recovery-done">I SAVED THE KEY</button>
     </div>
     <div id="sl-device-list" class="log-actions" aria-label="Linked devices"></div>
+    <div id="sl-master-actions" class="log-actions" hidden>
+      <button type="button" id="sl-master-reset">MASTER RESET</button>
+      <button type="button" id="sl-master-unlink">MASTER UNLINK</button>
+    </div>
+    <dialog id="sl-master-dialog" aria-labelledby="sl-master-title">
+      <h3 id="sl-master-title"></h3>
+      <p id="sl-master-copy"></p>
+      <div class="log-actions">
+        <button type="button" id="sl-master-cancel" autofocus>CANCEL</button>
+        <button type="button" id="sl-master-confirm"></button>
+      </div>
+    </dialog>
     <button type="button" id="sl-legacy-toggle">LEGACY EMAIL LOGBOOK</button>
     <div id="sl-legacy" hidden>
     <output id="sl-sync-account"></output>

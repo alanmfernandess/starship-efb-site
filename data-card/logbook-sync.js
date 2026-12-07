@@ -1,6 +1,6 @@
-export function createLogbookSync(config, onChange) {
+export function createLogbookSync(config, onChange, clearReports = () => {}) {
   const key = 'starship.efb.logbook.sync.v1';
-  let data = { session: null, owner: null, cursor: 0, pending: [], known: [] };
+  let data = { session: null, owner: null, cursor: 0, pending: [], known: [], generation: 0 };
   try { data = { ...data, ...JSON.parse(localStorage.getItem(key) ?? '{}') }; } catch {}
   const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,'0')).join('');
   let pairing = {};
@@ -82,6 +82,7 @@ export function createLogbookSync(config, onChange) {
     if (data.book && data.book !== status.book) throw new Error('DEVICE LINKED TO ANOTHER LOGBOOK');
     if (!data.book) {
       data.book = status.book;
+      data.generation = status.generation ?? 0;
       if (!created) delete data.setupRecovery;
       data.owner ??= status.book;
       data.cursor = 0;
@@ -109,6 +110,10 @@ export function createLogbookSync(config, onChange) {
         save();
         notify();
         throw new Error('PAIRING EXPIRED · REQUEST A NEW CODE');
+      }
+      if (error.message === 'DEVICE REVOKED' && data.book) {
+        detachLogbook();
+        notify();
       }
       throw error;
     }
@@ -174,11 +179,59 @@ export function createLogbookSync(config, onChange) {
     }));
   }
 
+  function clearLogbookCache(generation) {
+    data.pending = [];
+    data.known = [];
+    data.cursor = 0;
+    data.generation = generation;
+    clearReports();
+    save();
+  }
+
+  function detachLogbook() {
+    delete data.book;
+    delete data.deviceKey;
+    delete data.waiting;
+    delete data.setupRecovery;
+    data.session = null;
+    data.owner = null;
+    waiting = null;
+    pairing = {};
+    checked = false;
+    clearLogbookCache(0);
+  }
+
+  async function masterControl(action) {
+    if (!data.book) throw new Error('DEVICE NOT LINKED');
+    if (busy) throw new Error('SYNC IN PROGRESS');
+    if (action === 'master-unlink' && data.pending.length) throw new Error('SYNC PENDING BEFORE UNLINK');
+    busy = true;
+    try {
+      const result = await deviceRequest(action);
+      if (action === 'master-reset' && result?.reset && Number.isSafeInteger(result.generation)) {
+        clearLogbookCache(result.generation);
+        checked = true;
+      } else if (action === 'master-unlink' && result?.unlinked) {
+        detachLogbook();
+      } else throw new Error('REQUEST FAILED');
+      issue = '';
+    } finally {
+      busy = false;
+      notify();
+    }
+  }
+
   async function syncPaired(merge) {
     let rows;
     do {
       const batch = data.pending.slice(0,25);
-      ({ rows } = await deviceRequest('sync',{ changes:batch,cursor:data.cursor }));
+      const response = await deviceRequest('sync', { changes:batch, cursor:data.cursor, generation:data.generation });
+      if (response.reset) {
+        rows = undefined;
+        clearLogbookCache(response.generation);
+        continue;
+      }
+      ({ rows } = response);
       if (rows.length) {
         merge(rows.map(row=>row.payload));
         data.known = [...new Set([...data.known, ...rows.map(row=>row.payload.key)])];
@@ -187,7 +240,7 @@ export function createLogbookSync(config, onChange) {
       const uploaded = new Set(batch.map(change=>change.change_id));
       data.pending = data.pending.filter(change=>!uploaded.has(change.change_id));
       save();
-    } while (rows.length === 100 || data.pending.length);
+    } while (!rows || rows.length === 100 || data.pending.length);
   }
 
   async function sync(merge) {
@@ -235,6 +288,7 @@ export function createLogbookSync(config, onChange) {
       issue = '';
       checked = true;
     } catch (error) {
+      if (error.message === 'DEVICE REVOKED' && data.book) detachLogbook();
       issue = error.message;
     } finally {
       busy = false;
@@ -270,6 +324,6 @@ export function createLogbookSync(config, onChange) {
     }
   }
 
-  return { enqueue, queuedReports, sync, performance, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
+  return { enqueue, queuedReports, sync, performance, masterControl, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }

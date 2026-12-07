@@ -70,6 +70,7 @@ export function createLogbook(app, connection) {
     const linked = state.paired || state.signedIn;
     get('import').hidden = !linked || !count;
     get('import').disabled = get('import').hidden;
+    get('master-actions').hidden = !state.paired;
     get('refresh').hidden = !linked && !state.pending;
     get('refresh').disabled = get('refresh').hidden || !state.available;
     get('signout').hidden = !state.signedIn || state.paired;
@@ -102,6 +103,18 @@ export function createLogbook(app, connection) {
         return button;
       }));
     }
+  }, () => {
+    records = [];
+    reportReceipt = undefined;
+    selected = undefined;
+    historyTail = undefined;
+    editing = false;
+    editingReport = null;
+    showEditor = false;
+    get('search').value = '';
+    setFilter('');
+    persist();
+    render();
   });
   records = mergeLogbookReports(records, sync.queuedReports());
 
@@ -484,6 +497,37 @@ export function createLogbook(app, connection) {
     await syncNow();
   }));
   get('refresh').addEventListener('click',()=>syncAction('refresh',syncNow));
+  const masterDialog = get('master-dialog');
+  const masterConfirm = get('master-confirm');
+  let masterAction;
+  for (const [action,buttonId,title,description] of [
+    ['master-reset','master-reset','MASTER RESET','Permanently delete all F5 reports in this logbook for every aircraft. Linked devices clear their copies when they sync.'],
+    ['master-unlink','master-unlink','MASTER UNLINK','Disconnect every device, including this one. Saved reports remain in the private logbook. Keep the recovery key to regain access.'],
+  ]) {
+    get(buttonId).addEventListener('click', () => {
+      masterAction = action;
+      get('master-title').textContent = title;
+      get('master-copy').textContent = description;
+      masterConfirm.textContent = 'CONFIRM ' + title;
+      masterDialog.showModal();
+    });
+  }
+  get('master-cancel').addEventListener('click', () => masterDialog.close());
+  masterConfirm.addEventListener('click', async () => {
+    const action = masterAction;
+    masterConfirm.disabled = true;
+    try {
+      await sync.masterControl(action);
+      masterDialog.close();
+      get('message').textContent = action === 'master-reset' ? 'LOGBOOK RESET COMPLETE' : 'ALL DEVICES UNLINKED';
+    } catch (error) {
+      masterDialog.close();
+      operationError(error);
+    } finally {
+      masterConfirm.disabled = false;
+    }
+  });
+
   get('import').addEventListener('click',()=>syncAction('import',async()=>{
     const local = localReports();
     if(!local.length){get('message').textContent='NO LOCAL REPORTS TO IMPORT';return;}

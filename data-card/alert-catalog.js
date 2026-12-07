@@ -42,6 +42,8 @@ export const alertCatalog = {
   'PAIRING EXPIRED': ['The pairing window elapsed before approval.', 'Request a new code from a linked device.'],
   'PAIRING REQUEST EXPIRED': ['The pending request expired before approval.', 'Start pairing again from F5 SYNC.'],
   'CODE ALREADY REQUESTED': ['This single-use code already has a pending request.', 'Review that request on the linked device or generate a new code.'],
+  'SYNC PENDING BEFORE UNLINK': ['This device still has reports waiting to be uploaded.', 'Use SYNC NOW and retry after confirmation.'],
+  'LOGBOOK RESET RELOAD EFB': ['This EFB version cannot synchronize a logbook that has been reset.', 'Reload the EFB to update it.'],
   'SYNC IN PROGRESS': ['Another sync operation is still running.', 'Retry after the current operation finishes.'],
   'SIGN IN TO LINK LEGACY DEVICE': ['The legacy account must be authenticated before linking this device.', 'Sign in to the legacy account in F5 SYNC.'],
   'SIGN IN TO IMPORT LEGACY HISTORY': ['The legacy account must be authenticated to import its reports.', 'Sign in to the legacy account in F5 SYNC.'],
