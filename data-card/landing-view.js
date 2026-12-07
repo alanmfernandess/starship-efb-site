@@ -1,5 +1,5 @@
 import { hasRunwayWindInputs } from './src/wind.js';
-import { estimateGearUpConditions } from './oei-rates.js';
+import { estimateGearUpConditions as estimateGearConditions } from './oei-rates.js';
 import { analyzeLanding, MAX_LANDING_WEIGHT_LB } from './src/landing.js';
 import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
 
@@ -28,6 +28,27 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
   let imported = null;
   let manualWeight = false;
   set('ldg-ret-height', DEFAULT_GEAR_UP_HEIGHT_FT);
+  const extensionProfile = $('auto-extension');
+  const extensionKey = 'starship.efb.gear-extension-height-ft';
+  try {
+    const saved = localStorage.getItem(extensionKey);
+    const height = saved === null ? NaN : Number(saved);
+    if (Number.isFinite(height) && height >= 0) set('ldg-ext-height', height);
+  } catch { /* The field can still be used for this session. */ }
+  $('ldg-ext-height').addEventListener('change', () => {
+    const height = read('ldg-ext-height');
+    try {
+      if (Number.isFinite(height) && height >= 0) localStorage.setItem(extensionKey, String(height));
+      else localStorage.removeItem(extensionKey);
+    } catch { /* The field can still be used for this session. */ }
+  });
+  extensionProfile.addEventListener('click', () => {
+    const active = extensionProfile.getAttribute('aria-pressed') !== 'true';
+    extensionProfile.setAttribute('aria-pressed', String(active));
+    extensionProfile.textContent = 'USE GEAR EXTENSION PROFILE · ' + (active ? 'YES' : 'NO');
+    extensionProfile.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
 
   function resetSurface() {
     plannedOption.remove();
@@ -109,17 +130,30 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     const usingProfile = useGearProfile();
     const height = read('ldg-ret-height');
     const conditions = usingProfile
-      ? estimateGearUpConditions(read('ldg-alt'), read('ldg-oat'), height)
+      ? estimateGearConditions(read('ldg-alt'), read('ldg-oat'), height)
       : { altitudeFt: read('ldg-ret-alt'), oatC: read('ldg-ret-oat') };
     const profileStatus = !usingProfile
       ? Object.values(conditions).every(Number.isFinite) ? 'MANUAL CONDITIONS' : 'ENTER · GEAR-UP CONDITIONS'
       : !Number.isFinite(height) || height < 0 ? 'ENTER · HEIGHT AGL'
         : !conditions ? 'FIELD OAT / PRESS ALT REQUIRED' : 'ESTIMATED · GEAR-UP PROFILE';
+    const automaticExtension = extensionProfile.getAttribute('aria-pressed') === 'true';
+    const extensionHeight = read('ldg-ext-height');
+    const extension = automaticExtension
+      ? estimateGearConditions(read('ldg-alt'), read('ldg-oat'), extensionHeight)
+      : { altitudeFt: read('ldg-ext-alt'), oatC: read('ldg-ext-oat') };
+    $('gear-extension-profile').hidden = !automaticExtension;
+    $('gear-extension-manual').hidden = automaticExtension;
+    $('gear-extension-alt').textContent = format(units.display(extension?.altitudeFt, 'length'));
+    $('gear-extension-oat').textContent = format(extension?.oatC);
+    $('gear-extension-status').textContent = automaticExtension
+      ? !Number.isFinite(extensionHeight) || extensionHeight < 0 ? 'ENTER · GEAR EXT HEIGHT AGL'
+        : extension ? 'ESTIMATED · GEAR EXTENSION' : 'FIELD OAT / PRESS ALT REQUIRED'
+      : [extension.altitudeFt, extension.oatC].every(Number.isFinite) ? 'MANUAL CONDITIONS' : 'ENTER · GEAR EXT';
     const inputs = {
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
       antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface, rwycc: rwyccInput.value,
-      gearExtensionAltitudeFt: read('ldg-ext-alt'), gearExtensionOatC: read('ldg-ext-oat'),
+      gearExtensionAltitudeFt: extension?.altitudeFt, gearExtensionOatC: extension?.oatC,
       gearRetractionAltitudeFt: conditions?.altitudeFt, gearRetractionOatC: conditions?.oatC,
     };
     const result = analyzeLanding(inputs);

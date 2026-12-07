@@ -2,7 +2,7 @@ import { alertCatalog } from './alert-catalog.js';
 
 const sources = [
   '#uplink-status', '#status', '#cruise-status', '#oei-status', '#oei-segment-result', '#obstacle-status',
-  '#ldg-distance-status', '#ldg-weight-status', '#auto-source-arrival',
+  '#ldg-distance-status', '#ldg-weight-status', '#auto-source-arrival', '#gear-extension-status',
   '#oei-ceiling', '#rwy-plot-status', '[data-alert-code]', '[data-phase-notice]', '#sl-form-message', '#sl-message', '#sl-sync-status', '#sl-pair-status',
   '#perf-flight-state', '#perf-aircraft', '#perf-suggestion', '#sl-flight', '#perf-message', '[data-phase-error]', '#perf-result > p',
   '[data-option-status]', '#terminal-keyboard-status',
@@ -59,8 +59,9 @@ export function messageFor(node) {
     'Import the OFP or complete the applicable inputs in F3.');
   if (message === 'ENTER · RUNWAY / LDA') return advice('A valid runway identifier and positive LDA are required to compare distances.',
     'Select the arrival runway in F3 and verify LDA against the OFP.');
+  if (message === 'ENTER · GEAR EXT HEIGHT AGL') return advice('The profile needs the configured height of gear extension.', 'Enter HEIGHT AGL in F3 or switch to manual conditions.');
   if (message === 'ENTER · GEAR EXT') return advice('The landing weight limit depends on the conditions at gear extension.',
-    'Enter pressure altitude and OAT at gear extension in F3.');
+    'Set HEIGHT AGL in the F3 profile or enter gear-extension pressure altitude and OAT manually.');
   if (message.startsWith('START NEW REPORT TO USE')) return advice('The draft belongs to an earlier flight.', 'Start a new report to use the current OFP.');
   if (message.startsWith('UTC MUST FOLLOW')) return advice(...alertCatalog['CHECK UTC POINT ORDER']);
   if (/^(ENTER UTC|ENTER FUEL)/.test(message)) return advice('The flight point requires a valid UTC and fuel on board.', 'Use HH:MM for UTC and enter a whole fuel quantity in the selected unit.');

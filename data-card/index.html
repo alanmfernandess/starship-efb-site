@@ -506,7 +506,14 @@
                 <div class="disclosure-body climb-grid">
                   <section class="column" aria-label="Gear extension conditions">
                     <h3>GEAR EXTENSION</h3>
-                    <div class="field-grid">
+                    <button class="auto-setting" id="auto-extension" type="button" aria-pressed="true">USE GEAR EXTENSION PROFILE · YES</button>
+                    <output id="gear-extension-status" class="auto-source" aria-live="polite"></output>
+                    <div id="gear-extension-profile" class="field-grid">
+                      <label class="field"><span class="label">HEIGHT AGL</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-height" data-round-input="round" data-input-unit="length" data-number data-min="0" placeholder="—" inputmode="none" data-keyboard="digits"></label>
+                      <div class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><output id="gear-extension-alt">—</output></div>
+                      <div class="field"><span class="label">OAT</span><span class="unit">°C</span><output id="gear-extension-oat">—</output></div>
+                    </div>
+                    <div id="gear-extension-manual" class="field-grid" hidden>
                       <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="ldg-ext-alt" data-round-input="round" data-input-unit="length" data-min="-2000" data-max="10000" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                       <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="ldg-ext-oat" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
                     </div>
