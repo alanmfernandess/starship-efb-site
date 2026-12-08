@@ -50,3 +50,8 @@ Use o chat **EFB** no projeto **Alan** como histórico de aprovações e referê
 - Validação local: 73 testes aprovados, incluindo classificação e resolução de alertas dos seis módulos.
 
 - Ajuste de paleta: mensagens, indicadores e botões de alerta usam apenas os tons de fósforo verde do CRT. Os botões piscam por inversão de fundo e texto, preservando o destaque fixo com movimento reduzido. Os 73 testes continuam aprovados.
+
+## Vento com rajadas em F1 · 07/12/2026
+
+- O F1 recupera direção e vento sustentado do METAR de origem quando o uplink omite o vento por haver rajadas. Para 30022G32KT, os campos recebem 300° e 22 kt. O grupo completo permanece no METAR exibido. A leitura aceita direção fixa dentro dos limites do campo e não substitui valores estruturados divergentes.
+- Validação local: 74 testes aprovados, incluindo o exemplo, aeroporto divergente, observações RMK, vento variável com rajada e velocidade fora do limite.

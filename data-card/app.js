@@ -15,7 +15,7 @@ import { nadpProfile, NADP_START_AAL_FT, NADP_TOP_AAL_FT } from './src/nadp.js';
 import { OBSTACLE_CLEARANCE_FT } from './src/oei.js';
 import { createUnitControls, readDecimal } from './units.js';
 import { createLandingView } from './landing-view.js';
-import { formatRunwayCrosswind, importWindDirection, runwayWindDirection } from './wind-fields.js';
+import { formatRunwayCrosswind, importTakeoffWind, runwayWindDirection } from './wind-fields.js';
 
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
@@ -400,8 +400,8 @@ uplinkForm.addEventListener('submit', async event => {
     const weather = data.departureWeather;
     importedValue('oat', weather?.oatC);
     importedValue('altitude', weather?.pressureAltitudeFt);
-    importWindDirection($('wind-direction'), weather, data.originMetar, data.origin);
-    importedValue('wind-speed', weather?.windSpeedKt);
+    const windSpeed = importTakeoffWind($('wind-direction'), weather, data.originMetar, data.origin);
+    importedValue('wind-speed', windSpeed);
     cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
     performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);

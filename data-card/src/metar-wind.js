@@ -7,10 +7,18 @@ export function metarBody(report, airportIcao) {
   return remarks < 0 ? tokens : tokens.slice(0, remarks);
 }
 
-export function steadyMetarWind(tokens) {
-  const pattern = /^(\d{3}|VRB)(\d{2,3})(G\d{2,3})?KT$/;
+export function reportedMetarWind(tokens) {
+  const pattern = /^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/;
   const match = tokens?.find(token => pattern.test(token))?.match(pattern);
-  // The runway input represents one sustained speed. Gusts still require explicit entry.
-  if (!match || match[3]) return null;
-  return { from: match[1] === 'VRB' ? 'VRB' : Number(match[1]), speedKt: Number(match[2]) };
+  if (!match) return null;
+  return {
+    from: match[1] === 'VRB' ? 'VRB' : Number(match[1]),
+    speedKt: Number(match[2]),
+    gustKt: match[3] === undefined ? null : Number(match[3]),
+  };
+}
+
+export function steadyMetarWind(tokens) {
+  const wind = reportedMetarWind(tokens);
+  return wind?.gustKt === null ? { from: wind.from, speedKt: wind.speedKt } : null;
 }
