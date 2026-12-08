@@ -744,3 +744,30 @@ select {
     50% { opacity: .32; }
   }
 }
+
+.app button[data-module-attention] {
+  color: var(--attention);
+  background: var(--tube);
+  border-color: var(--attention);
+  box-shadow: inset 0 0 0 1px var(--attention);
+  text-shadow: none;
+}
+.app button[data-module-attention] kbd { color: inherit; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .app button[data-module-attention] {
+    animation: module-attention 1.4s steps(1, end) infinite;
+  }
+  @keyframes module-attention {
+    0%, 100% {
+      color: var(--tube);
+      background: var(--attention);
+      box-shadow: 0 0 6px var(--attention);
+    }
+    50% {
+      color: var(--attention);
+      background: var(--tube);
+      box-shadow: inset 0 0 0 1px var(--attention);
+    }
+  }
+}

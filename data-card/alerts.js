@@ -128,6 +128,30 @@ export function messageFor(node) {
   return null;
 }
 
+const moduleContainers = [
+  '#takeoff-view', '#oei-departure-review', '#cruise-view', '#landing-view',
+  '#oei-arrival-review', '#mmel-view', '#logbook-view', '#performance-view',
+].join(', ');
+
+function moduleFor(node) {
+  const id = node.closest(moduleContainers)?.id;
+  if (id === 'oei-departure-review') return 'takeoff';
+  if (id === 'oei-arrival-review') return 'landing';
+  return id?.replace(/-view$/, '');
+}
+
+export function needsModuleAttention(node, phase, hasFlight, hasInput) {
+  const message = node.textContent.trim();
+  if (!message || node.id === 'rwy-plot-status') return false;
+  // Empty views, ordinary workflow prompts and in-flight saves do not require a correction.
+  if (/^(CHECKS MET(?: · SL CHART)?$|IMPORT STARSHIP OFP$|IMPORT OFP TO SELECT AIRCRAFT$|NO SIMBRIEF AIRCRAFT$|NO OFP IMPORTED$|NO MATCHING ITEMS$|NO (OPEN ITEMS|REPORTS IN HISTORY|MATCHING REPORTS|SAMPLES FOR |FACTOR SUGGESTED)|REPORT PENDING|SYNC PENDING(?: · |$)|WAIT FOR CRUISE SAMPLE SAVE$)/.test(message)
+      || message.endsWith('NO FACTOR SUGGESTED')
+      || (node.id === 'perf-flight-state' && message === 'CONFIRM TOC FIRST')) return false;
+  if (['takeoff', 'landing'].includes(phase) && !hasFlight && !hasInput
+      && /^(ENTER|DATA REQUIRED|FIELD OAT|LANDING WEIGHT REQUIRED)/.test(message)) return false;
+  return Boolean(messageFor(node));
+}
+
 export function createAlerts(dialog) {
   const [title, reason, action] = dialog.querySelectorAll('[data-alert-field]');
   function show(node) {
@@ -157,6 +181,61 @@ export function createAlerts(dialog) {
     }
   }
 
+  const controls = [...document.querySelectorAll('.phase-control')];
+  const uplink = document.getElementById('uplink');
+  const entered = new Set();
+  const invalidFields = new Set();
+
+  function setAttention(control, active) {
+    if (!control || control.hasAttribute('data-module-attention') === active) return;
+    control.toggleAttribute('data-module-attention', active);
+    if (active) control.setAttribute('aria-description', 'Attention required');
+    else control.removeAttribute('aria-description');
+  }
+
+  function refreshAttention() {
+    const activePhase = controls.find(control => control.getAttribute('aria-pressed') === 'true')?.dataset.phase;
+    const hasFlight = document.querySelector('#led.valid') !== null;
+    const pending = new Set();
+    let uplinkError = false;
+    for (const node of document.querySelectorAll(sources)) {
+      if (node.id === 'uplink-status') {
+        uplinkError = Boolean(messageFor(node));
+        continue;
+      }
+      let phase = moduleFor(node);
+      const sharedOption = node.hasAttribute('data-option-status');
+      const keyboard = node.id === 'terminal-keyboard-status';
+      if (sharedOption && node.closest('[hidden]:not(#logbook-view)')) continue;
+      if (keyboard && !node.closest('dialog[open]')) continue;
+      if (!phase && (sharedOption || keyboard)) phase = activePhase;
+      if (phase && needsModuleAttention(node, phase, hasFlight, entered.has(phase))) pending.add(phase);
+    }
+    for (const field of invalidFields) {
+      if (!field.isConnected || !field.willValidate || field.validity.valid) invalidFields.delete(field);
+      else {
+        const phase = moduleFor(field);
+        if (phase) pending.add(phase);
+        else if (field.closest('#uplink-form')) uplinkError = true;
+      }
+    }
+    for (const control of controls) setAttention(control, pending.has(control.dataset.phase));
+    setAttention(uplink, uplinkError);
+  }
+
+  function inputChanged(event) {
+    const phase = moduleFor(event.target);
+    if (phase) entered.add(phase);
+    refreshAttention();
+  }
+
+  document.addEventListener('input', inputChanged);
+  document.addEventListener('change', inputChanged);
+  document.addEventListener('invalid', event => {
+    invalidFields.add(event.target);
+    refreshAttention();
+  }, true);
+
   const observer = new MutationObserver(changes => {
     const modified = new Set();
     for (const { target, addedNodes } of changes) {
@@ -170,10 +249,13 @@ export function createAlerts(dialog) {
       }
     }
     for (const node of modified) update(node);
+    refreshAttention();
   });
   observer.observe(document.body, { childList: true, characterData: true, subtree: true,
-    attributes: true, attributeFilter: ['data-alert-code', 'data-operation-error'] });
+    attributes: true, attributeFilter: ['data-alert-code', 'data-operation-error', 'data-v1-issue',
+      'data-v1-source', 'data-takeoff-issues', 'hidden', 'open', 'aria-pressed'] });
   for (const node of document.querySelectorAll(sources)) update(node);
+  refreshAttention();
   document.addEventListener('click', event => show(event.target.closest('[data-alert-link]')));
   document.addEventListener('keydown', event => {
     if (!['Enter', ' '].includes(event.key) || !event.target.matches('[data-alert-link]')) return;

@@ -42,3 +42,9 @@ Use o chat **EFB** no projeto **Alan** como histórico de aprovações e referê
 - O WAV sintetizado integra o cache offline da publicação. A animação avança independentemente do áudio. Quando há bloqueio de reprodução automática, uma interação durante o boot pode liberar os trechos restantes. A preferência de movimento reduzido continua abrindo o F1 diretamente.
 - Validação: 71 testes locais aprovados. Uma checagem adicional do código de produção simulou os seis trechos de áudio, o terminal, o logotipo, a barra a 100%, `SYSTEM READY`, a abertura do F1 e o caminho de movimento reduzido.
 - Pendências: conferência visual e sonora em navegador real e publicação. A alteração foi aplicada localmente.
+
+## Atenção nos menus F1–F6 · 07/12/2026
+
+- Os alertas que pedem ação sinalizam seus respectivos botões, inclusive em módulos inativos. O indicador se apaga quando a condição é resolvida. A falha global de importação sinaliza SIMBRIEF UPLINK.
+- O destaque alterna texto e fundo com o tom de alerta existente e fica estático com movimento reduzido. Estados normais, buscas vazias e filas transitórias ficam sem destaque. No F1 e F3, os pedidos iniciais de dados passam a sinalizar após um OFP válido ou entrada manual.
+- Validação local: 73 testes aprovados, incluindo classificação e resolução de alertas dos seis módulos.
