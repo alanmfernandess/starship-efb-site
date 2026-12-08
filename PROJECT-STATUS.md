@@ -1,0 +1,44 @@
+# Starship EFB — continuidade do desenvolvimento
+
+EFB para simulação com o Black Square Starship. Referência publicada deste registro: commit `726c28e`. A aplicação publicada fica em `data-card/` no repositório `alanmfernandess/starship-efb-site`.
+
+## Módulos e decisões
+
+| Módulo | Escopo de referência |
+| --- | --- |
+| F1 TO | Desempenho de decolagem, análise de pista, torque estático, OEI e NADP. Os valores de torque dependem de OAT, altitude-pressão e anti-ice. |
+| F2 CRZ | Projeção MNOP de cruzeiro e combustível, tempo estimado e PERF FACTOR. Preserve a distinção entre sugestão MNOP, dados do OFP e medições do simulador. |
+| F3 LDG | Desempenho de pouso, OEI Approach Climb e Two Engines Climb Checks. Identifique as condições de entrada e o alcance de cada cálculo. |
+| F4 MMEL | Consulta ao MMEL. Preserve o vínculo com a referência documental e a identificação da aeronave no OFP. |
+| F5 LOG | Registro e consulta de panes. Preserve os registros persistentes por matrícula e o fluxo de sincronização existente. |
+| F6 PERF | Calibração com medições manuais e histórico por matrícula. A sequência aprovada é TOC, medições de cruzeiro, TOD e descida. Preserve a base MNOP, as medições originais e o fator aplicado. O reset deve se limitar à matrícula selecionada. |
+| F7 W&B | Adiado. O tablet do Black Square já atende a essa função no simulador. |
+
+## Regras de continuidade
+
+- Preserve o design aprovado em fósforo verde, a linguagem visual de terminal, os controles e teclado próprios, os avisos com motivo e ação quando aplicável e o relógio UTC. Consulte o mockup aprovado da mudança antes de editar o visual.
+- Preserve a validação do perfil Starship no uplink e confira as unidades do OFP antes de converter valores.
+- Rastreie cada cálculo alterado à carta, seção ou página, unidades, faixa de aplicação e hipóteses de digitalização. Execute um caso de referência e os testes antes de publicar.
+- Evite reativar propostas adiadas sem aprovação. Para diferenças entre relato histórico e comportamento atual, verifique a implementação e os testes no commit de trabalho.
+
+## Desenvolvimento local
+
+Nesta estação, o projeto de desenvolvimento com testes e referências está em `outputs/starship-takeoff-efb/` dentro do workspace histórico do EFB. Consulte `performance-source.md` nesse projeto para a rastreabilidade das cartas e rode `npm test` ali. A cópia Git usada para publicação fica em `work/github-publish/site/` no mesmo workspace. Confira as duas árvores ao alterar arquivos compartilhados.
+
+Use o chat **EFB** no projeto **Alan** como histórico de aprovações e referências visuais. Inicie cada implementação complexa com o objetivo, o commit de partida e o mockup ou documento aplicável.
+
+## Auditoria de alertas F1–F6 · 07/12/2026
+
+- Inventário atualizado em `outputs/starship-alertas-auditoria.md`. Inclui textos exibidos, condições, ações aplicáveis, variantes com dados dinâmicos e confirmações administrativas. Alterações restritas à documentação.
+- Base conferida em `f38b37e` na árvore de publicação e na árvore local de desenvolvimento. O resumo F1 exibe `CHECKS MET` quando o calculador devolve `PARTIAL`. Em F6, os pontos implementados são OFF → TOC → TOD → ON. A coleta de amostras de cruzeiro abre após TOC e fecha em TOD.
+- Em F2, `BELOW OFP MIN` exige `minimumArrivalFuelLb` e tem `BELOW PLAN` como variante sem esse campo. O gerador local de cruzeiro pode fornecer o mínimo e `data-card/cruise.js` usa o plano no retorno do seu gerador. O cliente publicado lê o dado de uma resposta do endpoint configurado.
+- Validação local concluída com `npm test` em `outputs/starship-takeoff-efb/` (71 passaram). Na árvore de publicação, uma checagem adicional da função de mensagens verificou as explicações dos 29 códigos SQL distintos das migrações locais e 7 casos representativos de alerta, além de `ON PLAN` sem popup.
+- Ficaram pendentes a verificação visual no navegador e a validação com os serviços remotos (SimBrief, incluindo o envio do mínimo de chegada, e Supabase, incluindo fluxos de sincronização e reset). Textos externos de exceções são variáveis por serviço e navegador.
+
+## Boot CRT aprovado · 07/12/2026
+
+- Objetivo e base: aplicar o protótipo aprovado `starship-boot-completo-com-logo.html` sobre `f38b37e`. Implementado nas árvores de desenvolvimento e publicação.
+- Sequência: aquecimento CRT, contagem de memória, leitura da unidade A, logotipo Beechcraft Starship com barra de carregamento, `SYSTEM READY` e abertura do F1. A fase em modo texto dura de 26 a 42 segundos. O ritmo interno e a apresentação do logotipo também variam. O relógio UTC e os efeitos CRT existentes continuam ativos.
+- O WAV sintetizado integra o cache offline da publicação. A animação avança independentemente do áudio. Quando há bloqueio de reprodução automática, uma interação durante o boot pode liberar os trechos restantes. A preferência de movimento reduzido continua abrindo o F1 diretamente.
+- Validação: 71 testes locais aprovados. Uma checagem adicional do código de produção simulou os seis trechos de áudio, o terminal, o logotipo, a barra a 100%, `SYSTEM READY`, a abertura do F1 e o caminho de movimento reduzido.
+- Pendências: conferência visual e sonora em navegador real e publicação. A alteração foi aplicada localmente.

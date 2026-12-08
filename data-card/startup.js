@@ -1,149 +1,175 @@
 import { varyCrt } from './crt-timing.js';
 
-const randomBetween = (min,max) => Math.round(min+(max-min)*Math.random());
+const between = (min, max) => min + (max - min) * Math.random();
 
 export function startTerminal(document) {
   const get = id => document.getElementById(id);
   const startup = get('startup');
   const app = document.querySelector('.app');
   const inner = startup.querySelector('.startup-inner');
-  const diagnostics = get('startup-diagnostics');
-  const tests = [...diagnostics.querySelectorAll('[data-startup-test]')];
-  const diagnosticStatus = get('startup-diagnostic-status');
-  const mark = get('startup-mark');
+  const terminal = get('startup-terminal');
+  const drive = get('startup-drive');
   const progress = get('startup-progress');
-  const status = get('startup-status');
-  const percent = get('startup-percent');
   const clocks = [...document.querySelectorAll('[data-utc-clock]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let timer;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const activationEvents = ['pointerup', 'keydown'];
+  let frame;
   let audio;
-  const activationEvents = ['pointerup','keydown'];
+  let recording;
+  let soundScheduled = false;
+  const lines = [];
 
   function updateClock() {
-    const date = new Date();
-    const text = date.toISOString().slice(11, 19);
+    const text = new Date().toISOString().slice(11, 19);
     for (const clock of clocks) {
       clock.dateTime = text + 'Z';
       clock.textContent = text + ' UTC';
     }
   }
 
-  function bootBeep() {
-    if (startup.hidden || audio?.state !== 'running') return;
-    const at = audio.currentTime;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.type = 'square';
-    oscillator.frequency.value = 415;
-    gain.gain.setValueAtTime(.001,at);
-    gain.gain.exponentialRampToValueAtTime(.035,at+.012);
-    gain.gain.exponentialRampToValueAtTime(.001,at+.07);
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
-    oscillator.start(at);
-    oscillator.stop(at+.08);
-    oscillator.addEventListener('ended',()=>{
-      oscillator.disconnect();
-      gain.disconnect();
-    },{once:true});
-  }
-
-  const Audio = window.AudioContext || window.webkitAudioContext;
   function removeAudioListeners() {
-    for (const event of activationEvents) document.removeEventListener(event,enableSound,true);
-  }
-
-  async function enableSound() {
-    if (!Audio || startup.hidden) return;
-    try {
-      audio ??= new Audio();
-      if (audio.state !== 'running') await audio.resume();
-      if (audio.state === 'running') removeAudioListeners();
-    } catch { /* Autoplay may be blocked until the first interaction. */ }
+    for (const event of activationEvents) document.removeEventListener(event, enableSound, true);
   }
 
   function enter() {
-    clearTimeout(timer);
+    cancelAnimationFrame(frame);
     startup.hidden = true;
     app.inert = false;
-    motion.removeEventListener('change',skipMotion);
+    motion.removeEventListener('change', skipMotion);
     removeAudioListeners();
-    if (audio?.state !== 'closed') audio?.close().catch(()=>{});
+    if (audio && audio.state !== 'closed') audio.close().catch(() => {});
   }
 
   function skipMotion() {
     if (motion.matches) enter();
   }
 
-  function later(fn,min,max) {
-    timer = setTimeout(fn,randomBetween(min,max));
-  }
-
-  function sweep(min,max,update,finish) {
-    let amount = 0;
-    let paused = false;
-    const pauseAt = randomBetween(26,67);
-    function advance() {
-      amount = Math.min(100,amount+randomBetween(min,max));
-      update(amount);
-      if (amount === 100) { later(finish,260,650); return; }
-      const stall=!paused&&amount>=pauseAt;
-      if (stall) paused=true;
-      later(advance,stall?850:130,stall?1850:460);
-    }
-    advance();
-  }
-
-  function presentation() {
-    diagnostics.hidden = true;
-    get('startup-presentation').hidden = false;
-    later(()=>sweep(3,15,amount=>{
-      progress.setAttribute('aria-valuenow',String(amount));
-      percent.textContent = amount+'%';
-      progress.firstElementChild.style.width = amount+'%';
-      mark.style.clipPath = 'inset(0 0 '+(100-Math.min(100,amount*1.55))+'% 0)';
-    },()=>{
-      status.textContent = 'SYSTEM READY';
-      later(enter,1400,2200);
-    }),520,920);
-  }
-
-  function diagnose(index) {
-    const display = tests[index];
-    if (!display) {
-      diagnosticStatus.textContent = 'STARTUP CHECKS COMPLETE';
-      later(presentation,800,1350);
-      return;
-    }
-    bootBeep();
-    const check = display.dataset.startupTest;
-    if (check === 'config') {
-      get('startup-diagnostic-title').textContent = 'SYSTEM FILES';
-      diagnosticStatus.textContent = 'PROCESSING STARTUP FILES';
-    }
-    if (check === 'sector') diagnosticStatus.textContent = 'READING BOOT SECTOR';
-    const memory = check === 'memory' || check === 'extended';
-    sweep(memory?7:18,memory?24:47,amount=>{
-      display.textContent = String(amount).padStart(3,'0')+'%';
-    },()=>{
-      display.textContent = '100% · OK';
-      later(()=>diagnose(index+1),250,530);
-    });
-  }
-
   updateClock();
-  setInterval(updateClock,250);
-  document.addEventListener('visibilitychange',updateClock);
+  setInterval(updateClock, 250);
+  document.addEventListener('visibilitychange', updateClock);
   varyCrt(document.documentElement);
   if (motion.matches) { enter(); return; }
+
+  const warm = between(3800, 5800);
+  let duration = between(26000, 42000);
+  try {
+    const key = 'starship.efb.boot-duration';
+    const previous = Number(sessionStorage.getItem(key));
+    if (Math.abs(duration - previous) < 1000) duration += duration <= 34000 ? 2000 : -2000;
+    sessionStorage.setItem(key, String(duration));
+  } catch { /* Timing remains randomized when storage is unavailable. */ }
+  const finishMemory = duration * between(.35, .45);
+  const startDisk = duration * between(.49, .54);
+  const stopDisk = duration * between(.88, .92);
+  const events = [];
+  const clips = [];
+  const event = (time, apply) => events.push({ time, apply });
+  const clip = (time, offset, length) => clips.push({ time, offset, length });
+  const write = (time, text) => event(time, () => {
+    lines.push(text);
+    terminal.textContent = lines.join('\n');
+  });
+
+  write(warm, 'STARSHIP SYSTEM ROM');
+  write(warm + 220, '');
+  const steps = Array.from({ length: 10 }, () => between(.35, 1.8));
+  const totalWeight = steps.reduce((sum, weight) => sum + weight, 0);
+  let memoryTime = warm + 600;
+  for (const [index, weight] of steps.entries()) {
+    memoryTime += weight / totalWeight * (finishMemory - warm - 600);
+    event(memoryTime, () => {
+      lines[2] = String((index + 1) * 64).padStart(3, ' ') + ' KB OK';
+      terminal.textContent = lines.join('\n');
+    });
+  }
+  clip(finishMemory + 250, 2.19, .115);
+
+  write(startDisk - 800, '');
+  write(startDisk - 530, 'Booting from drive A:');
+  event(startDisk, () => { drive.hidden = false; });
+  clip(startDisk, 2.67, between(.88, 1.20));
+  const diskSpan = stopDisk - startDisk;
+  for (const [part, text, offset, length] of [
+    [.17, 'Reading boot sector... OK', 3.59, 1.05],
+    [.36, 'Loading CONFIG.SYS', 4.81, .63],
+    [.57, 'Loading AUTOEXEC.BAT', 5.41, .67],
+    [.79, 'Loading EFB.EXE', 6.16, 1.01],
+  ]) {
+    const time = startDisk + diskSpan * (part + between(-.035, .035));
+    clip(time - 320, offset, length);
+    write(time, text);
+  }
+  event(stopDisk, () => { drive.hidden = true; });
+  write((stopDisk + duration) / 2 - 200, '');
+  write((stopDisk + duration) / 2, 'STARSHIP EFB READY');
+  event(duration, () => {
+    get('startup-diagnostics').hidden = true;
+    get('startup-presentation').hidden = false;
+  });
+
+  let percent = 0;
+  let loadingTime = duration + between(520, 920);
+  const pauseAt = between(26, 67);
+  let paused = false;
+  while (percent < 100) {
+    percent = Math.min(100, percent + Math.round(between(3, 15)));
+    const amount = percent;
+    event(loadingTime, () => {
+      progress.setAttribute('aria-valuenow', String(amount));
+      progress.firstElementChild.style.width = amount + '%';
+      get('startup-percent').textContent = amount + '%';
+      get('startup-mark').style.clipPath = 'inset(0 0 ' + (100 - Math.min(100, amount * 1.55)) + '% 0)';
+    });
+    const stall = !paused && amount >= pauseAt && amount < 100;
+    if (stall) paused = true;
+    loadingTime += stall ? between(850, 1850) : between(130, 460);
+  }
+  event(loadingTime + 400, () => { get('startup-status').textContent = 'SYSTEM READY'; });
+  event(loadingTime + 400 + between(1400, 2200), enter);
+
+  inner.style.setProperty('--startup-warm', warm + 'ms');
+  inner.hidden = false;
+  const started = performance.now();
+  let index = 0;
+  function advance(now) {
+    while (index < events.length && now - started >= events[index].time) events[index++].apply();
+    if (index < events.length) frame = requestAnimationFrame(advance);
+  }
+
+  async function enableSound() {
+    if (!Audio || startup.hidden || soundScheduled) return;
+    try {
+      audio ??= new Audio();
+      if (audio.state !== 'running') await audio.resume();
+      if (startup.hidden || soundScheduled || audio.state !== 'running') return;
+      recording ??= fetch(new URL('./assets/startup-floppy.wav', import.meta.url))
+        .then(response => {
+          if (!response.ok) throw new Error('Startup audio unavailable');
+          return response.arrayBuffer();
+        })
+        .then(bytes => audio.decodeAudioData(bytes));
+      const buffer = await recording;
+      if (startup.hidden || soundScheduled) return;
+      soundScheduled = true;
+      removeAudioListeners();
+      const elapsed = performance.now() - started;
+      for (const { time, offset, length } of clips) {
+        if (time <= elapsed) continue;
+        const voice = audio.createBufferSource();
+        voice.buffer = buffer;
+        voice.playbackRate.value = between(.85, 1.12);
+        voice.connect(audio.destination);
+        voice.onended = () => voice.disconnect();
+        voice.start(audio.currentTime + (time - elapsed) / 1000, offset, length);
+      }
+    } catch { /* Playback restrictions and unavailable audio do not delay the boot. */ }
+  }
+
+  motion.addEventListener('change', skipMotion);
+  frame = requestAnimationFrame(advance);
   if (Audio) {
-    for (const event of activationEvents) document.addEventListener(event,enableSound,true);
+    for (const event of activationEvents) document.addEventListener(event, enableSound, true);
     enableSound();
   }
-  const warm = randomBetween(3800,5800);
-  inner.style.setProperty('--startup-warm',warm+'ms');
-  inner.hidden = false;
-  motion.addEventListener('change',skipMotion);
-  timer = setTimeout(()=>diagnose(0),warm);
 }
