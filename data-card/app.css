@@ -11,8 +11,8 @@
   --text: #83d58a;
   --rule: #396b40;
   --field: #0c190f;
-  --attention: #ff9286;
-  --qualified: #e9cf93;
+  --attention: var(--beam);
+  --qualified: var(--text);
   --cell: 20px;
   --line: 26px;
   --gap: 1ch;
@@ -155,10 +155,10 @@ button:disabled { opacity: .55; cursor: wait; }
 .led {
   flex: 0 0 .7ch;
   height: .7ch;
-  background: #f66c65;
-  box-shadow: 0 0 6px #f66c6588;
+  background: var(--rule);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.led.valid { background: #6fff89; box-shadow: 0 0 6px #6fff8988; }
+.led.valid { background: var(--beam); box-shadow: 0 0 6px var(--phosphor-halo); }
 .flight-strip {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -48,3 +48,5 @@ Use o chat **EFB** no projeto **Alan** como histórico de aprovações e referê
 - Os alertas que pedem ação sinalizam seus respectivos botões, inclusive em módulos inativos. O indicador se apaga quando a condição é resolvida. A falha global de importação sinaliza SIMBRIEF UPLINK.
 - O destaque alterna texto e fundo com o tom de alerta existente e fica estático com movimento reduzido. Estados normais, buscas vazias e filas transitórias ficam sem destaque. No F1 e F3, os pedidos iniciais de dados passam a sinalizar após um OFP válido ou entrada manual.
 - Validação local: 73 testes aprovados, incluindo classificação e resolução de alertas dos seis módulos.
+
+- Ajuste de paleta: mensagens, indicadores e botões de alerta usam apenas os tons de fósforo verde do CRT. Os botões piscam por inversão de fundo e texto, preservando o destaque fixo com movimento reduzido. Os 73 testes continuam aprovados.
