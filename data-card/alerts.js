@@ -142,7 +142,7 @@ function moduleFor(node) {
 
 export function needsModuleAttention(node, phase, hasFlight, hasInput) {
   const message = node.textContent.trim();
-  if (!message || node.id === 'rwy-plot-status') return false;
+  if (!message || ['rwy-plot-status', 'sl-detail-title'].includes(node.id)) return false;
   // Empty views, ordinary workflow prompts and in-flight saves do not require a correction.
   if (/^(CHECKS MET(?: · SL CHART)?$|IMPORT STARSHIP OFP$|IMPORT OFP TO SELECT AIRCRAFT$|NO SIMBRIEF AIRCRAFT$|NO OFP IMPORTED$|NO MATCHING ITEMS$|NO (OPEN ITEMS|REPORTS IN HISTORY|MATCHING REPORTS|SAMPLES FOR |FACTOR SUGGESTED)|REPORT PENDING|SYNC PENDING(?: · |$)|WAIT FOR CRUISE SAMPLE SAVE$)/.test(message)
       || message.endsWith('NO FACTOR SUGGESTED')
