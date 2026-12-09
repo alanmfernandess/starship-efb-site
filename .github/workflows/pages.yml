@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: alanmfernandess/velocity-xl-performance-planner
-          ref: cce297bd1dbfa59211cd646e9f0e210734df5ac1
+          ref: 9c35cefa772b08a681c04d9778c0cdbd7252f01a
           path: velocity-source
           persist-credentials: false
       - name: Prepare Velocity XL EFB
@@ -84,8 +84,8 @@ jobs:
           condition = 'new URLSearchParams(location.search).get("view") === "efb"'
           assert html.count(condition) == 2
           html = html.replace(condition, 'true')
-          html = html.replace('./efb.css"', './efb.css?v=cce297bd1dbf"')
-          html = html.replace('./js/efb-view.js"', './js/efb-view.js?v=cce297bd1dbf"')
+          html = html.replace('./efb.css"', './efb.css?v=9c35cefa772b"')
+          html = html.replace('./js/efb-view.js"', './js/efb-view.js?v=9c35cefa772b"')
           html = html.replace('<title>Velocity XL Performance Planner</title>', '<title>Velocity XL | EFB</title>')
           page.write_text(html, encoding='utf-8')
           manifest = site / 'manifest.webmanifest'
