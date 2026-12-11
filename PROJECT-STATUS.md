@@ -55,3 +55,9 @@ Use o chat **EFB** no projeto **Alan** como histórico de aprovações e referê
 
 - O F1 recupera direção e vento sustentado do METAR de origem quando o uplink omite o vento por haver rajadas. Para 30022G32KT, os campos recebem 300° e 22 kt. O grupo completo permanece no METAR exibido. A leitura aceita direção fixa dentro dos limites do campo e não substitui valores estruturados divergentes.
 - Validação local: 74 testes aprovados, incluindo o exemplo, aeroporto divergente, observações RMK, vento variável com rajada e velocidade fora do limite.
+
+## F6 · Correção de FLIGHT POINTS · 11/12/2026
+
+- Proposta implementada na árvore de publicação, base `d55aaf576c9b`: EDIT por ponto confirmado, SAVE CORRECTION e CANCEL, mantendo eventos, sequência OFF → TOC → TOD → ON e encerramento original das fases. O carregamento de F6 consulta novamente os pontos persistidos. A correção atua sobre o OFP selecionado, inclusive após ON; a lista HISTORY permanece de consulta.
+- RPC `phase-correct`: valida UTC/FOB com todos os pontos confirmados, inclusive após meia-noite, compara o registro original para evitar sobrescrita concorrente e rejeita conflito de UTC ou combustível com amostras de cruzeiro. Atualiza somente `performance_flights.points`, sem alterar referência, amostras, eventos ou fatores. Migração preparada, ainda não aplicada ao banco de produção.
+- Validação: 13 casos de validação de sequência executados no código da função; testes Node de regressão e de unidades adicionados em `test/flight-points.test.mjs`. Pendentes: execução da suíte completa do workspace local, teste integrado do teclado/interface e migração/RPC em ambiente de teste. Não publicar antes de validar a integração e sincronizar a árvore de desenvolvimento.
