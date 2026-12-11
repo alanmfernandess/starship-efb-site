@@ -740,7 +740,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   get('refresh').addEventListener('click',()=>syncAction('refresh',syncNow));
   const masterDialog = get('master-dialog');
   const masterConfirm = get('master-confirm');
-  let masterAction;
+  let masterAction, masterContext;
   for (const [action,buttonId,title,description] of [
     ['master-reset','master-reset','MASTER RESET F5','Permanently delete all F5 failure reports and operational events for EVERY AIRCRAFT in this private logbook. F6 flight points, samples and factors remain. This cannot be undone.'],
     ['master-reset-all','master-reset-all','FULL F5/F6 DATA RESET','Permanently delete all F5 reports and events AND all F6 flight records, cruise samples and PERF FACTOR history for EVERY AIRCRAFT in this private logbook. Linked devices and EFB settings remain. This cannot be undone.'],
@@ -748,6 +748,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   ]) {
     get(buttonId).addEventListener('click', () => {
       masterAction = action;
+      masterContext=sync.resetContext();
       get('master-title').textContent = title;
       get('master-copy').textContent = description;
       masterConfirm.textContent = 'CONFIRM ' + title;
@@ -755,12 +756,14 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     });
   }
   get('master-cancel').addEventListener('click', () => masterDialog.close());
+  masterDialog.addEventListener('cancel',event=>{if(masterConfirm.disabled)event.preventDefault();});
   masterConfirm.addEventListener('click', async () => {
-    const action = masterAction;
+    if(masterConfirm.disabled)return;
+    const action = masterAction, context=masterContext;
     masterConfirm.disabled = true;
     get('master-cancel').disabled=true;
     try {
-      await sync.masterControl(action);
+      await sync.masterControl(action,context);
       masterDialog.close();
       get('message').textContent = action==='master-reset-all'?'FULL F5/F6 RESET COMPLETE':action === 'master-reset' ? 'LOGBOOK RESET COMPLETE' : 'ALL DEVICES UNLINKED';
     } catch (error) {
@@ -890,5 +893,5 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     }
   }
 
-  return { setFlight, openReport, performance:sync.performance, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
+  return { setFlight, openReport, performance:sync.performance, performanceContext:sync.performanceContext, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
 }

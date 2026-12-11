@@ -6,7 +6,7 @@ const rounded = x => Math.round(x);
 export const formatFactor = (x = 0) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
 
-export function createPerformanceView(root, request, onFactor, units) {
+export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0})) {
   const find = selector => root.querySelector(selector);
   const get = id => find('#perf-' + id);
   const fields = [...root.querySelectorAll('input[name]')];
@@ -24,7 +24,9 @@ export function createPerformanceView(root, request, onFactor, units) {
   const pendingKey = 'starship.efb.performance.pending.v1';
   try {
     const retained = JSON.parse(localStorage.getItem(pendingKey) ?? 'null');
-    if (retained?.id && retained.sample?.tail && Number.isFinite(retained.sample.zfw)) {
+    const context=performanceContext();
+    const sameContext=retained?.context?retained.context.book===context.book&&retained.context.generation===context.generation:context.generation===0;
+    if (sameContext && retained?.id && retained.sample?.tail && Number.isFinite(retained.sample.zfw)) {
       pendingSample = retained.sample;
       draftId = retained.id;
       draftFlight = { id:pendingSample.flight, tail:pendingSample.tail, zfw:pendingSample.zfw, route:pendingSample.route };
@@ -32,7 +34,7 @@ export function createPerformanceView(root, request, onFactor, units) {
       for (const field of fields) { writeSampleField(field,pendingSample[field.name]); field.readOnly = true; }
       stable = pendingSample.stable; ice = pendingSample.antiIce; page = 'review';
       updateToggles();
-    }
+    } else if(retained) localStorage.removeItem(pendingKey);
   } catch { /* The existing report stays available in the database. */ }
   const status = (text, failed = false) => {
     get('message').toggleAttribute('data-operation-error', failed);
@@ -232,7 +234,7 @@ export function createPerformanceView(root, request, onFactor, units) {
     if (!sample || saved || busy || !phases.canCollect() || draftFlight?.id!==flight?.id) return;
     busy=true; get('save').disabled=true;
     pendingSample ??= sample;
-    try { localStorage.setItem(pendingKey,JSON.stringify({ id:draftId,sample:pendingSample })); }
+    try { localStorage.setItem(pendingKey,JSON.stringify({ id:draftId,sample:pendingSample,context:performanceContext() })); }
     catch { /* Database writes remain available when local draft storage is full. */ }
     for (const field of fields) field.readOnly=true;
     status('SAVING TO DATABASE');

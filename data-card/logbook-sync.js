@@ -220,13 +220,16 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     clearLogbookCache(0);
   }
 
-  async function masterControl(action) {
+  function resetContext(){return {book:data.book??null,generation:data.generation};}
+  function performanceContext(){return {book:data.book??null,generation:data.performanceGeneration};}
+  async function masterControl(action, expected) {
     if (!data.book) throw new Error('DEVICE NOT LINKED');
     if (busy) throw new Error('SYNC IN PROGRESS');
+    if(action!=='master-unlink'&&(!expected||expected.book!==data.book||expected.generation!==data.generation))throw new Error('RESET CONFIRMATION STALE');
     if (action === 'master-unlink' && data.pending.length) throw new Error('SYNC PENDING BEFORE UNLINK');
     busy = true;
     try {
-      const result = await deviceRequest(action,action==='master-unlink'?{}:{generation:data.generation});
+      const result = await deviceRequest(action,action==='master-unlink'?{}:{generation:expected.generation});
       if (['master-reset','master-reset-all'].includes(action) && result?.reset && Number.isSafeInteger(result.generation)) {
         observePerformanceGeneration(result);
         clearLogbookCache(result.generation);
@@ -345,6 +348,6 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     }
   }
 
-  return { enqueue, queuedReports, sync, performance, masterControl, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
+  return { enqueue, queuedReports, sync, performance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }
