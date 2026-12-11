@@ -663,7 +663,7 @@
 </section>
 <section id="logbook-view" aria-label="Aircraft technical logbook" hidden>
   <div class="log-title"><h1>F5 · TECHNICAL LOGBOOK</h1><span></span></div>
-  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button></div></div>
+  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button><button type="button" id="sl-log-event">9=LOG EVENT</button></div></div>
   <div class="sl-command"><label for="sl-main-command">OPTION ===&gt;</label><input id="sl-main-command" type="text" autocomplete="off" spellcheck="false" maxlength="3" inputmode="none" data-keyboard="digits"><button id="sl-main-enter" type="button">ENTER</button></div>
   <div class="log-content">
     <section id="sl-aircraft-panel" class="log-wide" aria-label="Aircraft flight records" hidden>
@@ -671,7 +671,7 @@
       <div class="log-actions">
         <button type="button" id="sl-aircraft-select">AIRCRAFT</button>
         <button type="button" id="sl-aircraft-refresh">REFRESH</button>
-        <button type="button" id="sl-aircraft-failures">FAILURE HISTORY</button>
+        <button type="button" id="sl-aircraft-failures">FAILURE HISTORY</button><button type="button" id="sl-aircraft-events">EVENT HISTORY</button>
         <button type="button" id="sl-aircraft-back">RETURN TO THIS FLIGHT</button>
       </div>
       <p id="sl-aircraft-message" role="status"></p>
@@ -679,7 +679,7 @@
       <div id="sl-aircraft-flights"></div>
     </section>
     <section class="log-index" aria-label="Failure records">
-      <nav aria-label="Logbook views"><button type="button" data-view="flight" aria-pressed="true">2=THIS FLIGHT</button><button type="button" data-view="history" aria-pressed="false">3=HISTORY</button></nav>
+      <nav aria-label="Logbook views"><button type="button" data-view="flight" aria-pressed="true">2=THIS FLIGHT</button><button type="button" data-view="history" aria-pressed="false">3=HISTORY</button><button type="button" data-view="events" aria-pressed="false">10=EVENT HISTORY</button></nav>
       <button type="button" id="sl-history-tail" hidden>AIRCRAFT</button>
       <label>SEARCH LOG <input id="sl-search" type="search" placeholder="Failure, tail or airport" inputmode="none" data-keyboard="text"></label>
       <button type="button" id="sl-filter-key">4=STATUS · ALL</button>
@@ -699,6 +699,19 @@
       <div id="sl-related"></div>
       <h3 id="sl-timeline-title">TIMELINE · UTC</h3><ol id="sl-timeline"></ol>
 
+    </section>
+    <section class="log-detail" id="sl-event-editor" aria-labelledby="sl-event-title" hidden>
+      <header><h2 id="sl-event-title">NEW OPERATIONAL EVENT</h2></header>
+      <p id="sl-event-aircraft"></p>
+      <div class="log-fields">
+        <div class="sl-short-field"><span>CATEGORY</span><button type="button" id="sl-event-category">SELECT CATEGORY</button></div>
+        <div class="sl-short-field"><span>FLIGHT PHASE</span><button type="button" id="sl-event-phase">SELECT PHASE</button></div>
+        <label>DATE · UTC <input id="sl-event-date" type="text" maxlength="10" placeholder="YYYY-MM-DD" inputmode="none" data-keyboard="text"></label>
+        <label>TIME · UTC <input id="sl-event-time" type="text" maxlength="5" placeholder="HH:MM" inputmode="none" data-keyboard="time"></label>
+        <label class="log-wide">OBSERVATION · REQUIRED <textarea id="sl-event-description" rows="3" maxlength="240" inputmode="none" data-keyboard="text"></textarea></label>
+        <label class="log-wide">ACTION TAKEN · OPTIONAL <textarea id="sl-event-action" rows="2" maxlength="240" inputmode="none" data-keyboard="text"></textarea></label>
+      </div>
+      <div class="log-actions"><button type="button" class="primary" id="sl-event-save">SAVE EVENT</button><button type="button" id="sl-event-cancel">CANCEL</button></div>
     </section>
     <section class="log-detail" id="sl-editor" aria-labelledby="sl-editor-title" hidden>
       <header><h2 id="sl-editor-title">NEW FAILURE REPORT</h2></header>

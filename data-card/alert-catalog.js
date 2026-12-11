@@ -15,6 +15,8 @@ export const alertCatalog = {
   'NO SAMPLES': ['There are no recorded samples or flight points for this aircraft.'],
   'NO MATCHING REPORTS': ['No reports for this aircraft and view match the current filters.', 'Clear the filters and verify the OFP registration and logbook.'],
   'NO REPORTS FOR THIS FLIGHT': ['The selected flight has no saved reports to display or export.', 'Check the imported flight or open HISTORY.'],
+  'CHECK EVENT DATA': ['The operational event is missing required data or has an invalid UTC date or time.', 'Select a category and flight phase, enter UTC date and time, and describe the event.'],
+  'EVENT CHANGED · REOPEN HISTORY': ['The selected event was modified or removed before this correction was saved.', 'Reopen EVENT HISTORY and review the current record.'],
   'NO OTHER REPORTS FOR THIS FLIGHT': ['There is no other report on this flight to link.'],
   'NO LOCAL REPORTS TO IMPORT': ['There are no unimported reports stored on this device.'],
   'REPORT PENDING': ['The report is queued on this device and has no database receipt yet.', 'Keep the draft or queue intact and retry from F5 SYNC if it remains pending.'],
