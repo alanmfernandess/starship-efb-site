@@ -2,7 +2,8 @@ import { failureCatalog } from './failure-catalog.js';
 import { createTerminalOptions, numberedOptions } from './terminal-options.js';
 import { appendLogEvent, mergeLogbookReports, validLogbookReport, isOperationalEvent, eventCategories, eventPhases, operationalEventRecord, eventFlightValid } from './logbook-model.js';
 import { createLogbookSync } from './logbook-sync.js';
-import { aircraftTails, aircraftSummary } from './aircraft-log.js';
+import { aircraftTails, aircraftSummary, flightRecord } from './aircraft-log.js';
+import { buildFlightReplay } from './flight-replay.js';
 
 export function createLogbook(app, connection, units) {
   const get = id => app.querySelector('#sl-' + id);
@@ -44,6 +45,7 @@ export function createLogbook(app, connection, units) {
   let showEditor = false;
   let editingReport = null;
   let eventDraft=null, eventCategory='', eventPhase='';
+  let replayId=null;
   const form = get('form');
   const inputs = form.elements;
   const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
@@ -108,7 +110,7 @@ export function createLogbook(app, connection, units) {
     }
   }, () => {
     records = [];
-    aircraftGeneration++; remoteTails=[]; flightRows=[]; aircraftFactor=null; aircraftTail=undefined; aircraftState='';
+    aircraftGeneration++; remoteTails=[]; flightRows=[]; aircraftFactor=null; aircraftTail=undefined; aircraftState='';replayId=null;
     reportReceipt = undefined;
     selected = undefined;
     historyTail = undefined;
@@ -225,7 +227,7 @@ export function createLogbook(app, connection, units) {
     }
   }
   function chooseView(next) {
-    if(view==='aircraft'&&next!=='aircraft')aircraftGeneration++;
+    if(view==='aircraft'&&next!=='aircraft'){aircraftGeneration++;replayId=null;}
     view = next;
     eventDraft=null;
     showEditor = false;
@@ -434,6 +436,45 @@ export function createLogbook(app, connection, units) {
       const pair=node('div','');pair.append(node('dt',label),node('dd',String(value)));return pair;
     }));
   }
+  function replayPanel(entry){
+    const panel=node('section','');
+    panel.append(node('h2','FLIGHT REPLAY · '+aircraftTail),node('small','READ-ONLY RECORD RECONSTRUCTION · NOT TELEMETRY'));
+    const replay=buildFlightReplay(entry,aircraftTail,records);
+    if(!replay)return panel;
+    panel.append(node('p',replay.aligned
+      ?'UTC ALIGNMENT TO OFF · F6 POINT DATES NOT RECORDED · ORDER ESTIMATED'+(replay.complete?'':' · FLIGHT INCOMPLETE')
+      :'NO VALID OFF-REFERENCED SEQUENCE · RECORDS SHOWN SEPARATELY'));
+    const groups=[['PREFLIGHT · REPORTED',replay.preflight],['FLIGHT · UTC ORDER',replay.timeline],
+      ['F6 POINTS · UNALIGNED',replay.unorderedPoints],['POSTFLIGHT · REPORTED',replay.postflight],
+      ['UNPLACED RECORDS · CHECK TIME / PHASE',replay.unplaced]];
+    for(const [heading,items] of groups){
+      if(!items.length)continue;
+      panel.append(node('h3',heading));
+      const list=node('ol','');
+      for(const item of items){
+        const row=node('li','');
+        if(item.kind==='POINT'){
+          row.append(node('p',item.time+'Z · '+item.label+' · FOB '+fuel(item.fuel)),node('small',item.event?'F6 EVENT FLAG RECORDED':'F6 CONFIRMED POINT'));
+        }else{
+          const button=node('button',(item.date??'')+' '+item.time+'Z · '+item.kind+' · '+item.label);
+          button.type='button';
+          button.addEventListener('click',()=>{
+            historyTail=aircraftTail;chooseView(item.kind==='EVENT'?'events':'history');selected=item.key;
+            get('search').value='';setFilter('');render();
+          });
+          row.append(button,node('small',item.phase+' · '+item.status));
+          if(item.description)row.append(node('p',item.description));
+          if(item.action)row.append(node('p','ACTION · '+item.action));
+        }
+        list.append(row);
+      }
+      panel.append(list);
+    }
+    if(!replay.timeline.length&&!replay.preflight.length&&!replay.postflight.length&&!replay.unplaced.length&&!replay.unorderedPoints.length)
+      panel.append(node('p','NO RECORDED POINTS OR EVENTS'));
+    return panel;
+  }
+
   function renderAircraft(){
     const tails=aircraftTails(flight.tail,records,remoteTails);
     get('aircraft-select').textContent='AIRCRAFT · '+(aircraftTail??'SELECT');
@@ -455,10 +496,18 @@ export function createLogbook(app, connection, units) {
     ]);
     get('aircraft-flights').replaceChildren();
     if(!available)return;
-    for(const entry of summary.entries){
+    const entries=[...summary.entries];
+    const known=new Set(entries.map(e=>e.id));
+    // Include F5-only flights without adding them to completed-flight or fuel totals.
+    for(const report of records){
+      if(report.tail!==aircraftTail||known.has(report.id))continue;
+      const entry=flightRecord({flight:report.id,points:{}},aircraftTail);
+      if(entry){entries.push(entry);known.add(entry.id);}
+    }
+    for(const entry of entries){
       const section=node('section','');
       section.className='log-detail';
-      section.append(node('h2',entry.route+' · OFP '+entry.ofpDate),node('p',entry.complete?'COMPLETED':'INCOMPLETE'));
+      section.append(node('h2',entry.route+' · OFP '+entry.ofpDate),node('p',entry.complete?'COMPLETED':Object.keys(entry.points).length?'INCOMPLETE':'F5 RECORDS ONLY · NO F6 POINTS'));
       const details=node('dl','');
       const own=records.filter(r=>r.tail===aircraftTail&&r.id===entry.id);
       const readouts=[];
@@ -468,6 +517,11 @@ export function createLogbook(app, connection, units) {
       }
       facts(details,[...readouts,['FLIGHT TIME',duration(entry.minutes)],['FUEL USED',fuel(entry.fuel)],['FAILURE REPORTS',own.filter(r=>!isOperationalEvent(r)).length],['EVENTS',own.filter(isOperationalEvent).length]]);
       section.append(details);
+      const replay=node('button',replayId===entry.id?'CLOSE REPLAY':'FLIGHT REPLAY');
+      replay.type='button';replay.setAttribute('aria-expanded',String(replayId===entry.id));
+      replay.addEventListener('click',()=>{replayId=replayId===entry.id?null:entry.id;renderAircraft();});
+      section.append(replay);
+      if(replayId===entry.id)section.append(replayPanel(entry));
       for(const report of own){
         const button=node('button',report.date+' '+report.time+'Z · '+report.failure);
         button.type='button';
@@ -478,7 +532,7 @@ export function createLogbook(app, connection, units) {
       }
       get('aircraft-flights').append(section);
     }
-    if(!summary.entries.length)get('aircraft-flights').append(node('p','NO F6 FLIGHT RECORDS FOR THIS AIRCRAFT'));
+    if(!entries.length)get('aircraft-flights').append(node('p','NO FLIGHT RECORDS FOR THIS AIRCRAFT'));
   }
   async function loadAircraft(refreshDirectory=true){
     const generation=++aircraftGeneration;
@@ -522,7 +576,7 @@ export function createLogbook(app, connection, units) {
     const tails=aircraftTails(flight.tail,records,remoteTails);
     openOptions({title:'AIRCRAFT DIRECTORY',returnTo:get('aircraft-select'),content,
       options:tails.map((tail,index)=>({code:String(index+1),label:tail,value:tail})),
-      apply:tail=>{aircraftTail=tail;loadAircraft(false);}
+      apply:tail=>{replayId=null;aircraftTail=tail;loadAircraft(false);}
     });
   });
   get('aircraft-refresh').addEventListener('click',()=>{syncNow();loadAircraft();});
@@ -809,7 +863,7 @@ export function createLogbook(app, connection, units) {
 
   function setFlight(data) {
     historyTail=undefined;
-    aircraftGeneration++;flightRows=[];aircraftFactor=null;aircraftState='';
+    aircraftGeneration++;flightRows=[];aircraftFactor=null;aircraftState='';replayId=null;
     flight = data ? {
       id: String(data.generatedAt ?? '') + '/' + data.origin + '/' + data.destination + '/' + (data.registration ?? ''),
       tail: data.registration ?? '—', route: (data.originIata ?? '—') + ' → ' + (data.destinationIata ?? '—'),
