@@ -6,7 +6,7 @@ const rounded = x => Math.round(x);
 export const formatFactor = (x = 0) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
 
-export function createPerformanceView(root, request, onFactor, units) {
+export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0})) {
   const find = selector => root.querySelector(selector);
   const get = id => find('#perf-' + id);
   const fields = [...root.querySelectorAll('input[name]')];
@@ -20,10 +20,13 @@ export function createPerformanceView(root, request, onFactor, units) {
   const active = new Map();
   let flight, draftFlight, snapshot, draftId, pendingSample, saved, stable = false, ice = 'off';
   let page = 'phases', sample, rows = [], phaseRows = [], suggestion, generation = 0, busy = false, committed = false;
+  let resetReloadNeeded=false;
   const pendingKey = 'starship.efb.performance.pending.v1';
   try {
     const retained = JSON.parse(localStorage.getItem(pendingKey) ?? 'null');
-    if (retained?.id && retained.sample?.tail && Number.isFinite(retained.sample.zfw)) {
+    const context=performanceContext();
+    const sameContext=retained?.context?retained.context.book===context.book&&retained.context.generation===context.generation:context.generation===0;
+    if (sameContext && retained?.id && retained.sample?.tail && Number.isFinite(retained.sample.zfw)) {
       pendingSample = retained.sample;
       draftId = retained.id;
       draftFlight = { id:pendingSample.flight, tail:pendingSample.tail, zfw:pendingSample.zfw, route:pendingSample.route };
@@ -31,7 +34,7 @@ export function createPerformanceView(root, request, onFactor, units) {
       for (const field of fields) { writeSampleField(field,pendingSample[field.name]); field.readOnly = true; }
       stable = pendingSample.stable; ice = pendingSample.antiIce; page = 'review';
       updateToggles();
-    }
+    } else if(retained) localStorage.removeItem(pendingKey);
   } catch { /* The existing report stays available in the database. */ }
   const status = (text, failed = false) => {
     get('message').toggleAttribute('data-operation-error', failed);
@@ -231,7 +234,7 @@ export function createPerformanceView(root, request, onFactor, units) {
     if (!sample || saved || busy || !phases.canCollect() || draftFlight?.id!==flight?.id) return;
     busy=true; get('save').disabled=true;
     pendingSample ??= sample;
-    try { localStorage.setItem(pendingKey,JSON.stringify({ id:draftId,sample:pendingSample })); }
+    try { localStorage.setItem(pendingKey,JSON.stringify({ id:draftId,sample:pendingSample,context:performanceContext() })); }
     catch { /* Database writes remain available when local draft storage is full. */ }
     for (const field of fields) field.readOnly=true;
     status('SAVING TO DATABASE');
@@ -318,6 +321,7 @@ export function createPerformanceView(root, request, onFactor, units) {
 
 
   function setFlight(data) {
+    resetReloadNeeded=false;
     if (resetDialog.open) resetDialog.close();
     flight=data?.registration ? { tail:data.registration, zfw:data.zeroFuelWeightLb,
       route:(data.originIata??'—')+' → '+(data.destinationIata??'—'), id:[data.generatedAt,data.origin,data.destination,data.registration].join('/'),
@@ -328,6 +332,24 @@ export function createPerformanceView(root, request, onFactor, units) {
     if (draftFlight && draftFlight.id!==flight?.id && committed) status('DRAFT RETAINED · '+draftFlight.tail+' · '+draftFlight.route);
     return load(page==='history');
   }
-  function open() { if (!draftFlight) draft(); phases.retry(); show(page); }
-  return { setFlight,open,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },factor:tail=>active.get(tail)?.factor ?? 0 };
+  function resetAll(){
+    generation++;
+    resetReloadNeeded=true;
+    active.clear();rows=[];phaseRows=[];suggestion=undefined;
+    if(resetDialog.open)resetDialog.close();
+    draft();committed=false;
+    phases.setFlight(null);
+    get('result').replaceChildren();
+    get('save').disabled=true;
+    renderHistory();
+    show('phases');onFactor();
+    status('PERFORMANCE RESET REOPEN F6');
+  }
+  function open() {
+    if(resetReloadNeeded){resetReloadNeeded=false;phases.setFlight(flight);load(false);status('');}
+    else phases.retry();
+    if (!draftFlight) draft();
+    show(page);
+  }
+  return { setFlight,open,resetAll,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },factor:tail=>active.get(tail)?.factor ?? 0 };
 }
