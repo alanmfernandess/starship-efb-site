@@ -5,6 +5,24 @@ const intervals = [['CLIMB','off','toc','climb'],['CRUISE','toc','tod','cruise']
 const make = (tag,text='') => Object.assign(document.createElement(tag),{textContent:text});
 export const elapsedFrom = (anchor,utc) => (parseClock(utc)-parseClock(anchor)+1440)%1440;
 
+// Validate the entire candidate sequence, including points after the corrected stage.
+export function correctionError(points,stage,point) {
+  if (!stages.includes(stage) || !points[stage]) return 'POINT NOT CONFIRMED';
+  if (!Number.isFinite(parseClock(point.utc)) || !Number.isInteger(point.fuel) || point.fuel<0 || point.fuel>99999)
+    return 'INVALID UTC OR FUEL';
+  const candidate={...points,[stage]:{...points[stage],utc:point.utc,fuel:point.fuel}};
+  for (let i=1;i<stages.length;i++) {
+    const key=stages[i], next=candidate[key], previous=candidate[stages[i-1]];
+    if (!next) continue;
+    if (!previous || !candidate.off) return 'CONFIRM PREVIOUS POINT FIRST';
+    const elapsed=elapsedFrom(candidate.off.utc,next.utc);
+    if (!Number.isFinite(elapsed) || elapsed<=elapsedFrom(candidate.off.utc,previous.utc) || elapsed>720)
+      return 'CHECK UTC POINT ORDER';
+    if (next.fuel>previous.fuel) return 'CHECK FOB POINT ORDER';
+  }
+  return null;
+}
+
 function notice(text) {
   const entry = make('p',text);
   entry.dataset.phaseNotice = '';
@@ -44,6 +62,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   const rows=[...root.querySelectorAll('[data-flight-point]')];
   const state=get('flight-state');
   let flight, points={}, loaded=false, pending=false, token=0;
+  let editing=null;
   let attention;
   let loadError;
 
@@ -62,18 +81,47 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     rows.forEach((row,i)=>{
       const stage=stages[i];
       const value=points[stage];
-      const enabled=!!flight&&loaded&&!pending&&!value&&(i===0||!!points[stages[i-1]]);
+      const correcting=editing?.stage===stage;
+      const enabled=!!flight&&loaded&&!pending&&(correcting||(!editing&&!value&&(i===0||!!points[stages[i-1]])));
       const utc=row.querySelector('[data-phase-utc]');
       const fuel=row.querySelector('[data-phase-fuel]');
       const event=row.querySelector('[data-phase-event]');
-      if (value) { utc.value=value.utc; units.write(fuel,value.fuel); setEvent(event,!!value.event); }
+      if (value&&!correcting) { utc.value=value.utc; units.write(fuel,value.fuel); setEvent(event,!!value.event); }
       utc.readOnly=fuel.readOnly=!enabled;
-      if(event)event.disabled=!enabled;
-      row.querySelector('[data-confirm-point]').disabled=!enabled;
-      row.querySelector('[data-confirm-point]').textContent=value ? stage.toUpperCase()+' CONFIRMED' : 'CONFIRM '+stage.toUpperCase();
+      if(event)event.disabled=!enabled||correcting;
+      const confirm=row.querySelector('[data-confirm-point]');
+      const edit=row.querySelector('[data-edit-point]');
+      confirm.disabled=!enabled;
+      confirm.textContent=correcting?'SAVE CORRECTION':value?stage.toUpperCase()+' CONFIRMED':'CONFIRM '+stage.toUpperCase();
+      edit.hidden=!value;
+      edit.disabled=!loaded||pending||!!editing&&!correcting;
+      edit.textContent=correcting?'CANCEL':'EDIT '+stage.toUpperCase();
     });
     get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference,weight));
     onChange(points);
+  }
+
+  async function correct(stage,point,row) {
+    if (pending || !flight || isSaving() || editing?.stage!==stage) return;
+    const current=flight, expected=editing.expected;
+    const error=row.querySelector('[data-phase-error]');
+    const issue=correctionError(points,stage,point);
+    if(issue){error.textContent=issue;return;}
+    pending=true; notify();
+    error.textContent='SAVING TO DATABASE';
+    try {
+      const response=await request('phase-correct',{tail:current.tail,flight:current.id,stage,
+        point:{utc:point.utc,fuel:point.fuel},expected});
+      if(flight!==current)return;
+      if(!response?.points?.[stage])throw new Error('REQUEST FAILED');
+      points=response.points;
+      editing=null;
+      error.textContent='';
+    } catch(e) {
+      if(flight===current)error.textContent=e.message.toUpperCase();
+    } finally {
+      if(flight===current){pending=false;notify();}
+    }
   }
 
   async function save(stage,point,row,abandon=false) {
@@ -130,6 +178,19 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
 
   rows.forEach((row,index)=>{
     const stage=stages[index];
+    const edit=make('button','EDIT '+stage.toUpperCase());
+    edit.type='button';
+    edit.dataset.editPoint='';
+    edit.hidden=true;
+    row.querySelector('[data-phase-error]').before(edit);
+    edit.addEventListener('click',()=>{
+      if(pending||!loaded||!points[stage]||isSaving())return;
+      if(editing?.stage===stage){editing=null;row.querySelector('[data-phase-error]').textContent='';notify();return;}
+      if(editing)return;
+      editing={stage,expected:{...points[stage]}};
+      row.querySelector('[data-phase-error]').textContent='';
+      notify();
+    });
     const eventToggle=row.querySelector('[data-phase-event]');
     eventToggle?.addEventListener('click',()=>
       setEvent(eventToggle,eventToggle.getAttribute('aria-pressed')!=='true'));
@@ -141,7 +202,8 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       const previous=points[stages[index-1]];
       const elapsed=points.off&&elapsedFrom(points.off.utc,utc);
       if (!Number.isFinite(parseClock(utc))) { error.textContent='ENTER UTC AS HH:MM'; return; }
-      if (!/^\d{1,5}$/.test(fuelText) || point.fuel > 99999) { error.textContent='ENTER FUEL IN WHOLE '+units.label('weight').toUpperCase(); return; }
+      if (!/^\d{1,5}$/.test(fuelText) || !Number.isInteger(point.fuel) || point.fuel<0 || point.fuel > 99999) { error.textContent='ENTER FUEL IN WHOLE '+units.label('weight').toUpperCase(); return; }
+      if (editing?.stage===stage) { if(isSaving()){error.textContent='WAIT FOR CRUISE SAMPLE SAVE';return;} correct(stage,point,row);return; }
       if (previous && (elapsed<=elapsedFrom(points.off.utc,previous.utc)||elapsed>720)) {
         error.textContent='UTC MUST FOLLOW '+stages[index-1].toUpperCase()+' WITHIN 12 H OF OFF'; return;
       }
@@ -158,7 +220,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
 
   async function setFlight(next){
     const serial=++token;
-    flight=next;points={};loaded=false;pending=false;loadError=undefined;
+    flight=next;points={};loaded=false;pending=false;editing=null;loadError=undefined;
     if(dialog.open)dialog.close();
     for(const row of rows){
       row.querySelector('[data-phase-utc]').value='';
@@ -179,6 +241,22 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     }
   }
 
+  async function refreshSaved(){
+    if(!flight||pending||editing)return;
+    if(!loaded){return setFlight(flight);}
+    const current=flight, prior=points, serial=++token;
+    try{
+      const data=await request('phase-read',{tail:current.tail,flight:current.id});
+      if(flight===current&&serial===token&&points===prior&&!pending&&!editing){
+        points=data?.points??{};notify();
+      }
+    }catch(error){
+      if(flight===current&&serial===token&&points===prior&&!pending&&!editing){
+        state.textContent='FLIGHT POINTS UNAVAILABLE · '+error.message.toUpperCase();
+      }
+    }
+  }
+
   return {setFlight,refreshUnits:notify,points:()=>points,canCollect:()=>loaded&&!!points.toc&&!points.tod,
-    retry:()=>{if(flight&&!loaded)setFlight(flight);}};
+    retry:refreshSaved};
 }
