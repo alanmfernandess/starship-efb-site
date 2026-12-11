@@ -1,4 +1,5 @@
 import { elapsedFrom } from './performance-phases.js';
+import { isOperationalEvent } from './logbook-model.js';
 
 export function aircraftTails(active,reports,remote) {
   return [...new Set([active,...reports.map(r=>r.tail),...remote].filter(t=>typeof t==='string'&&/^[A-Z0-9][A-Z0-9-]{0,15}$/.test(t)))].sort();
@@ -26,5 +27,5 @@ export function aircraftSummary(tail,flights,reports) {
   return {entries,completed:completed.length,minutes:completed.reduce((n,f)=>n+(f.minutes??0),0),
     timed:completed.filter(f=>f.minutes!==null).length,
     fuel:completed.reduce((n,f)=>n+(f.fuel??0),0),fueled:completed.filter(f=>f.fuel!==null).length,
-    reports:own.length,open:own.filter(r=>r.status==='OPEN').length};
+    reports:own.filter(r=>!isOperationalEvent(r)).length,open:own.filter(r=>!isOperationalEvent(r)&&r.status==='OPEN').length,events:own.filter(isOperationalEvent).length};
 }
