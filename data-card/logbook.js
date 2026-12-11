@@ -161,7 +161,7 @@ export function createLogbook(app, connection, units) {
       && [record.failure,record.route,record.tail,record.symptom,record.context].join(' ').toUpperCase().includes(search));
     const report = matches.find(record => record.key === selected) ?? matches[0];
     selected = report?.key;
-    get('count').textContent = matches.length + ' REPORT' + (matches.length === 1 ? '' : 'S');
+    get('count').textContent = matches.length + (view==='events'?' EVENT':' REPORT') + (matches.length === 1 ? '' : 'S');
     get('list').replaceChildren(...matches.map(record => {
       const item = node('li','');
       const button = node('button','');
@@ -176,9 +176,9 @@ export function createLogbook(app, connection, units) {
     get('detail').hidden = !!eventDraft || editing && showEditor;
     get('detail-title').textContent = report?.failure ?? (search || filter ? 'NO MATCHING REPORTS'
       : view === 'flight' ? 'NO REPORTS FOR THIS FLIGHT'
-      : view === 'open' ? 'NO OPEN ITEMS' : 'NO REPORTS IN HISTORY');
+      : view === 'open' ? 'NO OPEN ITEMS' : view==='events'?'NO EVENTS FOR THIS AIRCRAFT':'NO REPORTS IN HISTORY');
     get('detail-title').dataset.alertCode = report ? '' : get('detail-title').textContent;
-    get('empty-history').hidden = !!report || view === 'history' || !!search || !!filter;
+    get('empty-history').hidden = !!report || ['history','events'].includes(view) || !!search || !!filter;
     const event=isOperationalEvent(report);
     get('status').textContent = event?'RECORDED':statusLabel(report?.status ?? '');
     get('edit').textContent=event?'EDIT EVENT':'EDIT REPORT';

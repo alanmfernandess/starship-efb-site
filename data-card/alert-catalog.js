@@ -11,6 +11,7 @@ export const alertCatalog = {
   'MMEL ITEM UNAVAILABLE': ['The selected record could not be found in the bundled MMEL.', 'Return to the index and select the item again.'],
   'NO OFP IMPORTED': ['No flight is loaded for this report.', 'Import the Starship OFP using UPLINK.'],
   'NO OPEN ITEMS': ['The selected aircraft has no open items in this logbook.'],
+  'NO EVENTS FOR THIS AIRCRAFT': ['There are no operational events recorded for the selected aircraft.'],
   'NO REPORTS IN HISTORY': ['There are no reports for this aircraft in the current logbook.', 'Verify the registration and logbook in F5.'],
   'NO SAMPLES': ['There are no recorded samples or flight points for this aircraft.'],
   'NO MATCHING REPORTS': ['No reports for this aircraft and view match the current filters.', 'Clear the filters and verify the OFP registration and logbook.'],
