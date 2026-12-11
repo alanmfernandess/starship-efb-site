@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { aircraftTails, flightRecord, aircraftSummary } from '../data-card/aircraft-log.js';
+const a={"flight":"1796958000/CYBD/CYVR/N2000","points":{"off":{"utc":"23:30","fuel":3200},"on":{"utc":"00:50","fuel":1980}}}, b={"flight":"1796958000/CYBD/CYVR/N2001","points":{"off":{"utc":"23:30","fuel":4200},"on":{"utc":"00:50","fuel":2900}}}, c={"flight":"1796959000/CYVR/CYBD/N2000","points":{"off":{"utc":"05:00","fuel":3000}}}, reports=[{"tail":"N2000","status":"OPEN"},{"tail":"N2000","status":"RESOLVED"},{"tail":"N2001","status":"OPEN"},{"tail":"—","status":"OPEN"}];
+test('directory includes failure-free aircraft',()=>assert.deepEqual(aircraftTails('N2002',reports,['N2003','N2000','—']),['N2000','N2001','N2002','N2003']));
+test('aircraft isolation',()=>assert.deepEqual(aircraftSummary('N2000',[a,b,c],reports).entries.map(x=>x.id),[a.flight,c.flight]));
+test('midnight',()=>assert.equal(flightRecord(a,'N2000').minutes,80));
+test('fuel',()=>assert.equal(flightRecord(a,'N2000').fuel,1220));
+test('partial excluded from completed',()=>assert.equal(aircraftSummary('N2000',[a,c],reports).completed,1));
+test('dedup',()=>assert.equal(aircraftSummary('N2000',[a,a],reports).completed,1));
+test('open reports per tail',()=>assert.equal(aircraftSummary('N2000',[a,b],reports).open,1));
+test('foreign tail rejected',()=>assert.equal(flightRecord(b,'N2000'),null));
+test('F6 correction reflected',()=>assert.equal(flightRecord({...a,points:{...a.points,off:{utc:'23:35',fuel:3300}}},'N2000').fuel,1320));
+test('partial time unknown',()=>assert.equal(flightRecord(c,'N2000').minutes,null));
+test('no invented fuel',()=>assert.equal(flightRecord({...a,points:{off:{utc:'23:30'},on:{utc:'00:50',fuel:1980}}},'N2000').fuel,null));
+test('invalid time excluded',()=>assert.equal(flightRecord({...a,points:{off:{utc:'23:30',fuel:3200},on:{utc:'23:20',fuel:1980}}},'N2000').minutes,null));
+test('second tail own statistics',()=>assert.equal(aircraftSummary('N2001',[a,b,c],reports).fuel,1300));
