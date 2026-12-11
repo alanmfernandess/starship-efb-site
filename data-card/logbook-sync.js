@@ -1,6 +1,6 @@
-export function createLogbookSync(config, onChange, clearReports = () => {}) {
+export function createLogbookSync(config, onChange, clearReports = () => {}, clearPerformance = () => {}) {
   const key = 'starship.efb.logbook.sync.v1';
-  let data = { session: null, owner: null, cursor: 0, pending: [], known: [], generation: 0 };
+  let data = { session: null, owner: null, cursor: 0, pending: [], known: [], generation: 0, performanceGeneration: 0 };
   try { data = { ...data, ...JSON.parse(localStorage.getItem(key) ?? '{}') }; } catch {}
   const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,'0')).join('');
   let pairing = {};
@@ -68,15 +68,30 @@ export function createLogbookSync(config, onChange, clearReports = () => {}) {
     });
   }
 
+  function observePerformanceGeneration(result) {
+    const next=result?.performanceGeneration;
+    if(!Number.isSafeInteger(next)||next<0)return false;
+    if(next<data.performanceGeneration)return true; // delayed response from before a reset
+    if(next===data.performanceGeneration)return !!result.performanceReset;
+    data.performanceGeneration=next;
+    clearPerformance();
+    save();
+    return true;
+  }
+
   async function performance(action, values) {
     if (!data.book) {
       if (['read','phase-read','aircraft-list','aircraft-flights'].includes(action)) return null;
       if (action === 'factor-master-reset') throw new Error('DEVICE NOT LINKED');
       await startBook();
     }
-    return request('/rest/v1/rpc/starship_aircraft_performance', {
-      method:'POST', body:{ p:{ ...values, action, secret:deviceKey() } },
+    const book=data.book, generation=data.performanceGeneration;
+    const result=await request('/rest/v1/rpc/starship_aircraft_performance', {
+      method:'POST', body:{ p:{ ...values, action, secret:deviceKey(), performanceGeneration:generation } },
     });
+    if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
+      throw new Error('PERFORMANCE RESET REOPEN F6');
+    return result;
   }
 
   function acceptPairing(status, created = false) {
@@ -94,6 +109,7 @@ export function createLogbookSync(config, onChange, clearReports = () => {}) {
     waiting = null;
     if (data.waiting) { delete data.waiting; save(); }
     pairing = status;
+    observePerformanceGeneration(status);
     notify();
   }
 
@@ -199,6 +215,8 @@ export function createLogbookSync(config, onChange, clearReports = () => {}) {
     waiting = null;
     pairing = {};
     checked = false;
+    data.performanceGeneration=0;
+    clearPerformance();
     clearLogbookCache(0);
   }
 
@@ -208,8 +226,9 @@ export function createLogbookSync(config, onChange, clearReports = () => {}) {
     if (action === 'master-unlink' && data.pending.length) throw new Error('SYNC PENDING BEFORE UNLINK');
     busy = true;
     try {
-      const result = await deviceRequest(action);
-      if (action === 'master-reset' && result?.reset && Number.isSafeInteger(result.generation)) {
+      const result = await deviceRequest(action,action==='master-unlink'?{}:{generation:data.generation});
+      if (['master-reset','master-reset-all'].includes(action) && result?.reset && Number.isSafeInteger(result.generation)) {
+        observePerformanceGeneration(result);
         clearLogbookCache(result.generation);
         checked = true;
       } else if (action === 'master-unlink' && result?.unlinked) {
@@ -227,6 +246,7 @@ export function createLogbookSync(config, onChange, clearReports = () => {}) {
     do {
       const batch = data.pending.slice(0,25);
       const response = await deviceRequest('sync', { changes:batch, cursor:data.cursor, generation:data.generation });
+      observePerformanceGeneration(response);
       if (response.reset) {
         rows = undefined;
         clearLogbookCache(response.generation);

@@ -22,7 +22,7 @@ const form = $('takeoff');
 const alerts = createAlerts($('efb-alert'));
 bindTerminalKeyboard($('terminal-keyboard'));
 const units = createUnitControls(document.querySelector('main'));
-const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset, units);
+const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset, units, ()=>performance.resetAll());
 const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise, units);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {

@@ -20,6 +20,7 @@ export function createPerformanceView(root, request, onFactor, units) {
   const active = new Map();
   let flight, draftFlight, snapshot, draftId, pendingSample, saved, stable = false, ice = 'off';
   let page = 'phases', sample, rows = [], phaseRows = [], suggestion, generation = 0, busy = false, committed = false;
+  let resetReloadNeeded=false;
   const pendingKey = 'starship.efb.performance.pending.v1';
   try {
     const retained = JSON.parse(localStorage.getItem(pendingKey) ?? 'null');
@@ -318,6 +319,7 @@ export function createPerformanceView(root, request, onFactor, units) {
 
 
   function setFlight(data) {
+    resetReloadNeeded=false;
     if (resetDialog.open) resetDialog.close();
     flight=data?.registration ? { tail:data.registration, zfw:data.zeroFuelWeightLb,
       route:(data.originIata??'—')+' → '+(data.destinationIata??'—'), id:[data.generatedAt,data.origin,data.destination,data.registration].join('/'),
@@ -328,6 +330,24 @@ export function createPerformanceView(root, request, onFactor, units) {
     if (draftFlight && draftFlight.id!==flight?.id && committed) status('DRAFT RETAINED · '+draftFlight.tail+' · '+draftFlight.route);
     return load(page==='history');
   }
-  function open() { if (!draftFlight) draft(); phases.retry(); show(page); }
-  return { setFlight,open,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },factor:tail=>active.get(tail)?.factor ?? 0 };
+  function resetAll(){
+    generation++;
+    resetReloadNeeded=true;
+    active.clear();rows=[];phaseRows=[];suggestion=undefined;
+    if(resetDialog.open)resetDialog.close();
+    draft();committed=false;
+    phases.setFlight(null);
+    get('result').replaceChildren();
+    get('save').disabled=true;
+    renderHistory();
+    show('phases');onFactor();
+    status('PERFORMANCE RESET REOPEN F6');
+  }
+  function open() {
+    if(resetReloadNeeded){resetReloadNeeded=false;phases.setFlight(flight);load(false);status('');}
+    else phases.retry();
+    if (!draftFlight) draft();
+    show(page);
+  }
+  return { setFlight,open,resetAll,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },factor:tail=>active.get(tail)?.factor ?? 0 };
 }
