@@ -21,8 +21,8 @@ const $ = id => document.getElementById(id);
 const form = $('takeoff');
 const alerts = createAlerts($('efb-alert'));
 bindTerminalKeyboard($('terminal-keyboard'));
-const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset);
 const units = createUnitControls(document.querySelector('main'));
+const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset, units);
 const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise, units);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
@@ -446,6 +446,7 @@ for (const kind of ['length','weight']) {
   select.addEventListener('change',()=>{
     units.select(kind,select.value);
     performance.unitChanged();
+    logbook.unitChanged();
     refresh();
   });
 }
