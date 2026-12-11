@@ -495,6 +495,8 @@ export function createLogbook(app, connection, units) {
     }
   }
   get('aircraft').addEventListener('click',()=>{
+    if(!get('catalog').hidden)get('catalog-back').click();
+    for(const page of ['sync-page','note-page','export-page'])switchPage(page,false);
     chooseView('aircraft');
     aircraftTail=flight.tail!=='—'?flight.tail:aircraftTail;
     render();loadAircraft();
