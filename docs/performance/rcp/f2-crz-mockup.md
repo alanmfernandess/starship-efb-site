@@ -1,6 +1,6 @@
-# F2 CRZ — mockup e contrato de integração (proposta)
+# F2 CRZ — mockup aprovado e contrato de integração (proposta técnica)
  
-Base e1984f810bc75463e3a466d00c71998e91984152; PR #6 draft. Não altera data-card/ nem Edge Function. Simulação exclusivamente. Mockup sujeito à aprovação do proprietário. Todos os números de exemplo são sintéticos, não voo ativo.
+Base e1984f810bc75463e3a466d00c71998e91984152; PR #6 draft. Não altera data-card/ nem Edge Function. Simulação exclusivamente. Mockup visual aprovado por Alan em 11/12/2026 (BRT), nesta conversa, com a resposta «Aprovado.» à solicitação de aprovação visual. A aprovação abrange a referência visual e o fluxo demonstrado; não equivale à liberação da base RCP, aprovação de migração F6, integração em main ou autorização de deploy. Todos os números de exemplo são sintéticos, não voo ativo.
 
 ## Layout
 
@@ -21,4 +21,4 @@ Edge Function simbrief-uplink v17, ACTIVE, leitura direta (sem chamada de uplink
 
 ## Gates
 
-Aprovação do mockup e critérios finais; OFP real anonimizado (JSON navlog completo e fuel/weights/times, não PDF sozinho), testes de arredondamentos/step climbs, fonte RCP e quarentena, agregação, decisão F6, regressão integral/teclado/PWA e autorização de publicação. Não alterar runtime antes dos gates. Sem acesso a um OFP real anonimizado nesta sessão; não inventar validação.
+Aprovação visual do mockup concluída; critérios técnicos finais ainda pendentes; OFP real anonimizado (JSON navlog completo e fuel/weights/times, não PDF sozinho), testes de arredondamentos/step climbs, fonte RCP e quarentena, agregação, decisão F6, regressão integral/teclado/PWA e autorização de publicação. Não alterar runtime antes dos gates. Sem acesso a um OFP real anonimizado nesta sessão; não inventar validação.

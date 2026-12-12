@@ -94,9 +94,14 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 
 ## RCP — mockup F2 e contrato de uplink · 11/12/2026 BRT
 
-- Base e1984f810bc75463e3a466d00c71998e91984152; proposta visual em `docs/performance/rcp/f2-crz-mockup.md` aguarda aprovação. Mantém F2 CRT, MNOP padrão, comparação nominal separada do PERF FACTOR e seleção manual; RCP continua não aprovado para runtime. F6 não deve misturar amostras. Nenhuma alteração visual funcional.
+- Base e1984f810bc75463e3a466d00c71998e91984152; referência visual em `docs/performance/rcp/f2-crz-mockup.md` aprovada por Alan em 11/12/2026 (BRT). Mantém F2 CRT, MNOP padrão, comparação nominal separada do PERF FACTOR e seleção manual; RCP continua não aprovado para runtime. F6 não deve misturar amostras. Nenhuma alteração visual funcional.
 - Edge Function simbrief-uplink v17 ACTIVE consultada em modo leitura: mínimo = min_takeoff - enroute_burn, com consistência de extra_optional/plan_takeoff e tolerância 5 lb. GitHub cruise.js diverge no alvo vsPlanLb e não possui minimumArrivalFuelLb; tabela MNOP idêntica. 8/8 casos sintéticos executados sobre fonte implantada recuperada (sem chamada live), evidência em `uplink-minimum-evidence.json`. Sem OFP real anonimizado localizado; validação E2E pendente. Reconciliar fontes antes de integração, não inferir mínimo de plan_landing. Sem alteração Supabase/deploy.
-- Próxima ação: aprovação mockup e política de seleção; obter OFP JSON anonimizado, validar metodologia e dados RCP, completar agregações, contrato e isolamento F6, regressão e autorização de publicação. Main e último deploy 56e2114 inalterados.
+- Próxima ação: implementar e validar em branch isolada a referência visual aprovada, preservando o bloqueio RCP e a lógica MNOP; obter OFP JSON anonimizado, validar metodologia e dados RCP, completar agregações, contrato e isolamento F6, regressão e autorização de publicação. Main e último deploy 56e2114 inalterados.
+
+## RCP — aprovação visual F2 CRZ · 11/12/2026 BRT
+
+- Alan respondeu «Aprovado.» à solicitação de aprovação visual do mockup F2 CRZ apresentado no chat. Referência: commit 24c17a3ba8ee987e9be60befe600c5223d3ef07c, PR #6 draft e `docs/performance/rcp/f2-crz-mockup.md`. A aprovação cobre o layout e o fluxo demonstrado, preservando o CRT monocromático, seleção manual e comparação nominal. Não implica aprovação de dados RCP para runtime, alteração das equações, migração F6 ou autorização de publicação.
+- Próximo ciclo: preparar implementação isolada, reconciliar o contrato de mínimo de chegada com a Edge Function existente, completar agregações RCP e validar OFP real anonimizado. Manter RCP indisponível para seleção efetiva até validação técnica e isolamento das amostras F6; manter MNOP e seu PERF FACTOR. Testes integrais, teclado/navegador/PWA e autorização de publicação continuam pendentes. Nenhuma alteração funcional nesta aprovação.
 
 ## Histórico técnico preservado
 
