@@ -1,5 +1,5 @@
 import { createAlerts } from './alerts.js';
-import { cruiseComparisonView } from './cruise-comparison.js';
+import { cruiseComparisonView, qualifiedRcpView } from './cruise-comparison.js';
 import { applyCruiseFactor } from './perf-model.js';
 import { createPerformanceView, formatFactor } from './performance-view.js';
 import { bindTerminalKeyboard } from './terminal-keyboard.js';
@@ -91,12 +91,18 @@ function flightDuration(seconds) {
 
 function renderCruiseComparison(basePlan, antiIce, hasRoute) {
   const objective = form.elements.cruiseObjective.value;
-  const comparison = cruiseComparisonView({ basePlan, research: cruisePlan?.research, antiIce, objective, hasRoute });
-  // Research payloads cannot select a regime or affect MNOP/F6.
-  form.elements.cruiseMode.value = comparison.activeMode;
-  $('cruise-mode-rcp').disabled = !comparison.rcpSelectable;
-  $('cruise-suggested-mode').textContent = comparison.suggestedMode ?? '—';
-  $('cruise-release-status').textContent = hasRoute ? 'RCP DATA NOT APPROVED' : 'IMPORT STARSHIP OFP';
+  const qualified = qualifiedRcpView({basePlan,payload:cruisePlan?.research,antiIce,objective,hasRoute,
+    tail:cruisePlan?.tail,flightId:cruisePlan?.flightId,context:logbook.performanceContext(),
+    capability:typeof performance.setPlannedMode==='function'?performance.rcpCapability?.():null});
+  const comparison = qualified.comparison ?? cruiseComparisonView({basePlan,research:cruisePlan?.research,antiIce,objective,hasRoute});
+  const selected = form.elements.cruiseMode.value==='RCP';
+  // Do not silently switch an already-selected RCP case to MNOP if the
+  // current projection or F6 capability becomes unavailable.
+  if(!hasRoute)form.elements.cruiseMode.value='MNOP';
+  $('cruise-mode-rcp').disabled = !selected && !qualified.selectable;
+  $('cruise-suggested-mode').textContent = qualified.selectable ? comparison.researchPreference ?? '—' : '—';
+  $('cruise-release-status').textContent = !hasRoute ? 'IMPORT STARSHIP OFP' : qualified.selectable
+    ? 'RCP QUALIFIED NOMINAL · '+qualified.plan.releaseVersion : qualified.reason;
   const weight = (n, mode) => Number.isFinite(n) ? format(units.display(n, 'weight'), 0, mode) : '—';
   const signed = n => Number.isFinite(n) ? (units.display(n, 'weight') >= 1 ? '+' : '') + weight(n, 'floor') : '—';
   const preciseDuration = n => Number.isSafeInteger(n) && n > 0
@@ -112,12 +118,13 @@ function renderCruiseComparison(basePlan, antiIce, hasRoute) {
     $(prefix+'data').textContent = !hasRoute ? '—' : evaluated ? 'EVALUATED' : 'NO DATA';
     $(prefix+'minimum').textContent = evaluated ? statuses[r.eligibility] ?? '—' : '—';
   }
-  $('compare-message').textContent = comparison.message;
+  $('compare-message').textContent = qualified.qualified ? comparison.message.replace(/RESEARCH/g,'NOMINAL') : comparison.message;
   const delta = comparison.delta;
   $('compare-delta').hidden = !delta;
   $('compare-delta').textContent = delta
     ? 'RCP − MNOP: ' + signed(delta.fuelLb) + ' ' + units.label('weight') + ' ARR FOB · ' + (delta.seconds > 0 ? '+' : '') + delta.seconds + ' SEC' : '';
-  $('compare-research-note').hidden = !comparison.researchAvailable;
+  $('compare-research-note').hidden = qualified.qualified || !comparison.researchAvailable;
+  return qualified;
 }
 
 function renderCruise() {
@@ -125,15 +132,27 @@ function renderCruise() {
   const hasRoute = !!cruisePlan;
   const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
   const factor = hasRoute ? performance.factor(cruisePlan.tail,'MNOP') : 0;
-  const plan = applyCruiseFactor(basePlan,factor);
-  renderCruiseComparison(basePlan, antiIce, hasRoute);
-  $('cruise-factor').textContent = formatFactor(basePlan && Number.isFinite(basePlan.cruiseBurnLb) ? factor : 0);
-  $('cruise-factor').title = 'Cruise fuel flow correction · Black Square Starship';
+  const rcp = renderCruiseComparison(basePlan, antiIce, hasRoute);
+  const isRcp = form.elements.cruiseMode.value==='RCP';
+  const mode = isRcp?'RCP':'MNOP';
+  // Planned mode is distinct from manually confirmed actual F6 regime.
+  // No RCP card until F6 accepts the matching qualified reference.
+  let plan = isRcp ? rcp.plan : applyCruiseFactor(basePlan,factor);
+  if(isRcp&&plan&&performance.setPlannedMode({mode,flightId:cruisePlan.flightId,releaseVersion:plan.releaseVersion,projection:plan})!==true){
+    plan=null;rcp.reason='F6 RCP REFERENCE NOT ACCEPTED';
+  }else if(!isRcp&&hasRoute&&typeof performance.setPlannedMode==='function'){
+    performance.setPlannedMode({mode,flightId:cruisePlan.flightId});
+  }
+  $('cruise-active-mode').textContent=mode;
+  $('cruise-torque-label').textContent='AVG '+mode+' TORQUE';
+  $('cruise-block-label').textContent=mode+' BLOCK FUEL';
+  $('cruise-factor').textContent = isRcp?'—':formatFactor(basePlan && Number.isFinite(basePlan.cruiseBurnLb) ? factor : 0);
+  $('cruise-factor').title = isRcp?'Qualified nominal RCP · no cross-regime factor':'Cruise fuel flow correction · Black Square Starship';
   const plannedDuration = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
   const mnopDuration = flightDuration(plan?.enrouteSeconds);
   const hasMnopDuration = mnopDuration !== '—';
-  $('cruise-time-label').textContent = !hasMnopDuration && plannedDuration !== '—' ? 'SIMBRIEF TIME' : 'EST. FLIGHT TIME';
-  $('cruise-enroute').textContent = hasMnopDuration ? mnopDuration : plannedDuration;
+  $('cruise-time-label').textContent = !isRcp && !hasMnopDuration && plannedDuration !== '—' ? 'SIMBRIEF TIME' : 'EST. FLIGHT TIME';
+  $('cruise-enroute').textContent = hasMnopDuration ? mnopDuration : isRcp?'—':plannedDuration;
   $('cruise-planned-time').textContent = plannedDuration;
   $('cruise-planned-time-row').hidden = !hasMnopDuration;
   $('cruise-block-fuel').textContent = format(units.display(plan?.suggestedBlockFuelLb, 'weight'), 0, 'ceil');
@@ -148,13 +167,13 @@ function renderCruise() {
   $('cruise-level-table').hidden = !hasLevelDetails;
   $('cruise-detail-label').textContent = hasLevelDetails ? 'DETAILS BY LEVEL' : 'FLIGHT TIME DETAILS';
   $('cruise-assumption').hidden = !plan;
-  $('cruise-assumption').textContent = plan !== basePlan
+  $('cruise-assumption').textContent = isRcp?'RCP NOMINAL · NO FACTOR · NO ICE ACCUM. · F3 REMAINS MNOP':plan !== basePlan
     ? 'PERF FACTOR · FUEL ONLY · BASE MNOP TRAJECTORY · NO ICE ACCUM.'
     : 'ESTIMATE · NO ICE ACCUM.';
-  $('cruise-time-warning').textContent = plan && !hasMnopDuration ? 'MNOP TIME UNAVAILABLE' : '';
-  $('cruise-fuel-warning').textContent = plan && !Number.isFinite(plan.suggestedBlockFuelLb) ? 'MNOP BLOCK FUEL UNAVAILABLE' : '';
+  $('cruise-time-warning').textContent = plan && !hasMnopDuration ? mode+' TIME UNAVAILABLE' : '';
+  $('cruise-fuel-warning').textContent = plan && !Number.isFinite(plan.suggestedBlockFuelLb) ? mode+' BLOCK FUEL UNAVAILABLE' : '';
   if (!plan) {
-    status.textContent = hasRoute ? 'MNOP PROJECTION UNAVAILABLE' : 'IMPORT STARSHIP OFP';
+    status.textContent = isRcp ? 'RCP NOT EVALUATED · '+(rcp.reason??'F6 RCP NOT READY') : hasRoute ? 'MNOP PROJECTION UNAVAILABLE' : 'IMPORT STARSHIP OFP';
     status.dataset.state = '';
     margin.dataset.state = '';
     for (const id of ['cruise-torque', 'cruise-flow', 'cruise-arrival', 'cruise-margin',
@@ -391,6 +410,7 @@ uplinkForm.addEventListener('submit', async event => {
   uplinkValid(false);
   uplinkStatus.textContent = '';
   cruisePlan = null;
+  form.elements.cruiseMode.value='MNOP';
   renderCruise();
   try {
     const { endpoint, apiKey } = uplinkForm.dataset;
@@ -435,7 +455,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('altitude', weather?.pressureAltitudeFt);
     const windSpeed = importTakeoffWind($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', windSpeed);
-    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, research: data.cruiseResearch ?? null };
+    cruisePlan = { tail:data.registration, flightId:[data.generatedAt,data.origin,data.destination,data.registration].join('/'), origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, research: data.cruiseResearch ?? null };
     performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     renderOfpRoute(data);

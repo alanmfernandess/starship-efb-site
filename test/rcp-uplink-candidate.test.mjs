@@ -6,7 +6,8 @@ import {handleUplink} from '../supabase/functions/simbrief-uplink/uplink.mjs';
 import {parseSimBrief} from '../supabase/functions/simbrief-uplink/simbrief.mjs';
 import {createQualifiedRcpModel} from '../supabase/functions/simbrief-uplink/rcp-model.mjs';
 import {projectSimBriefCruise} from '../data-card/cruise.js';
-import {cruiseComparisonView} from '../data-card/cruise-comparison.js';
+import {cruiseComparisonView,qualifiedRcpView} from '../data-card/cruise-comparison.js';
+import {createRcpComparisonBuilder} from '../supabase/functions/simbrief-uplink/rcp-uplink.mjs';
 
 const base=new URL('../supabase/functions/simbrief-uplink/data/',import.meta.url);
 const rawBytes=readFileSync(new URL('rcp-raw.json',base));
@@ -60,4 +61,35 @@ test('RCP unavailable in excluded region or without minimum; legacy uplink stays
  assert.equal(e.cruiseResearch.minimumArrivalFuelLb,null);
  const v=cruiseComparisonView({basePlan:e.cruise.off,research:e.cruiseResearch,hasRoute:true});
  assert.equal(v.researchPreference,null);assert.equal(v.rcpSelectable,false);
+});
+
+test('qualified v2 uplink uses only approved vertices; F2 additionally requires current F6 capability',()=>{
+ const ofp=fixture();
+ const approved={...policy,status:'APPROVED_FOR_RUNTIME',releaseVersion:'TEST_ONLY',approvedPoints:policy.prototypeCandidateKeys};
+ const payload=createRcpComparisonBuilder(raw,approved)(ofp);
+ assert.equal(payload.schemaVersion,2);
+ assert.equal(payload.basis,'QUALIFIED_NOMINAL');
+ assert.equal(payload.releaseVersion,'TEST_ONLY');
+ const basePlan=projectSimBriefCruise(ofp,'off');
+ const context={book:'synthetic-book',generation:7};
+ const capability={status:'READY',calibrationProtocol:2,tail:'NDEMO',flightId:payload.flightId,releaseVersion:'TEST_ONLY',...context};
+ const options={basePlan,payload,hasRoute:true,tail:'NDEMO',flightId:payload.flightId,context,capability};
+ const result=qualifiedRcpView(options);
+ assert.equal(result.selectable,true);
+ assert.equal(result.plan.regime,'RCP');
+ assert.equal(result.plan.propellerRpm,1600);
+ assert.equal(result.plan.suggestedBlockFuelLb,null);
+ assert.equal(result.plan.releaseVersion,'TEST_ONLY');
+ for(const stale of [null,{...capability,calibrationProtocol:1},{...capability,releaseVersion:'OLD'},{...capability,generation:6},{...capability,book:'other'},{...capability,tail:'OTHER'},{...capability,flightId:'other'}]){
+  const rejected=qualifiedRcpView({...options,capability:stale});
+  assert.equal(rejected.selectable,false);assert.equal(rejected.plan,null);
+ }
+ for(const bad of [{...payload,schemaVersion:1},{...payload,rcpApproved:false},{...payload,flightId:'other'},{...payload,minimumArrivalFuelLb:123}]){
+  assert.equal(qualifiedRcpView({...options,payload:bad}).plan,null);
+ }
+ assert.equal(qualifiedRcpView({...options,payload:createRcpComparisonBuilder(raw,policy)(ofp)}).plan,null);
+ assert.equal(qualifiedRcpView({...options,hasRoute:false}).plan,null);
+ const outside=fixture();outside.navlog.fix.forEach(f=>f.altitude_feet=11000);
+ const excluded=createRcpComparisonBuilder(raw,approved)(outside);
+ assert.equal(qualifiedRcpView({...options,payload:excluded}).plan,null);
 });

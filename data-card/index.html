@@ -359,7 +359,7 @@
               <section class="data-card cruise-card" aria-labelledby="cruise-title">
                 <header class="card-heading">
                   <h2 id="cruise-title">CRUISE DATA</h2>
-                  <span>MNOP</span>
+                  <span id="cruise-active-mode">MNOP</span>
                 </header>
                 <div class="cruise-mode-controls">
                   <fieldset class="control">
@@ -380,7 +380,7 @@
                     <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="cruise-isa">—</output><small>°C</small></dd></div>
                   </dl>
                   <dl class="card-column" aria-label="Engine and fuel">
-                    <div class="card-row"><dt>AVG MNOP TORQUE</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
+                    <div class="card-row"><dt id="cruise-torque-label">AVG MNOP TORQUE</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
                     <div class="card-row"><dt>AVG TOTAL FUEL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
                     <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="cruise-factor">0.0%</output></dd></div>
                     <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
@@ -388,7 +388,7 @@
                   </dl>
                 </div>
                 <dl class="card-column" aria-label="Planned flight time">
-                  <div class="card-row"><dt>MNOP BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  <div class="card-row"><dt id="cruise-block-label">MNOP BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
                   <div class="card-row"><dt id="cruise-time-label">EST. FLIGHT TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
                 </dl>
               </section>

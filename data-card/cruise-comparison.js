@@ -22,3 +22,48 @@ export function cruiseComparisonView({basePlan=null,research=null,antiIce="off",
  // Hard gate: neither a payload nor a research preference authorizes RCP selection.
  return {activeMode:"MNOP",rcpSelectable:false,suggestedMode:null,researchPreference,modes,message,minimumArrivalFuelLb:min,delta,researchAvailable:!!usable};
 }
+
+/**
+ * F2 adapter for the qualified SimBrief envelope. A qualified dataset is
+ * necessary but insufficient: F6 must report a current compatible book,
+ * flight and model release. No caller can use research as an active plan.
+ * The comparison helper is reused internally for nominal/minimum checks;
+ * the v2 envelope is never relabeled as research in the interface.
+ */
+export function qualifiedRcpView({basePlan=null,payload=null,antiIce='off',objective='economy',
+  hasRoute=false,tail=null,flightId=null,capability=null,context=null}={}){
+  const fail=(reason,comparison=null)=>({plan:null,reason,comparison,qualified:false,selectable:false});
+  if(!hasRoute||payload?.schemaVersion!==2||payload.basis!=='QUALIFIED_NOMINAL'||payload.rcpApproved!==true||
+    typeof payload.releaseVersion!=='string'||!payload.releaseVersion.trim()||
+    !tail||!flightId||payload.tail!==tail||payload.flightId!==flightId)return fail('RCP DATA NOT APPROVED');
+  const source=payload.byAntiIce?.[antiIce]?.[objective];
+  const min=payload.minimumArrivalFuelLb;
+  if(min!==null&&(!Number.isFinite(min)||min<0))return fail('INVALID RCP MINIMUM');
+  if(!source||source.minimumArrivalFuelLb!==min||
+    (Number.isFinite(basePlan?.minimumArrivalFuelLb)&&Math.abs(basePlan.minimumArrivalFuelLb-min)>1e-6)||
+    (Number.isFinite(basePlan?.minimumArrivalFuelLb)&&min===null))return fail('RCP MINIMUM MISMATCH');
+  const comparison=cruiseComparisonView({basePlan,research:{...payload,schemaVersion:1,basis:'NOMINAL_RESEARCH',rcpApproved:false},
+    antiIce,objective,hasRoute});
+  if(!comparison.researchAvailable)return fail('RCP PROJECTION INVALID');
+  const blocked=reason=>({...fail(reason,comparison),qualified:true});
+  const summary=comparison.modes.find(r=>r.regime==='RCP');
+  if(summary?.status!=='RESEARCH_ESTIMATE')return blocked(summary?.reason??'RCP NOT EVALUATED');
+  if(summary.eligibility!=='MEETS_INPUT_MINIMUM')return blocked(summary.eligibility??'OFP MINIMUM UNKNOWN');
+  const row=source.results.find(r=>r.regime==='RCP');
+  // Reuse the nominal card adapter's checks, with a nonempty, finite set of levels.
+  const avg=a=>a&&['gs','fuelFlow','tas','torque','isa'].every(k=>Number.isFinite(a[k]))&&
+    a.gs>0&&a.tas>0&&a.fuelFlow>0&&a.torque>=0;
+  if(!row||!avg(row.average)||!Array.isArray(row.levels)||!row.levels.length||
+    !row.levels.every(l=>Number.isFinite(l.altitudeFt)&&l.altitudeFt>=0&&l.altitudeFt<=41000&&avg(l.average))||
+    !row.levels.some(l=>l.altitudeFt===row.primaryLevelFt))return blocked('RCP CARD DATA INCOMPLETE');
+  if(capability?.status!=='READY'||capability.calibrationProtocol!==2||
+    capability.tail!==tail||capability.flightId!==flightId||capability.releaseVersion!==payload.releaseVersion||
+    typeof context?.book!=='string'||!context.book||capability.book!==context.book||
+    !Number.isSafeInteger(context.generation)||context.generation<0||capability.generation!==context.generation)
+    return blocked('F6 RCP NOT READY');
+  return {qualified:true,selectable:true,reason:null,comparison,plan:{regime:'RCP',propellerRpm:1600,
+    average:row.average,levels:row.levels,primaryLevelFt:row.primaryLevelFt,
+    arrivalFuelLb:summary.arrivalFuelLb,enrouteSeconds:summary.enrouteSeconds,cruiseBurnLb:summary.levelBurnLb,
+    minimumArrivalFuelLb:comparison.minimumArrivalFuelLb,vsPlanLb:summary.reserveMarginLb,
+    suggestedBlockFuelLb:null,releaseVersion:payload.releaseVersion}};
+}
