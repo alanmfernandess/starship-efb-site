@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
   <meta name="theme-color" content="#080e09">
-  <title>Starship EFB</title>
-  <link rel="manifest" href="./app.webmanifest">
+  <title>Starship EFB — RCP SIM TEST ONLY</title>
   <link rel="icon" href="./assets/app-icon-192.png">
   <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -55,10 +54,10 @@
           <button class="phase-control" type="button" data-phase="cruise" aria-pressed="false" aria-controls="cruise-view" aria-keyshortcuts="F2"><kbd aria-hidden="true">F2</kbd> CRZ</button>
           <button class="phase-control" type="button" data-phase="landing" aria-pressed="false" aria-controls="landing-view" aria-keyshortcuts="F3"><kbd aria-hidden="true">F3</kbd> LDG</button>
           <button class="phase-control" type="button" data-phase="mmel" aria-pressed="false" aria-controls="mmel-view" aria-keyshortcuts="F4"><kbd aria-hidden="true">F4</kbd> MMEL</button>
-          <button class="phase-control" type="button" data-phase="logbook" aria-pressed="false" aria-controls="logbook-view" aria-keyshortcuts="F5"><kbd aria-hidden="true">F5</kbd> LOG</button>
-          <button class="phase-control" type="button" data-phase="performance" aria-pressed="false" aria-controls="performance-view" aria-keyshortcuts="F6"><kbd aria-hidden="true">F6</kbd> PERF</button>
+          <button class="phase-control" type="button" data-phase="logbook" disabled title="Disabled in isolated RCP test" aria-pressed="false" aria-controls="logbook-view" aria-keyshortcuts="F5"><kbd aria-hidden="true">F5</kbd> LOG</button>
+          <button class="phase-control" type="button" data-phase="performance" disabled title="Disabled in isolated RCP test" aria-pressed="false" aria-controls="performance-view" aria-keyshortcuts="F6"><kbd aria-hidden="true">F6</kbd> PERF</button>
         </nav>
-        <form id="uplink-form" class="uplink-form" data-endpoint="https://nklhmqnqhklhoumzdurk.supabase.co/functions/v1/simbrief-uplink" data-api-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rbGhtcW5xaGtsaG91bXpkdXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDk0MTgsImV4cCI6MjExMTk4NTQxOH0.QXpU3foH0LOD8UEiZwG1-jdFW4mPSF7uk_QGqCCodl8" autocomplete="off">
+        <form id="uplink-form" class="uplink-form" data-endpoint="/api/test-uplink" autocomplete="off">
           <input id="pilot-id" class="pilot-id" aria-label="Pilot ID" placeholder="PILOT ID" type="text" pattern="[0-9]{1,12}" maxlength="12" spellcheck="false" inputmode="none" data-keyboard="digits">
           <button id="uplink" class="uplink" type="submit"><span id="led" class="led" role="img" aria-label="No valid data"></span>SIMBRIEF UPLINK</button>
           <output id="uplink-status" class="uplink-status" role="status"></output>
@@ -359,7 +358,7 @@
               <section class="data-card cruise-card" aria-labelledby="cruise-title">
                 <header class="card-heading">
                   <h2 id="cruise-title">CRUISE DATA</h2>
-                  <span>MNOP</span>
+                  <span id="cruise-active-mode">MNOP</span>
                 </header>
                 <div class="cruise-mode-controls">
                   <fieldset class="control">
@@ -370,7 +369,7 @@
                     </div>
                   </fieldset>
                   <dl><div class="card-row"><dt>SUGGESTED MODE</dt><dd><output id="cruise-suggested-mode">—</output></dd></div></dl>
-                  <p id="cruise-release-status" class="footnote" aria-live="polite">RCP DATA NOT APPROVED</p>
+                  <p id="cruise-release-status" class="footnote" aria-live="polite">SIM ONLY · RCP PROVISIONAL / NOT QUALIFIED</p>
                 </div>
                 <div class="card-body">
                   <dl class="card-column" aria-label="Flight conditions">
@@ -380,7 +379,7 @@
                     <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="cruise-isa">—</output><small>°C</small></dd></div>
                   </dl>
                   <dl class="card-column" aria-label="Engine and fuel">
-                    <div class="card-row"><dt>AVG MNOP TORQUE</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
+                    <div class="card-row"><dt id="cruise-torque-label">AVG MNOP TORQUE</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
                     <div class="card-row"><dt>AVG TOTAL FUEL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
                     <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="cruise-factor">0.0%</output></dd></div>
                     <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
@@ -388,7 +387,7 @@
                   </dl>
                 </div>
                 <dl class="card-column" aria-label="Planned flight time">
-                  <div class="card-row"><dt>MNOP BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  <div class="card-row"><dt id="cruise-block-label">MNOP BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
                   <div class="card-row"><dt id="cruise-time-label">EST. FLIGHT TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
                 </dl>
               </section>
@@ -397,6 +396,7 @@
                   <output id="cruise-status" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
                   <output id="cruise-time-warning" class="status" data-alert-code="MNOP TIME UNAVAILABLE" aria-live="polite"></output>
                   <output id="cruise-fuel-warning" class="status" data-alert-code="MNOP BLOCK FUEL UNAVAILABLE" aria-live="polite"></output>
+                  <p id="cruise-experimental-block-note" class="footnote" hidden>RCP BLOCK FUEL NOT EVALUATED</p>
                   <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUM.</p>
                 </div>
                 <fieldset class="control">
@@ -433,7 +433,7 @@
                 <output id="compare-message" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
                 <p id="compare-delta" class="footnote" hidden></p>
                 <p class="footnote">PERF FACTOR NOT APPLIED TO COMPARISON</p>
-                <p id="compare-research-note" class="footnote" hidden>RESEARCH ESTIMATE · RCP SELECTION LOCKED</p>
+                <p id="compare-research-note" class="footnote" hidden>NOMINAL RESEARCH · RCP NOT QUALIFIED · SIM ONLY</p>
               </div>
             </details>
             <details class="disclosure cruise-levels" id="cruise-detail" hidden>
@@ -890,6 +890,7 @@
       <footer>
         <span id="footer-aircraft" aria-label="Aircraft registration">—</span>
         <output id="module-redraw-status"></output>
+        <span>SIM TEST · F5/F6 OFF</span>
         <button id="fullscreen" type="button" aria-live="polite" hidden>FULL SCREEN</button>
         <time data-utc-clock aria-label="UTC time">--:--:-- UTC</time>
       </footer>

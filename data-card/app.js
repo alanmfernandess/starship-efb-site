@@ -1,11 +1,11 @@
 import { createAlerts } from './alerts.js';
 import { cruiseComparisonView } from './cruise-comparison.js';
+import { experimentalRcpPlan } from './rcp-simulator.js';
 import { applyCruiseFactor } from './perf-model.js';
-import { createPerformanceView, formatFactor } from './performance-view.js';
+import { formatFactor } from './performance-view.js';
 import { bindTerminalKeyboard } from './terminal-keyboard.js';
 import { bindTerminalSelects, createTerminalOptions } from './terminal-options.js';
 import { startTerminal } from './startup.js';
-import { createLogbook } from './logbook.js';
 import { createOeiReview } from './oei-review.js';
 import { createTerminalRedraw } from './terminal-redraw.js';
 import { createRunwayPlot } from './runway-plot.js';
@@ -18,13 +18,15 @@ import { createUnitControls, readDecimal } from './units.js';
 import { createLandingView } from './landing-view.js';
 import { formatRunwayCrosswind, importTakeoffWind, runwayWindDirection } from './wind-fields.js';
 
+// This branch is a simulator-only, loopback-only candidate, never a production build.
+if (location.origin !== 'http://127.0.0.1:8765') throw Error('RCP simulator requires the isolated loopback server');
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
 const alerts = createAlerts($('efb-alert'));
 bindTerminalKeyboard($('terminal-keyboard'));
 const units = createUnitControls(document.querySelector('main'));
-const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset, units, ()=>performance.resetAll());
-const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise, units, logbook.performanceContext);
+// F5/F6 intentionally never instantiated: no private logbook, sync, sample or factor writes.
+for (const id of ['logbook-view','performance-view']) $(id).inert = true;
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
   if (!Number.isFinite(value)) return '—';
@@ -92,11 +94,12 @@ function flightDuration(seconds) {
 function renderCruiseComparison(basePlan, antiIce, hasRoute) {
   const objective = form.elements.cruiseObjective.value;
   const comparison = cruiseComparisonView({ basePlan, research: cruisePlan?.research, antiIce, objective, hasRoute });
-  // Research payloads cannot select a regime or affect MNOP/F6.
-  form.elements.cruiseMode.value = comparison.activeMode;
-  $('cruise-mode-rcp').disabled = !comparison.rcpSelectable;
-  $('cruise-suggested-mode').textContent = comparison.suggestedMode ?? '—';
-  $('cruise-release-status').textContent = hasRoute ? 'RCP DATA NOT APPROVED' : 'IMPORT STARSHIP OFP';
+  const rcp = experimentalRcpPlan({ comparison, research: cruisePlan?.research, antiIce, objective });
+  const selected = form.elements.cruiseMode.value === 'RCP';
+  // If a selected case becomes unavailable, retain the selection and blank the card, never fall back to MNOP.
+  $('cruise-mode-rcp').disabled = !selected && !rcp.plan;
+  $('cruise-suggested-mode').textContent = '—';
+  $('cruise-release-status').textContent = 'SIM ONLY · RCP PROVISIONAL / NOT QUALIFIED' + (hasRoute && !rcp.plan ? ' · ' + rcp.reason : '');
   const weight = (n, mode) => Number.isFinite(n) ? format(units.display(n, 'weight'), 0, mode) : '—';
   const signed = n => Number.isFinite(n) ? (units.display(n, 'weight') >= 1 ? '+' : '') + weight(n, 'floor') : '—';
   const preciseDuration = n => Number.isSafeInteger(n) && n > 0
@@ -118,22 +121,28 @@ function renderCruiseComparison(basePlan, antiIce, hasRoute) {
   $('compare-delta').textContent = delta
     ? 'RCP − MNOP: ' + signed(delta.fuelLb) + ' ' + units.label('weight') + ' ARR FOB · ' + (delta.seconds > 0 ? '+' : '') + delta.seconds + ' SEC' : '';
   $('compare-research-note').hidden = !comparison.researchAvailable;
+  return rcp;
 }
 
 function renderCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
   const hasRoute = !!cruisePlan;
   const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
-  const factor = hasRoute ? performance.factor(cruisePlan.tail,'MNOP') : 0;
-  const plan = applyCruiseFactor(basePlan,factor);
-  renderCruiseComparison(basePlan, antiIce, hasRoute);
-  $('cruise-factor').textContent = formatFactor(basePlan && Number.isFinite(basePlan.cruiseBurnLb) ? factor : 0);
-  $('cruise-factor').title = 'Cruise fuel flow correction · Black Square Starship';
+  const factor = 0; // Nominal MNOP in this isolated environment; never read a private factor.
+  const rcp = renderCruiseComparison(basePlan, antiIce, hasRoute);
+  const isRcp = form.elements.cruiseMode.value === 'RCP';
+  const mode = isRcp ? 'RCP' : 'MNOP';
+  const plan = isRcp ? rcp.plan : applyCruiseFactor(basePlan,factor);
+  $('cruise-active-mode').textContent = mode;
+  $('cruise-torque-label').textContent = 'AVG ' + mode + ' TORQUE';
+  $('cruise-block-label').textContent = mode + ' BLOCK FUEL';
+  $('cruise-factor').textContent = isRcp ? '—' : formatFactor(factor);
+  $('cruise-factor').title = 'Isolated nominal simulation · private factors disabled';
   const plannedDuration = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
   const mnopDuration = flightDuration(plan?.enrouteSeconds);
   const hasMnopDuration = mnopDuration !== '—';
-  $('cruise-time-label').textContent = !hasMnopDuration && plannedDuration !== '—' ? 'SIMBRIEF TIME' : 'EST. FLIGHT TIME';
-  $('cruise-enroute').textContent = hasMnopDuration ? mnopDuration : plannedDuration;
+  $('cruise-time-label').textContent = !isRcp && !hasMnopDuration && plannedDuration !== '—' ? 'SIMBRIEF TIME' : 'EST. FLIGHT TIME';
+  $('cruise-enroute').textContent = hasMnopDuration ? mnopDuration : isRcp ? '—' : plannedDuration;
   $('cruise-planned-time').textContent = plannedDuration;
   $('cruise-planned-time-row').hidden = !hasMnopDuration;
   $('cruise-block-fuel').textContent = format(units.display(plan?.suggestedBlockFuelLb, 'weight'), 0, 'ceil');
@@ -148,13 +157,14 @@ function renderCruise() {
   $('cruise-level-table').hidden = !hasLevelDetails;
   $('cruise-detail-label').textContent = hasLevelDetails ? 'DETAILS BY LEVEL' : 'FLIGHT TIME DETAILS';
   $('cruise-assumption').hidden = !plan;
-  $('cruise-assumption').textContent = plan !== basePlan
+  $('cruise-assumption').textContent = isRcp ? 'PROVISIONAL · NO FACTOR · NO ICE ACCUM. · F3 REMAINS MNOP' : plan !== basePlan
     ? 'PERF FACTOR · FUEL ONLY · BASE MNOP TRAJECTORY · NO ICE ACCUM.'
     : 'ESTIMATE · NO ICE ACCUM.';
-  $('cruise-time-warning').textContent = plan && !hasMnopDuration ? 'MNOP TIME UNAVAILABLE' : '';
-  $('cruise-fuel-warning').textContent = plan && !Number.isFinite(plan.suggestedBlockFuelLb) ? 'MNOP BLOCK FUEL UNAVAILABLE' : '';
+  $('cruise-time-warning').textContent = !isRcp && plan && !hasMnopDuration ? 'MNOP TIME UNAVAILABLE' : '';
+  $('cruise-fuel-warning').textContent = isRcp ? '' : plan && !Number.isFinite(plan.suggestedBlockFuelLb) ? 'MNOP BLOCK FUEL UNAVAILABLE' : '';
+  $('cruise-experimental-block-note').hidden = !isRcp;
   if (!plan) {
-    status.textContent = hasRoute ? 'MNOP PROJECTION UNAVAILABLE' : 'IMPORT STARSHIP OFP';
+    status.textContent = isRcp ? 'RCP NOT EVALUATED · ' + rcp.reason : hasRoute ? 'MNOP PROJECTION UNAVAILABLE' : 'IMPORT STARSHIP OFP';
     status.dataset.state = '';
     margin.dataset.state = '';
     for (const id of ['cruise-torque', 'cruise-flow', 'cruise-arrival', 'cruise-margin',
@@ -168,7 +178,7 @@ function renderCruise() {
   const flow = x => format(weight(x), 0, 'ceil');
   const isa = x => (x >= 0.5 ? '+' : '') + format(x);
   const belowPlan = plan.vsPlanLb < 0;
-  status.textContent = plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? hasMinimum ? 'BELOW OFP MIN' : 'BELOW PLAN' : 'ON PLAN';
+  status.textContent = isRcp ? 'RCP PROVISIONAL · INPUT MIN MET (NOMINAL)' : plan.arrivalFuelLb < 0 ? 'FUEL SHORTFALL' : belowPlan ? hasMinimum ? 'BELOW OFP MIN' : 'BELOW PLAN' : 'ON PLAN';
   status.dataset.state = belowPlan ? 'bad' : 'ok';
   margin.dataset.state = belowPlan ? 'bad' : 'ok';
   const { levels, average } = plan;
@@ -215,8 +225,7 @@ function renderOfpRoute(data) {
 
 function clearImportedFlight() {
   $('footer-aircraft').textContent = '—';
-  logbook.setFlight(null);
-  performance.setFlight(null);
+  form.elements.cruiseMode.value = 'MNOP';
   runwayCourses = null;
   for (const id of ['runway', 'weight', 'oat', 'altitude', 'wind-direction', 'wind-speed', 'ceiling-oat']) units.write($(id));
   clearDepartureRunway();
@@ -364,19 +373,8 @@ function uplinkValid(valid) {
 const uplinkForm = $('uplink-form');
 const pilotIdField = $('pilot-id');
 const uplinkStatus = $('uplink-status');
-const pilotIdKey = 'starship.efb.simbrief-pilot-id';
-const pilotIdPattern = /^\d{1,12}$/;
-try {
-  const savedPilotId = localStorage.getItem(pilotIdKey);
-  if (savedPilotId && pilotIdPattern.test(savedPilotId)) pilotIdField.value = savedPilotId;
-} catch { /* Uplink still works if browser storage is unavailable. */ }
 
 pilotIdField.addEventListener('input', () => {
-  const pilotId = pilotIdField.value;
-  try {
-    if (pilotId === '') localStorage.removeItem(pilotIdKey);
-    else if (pilotIdPattern.test(pilotId)) localStorage.setItem(pilotIdKey, pilotId);
-  } catch { /* Keep the current input if browser storage is unavailable. */ }
   uplinkValid(false);
   uplinkStatus.textContent = '';
   if (importedFlight) clearImportedFlight();
@@ -391,14 +389,11 @@ uplinkForm.addEventListener('submit', async event => {
   uplinkValid(false);
   uplinkStatus.textContent = '';
   cruisePlan = null;
+  form.elements.cruiseMode.value = 'MNOP';
   renderCruise();
   try {
-    const { endpoint, apiKey } = uplinkForm.dataset;
+    const endpoint = '/api/test-uplink';
     const headers = { 'Content-Type': 'application/json' };
-    if (apiKey) {
-      headers.apikey = apiKey;
-      headers.Authorization = `Bearer ${apiKey}`;
-    }
     const input = pilotIdField.value ? { pilotId: pilotIdField.value } : {};
     const response = await fetch(endpoint, {
       method: 'POST', headers, body: JSON.stringify(input),
@@ -413,7 +408,6 @@ uplinkForm.addEventListener('submit', async event => {
     if (!response.ok || !payload.ok) throw new Error('uplink');
     const data = payload.data;
     $('footer-aircraft').textContent = data.registration ?? '—';
-    logbook.setFlight(data);
     importedValue('weight', data.weightLb);
     $('runway').value = data.runway || '';
     const departure = data.departureRunway;
@@ -436,7 +430,6 @@ uplinkForm.addEventListener('submit', async event => {
     const windSpeed = importTakeoffWind($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', windSpeed);
     cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, research: data.cruiseResearch ?? null };
-    performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     renderOfpRoute(data);
     importedFlight = true;
@@ -478,8 +471,6 @@ for (const kind of ['length','weight']) {
   const select = $(kind+'-unit');
   select.addEventListener('change',()=>{
     units.select(kind,select.value);
-    performance.unitChanged();
-    logbook.unitChanged();
     refresh();
   });
 }
@@ -488,7 +479,7 @@ const terminalRedraw = createTerminalRedraw(main, $('module-redraw-status'));
 const phaseControls = [...document.querySelectorAll('.phase-control')];
 for (const control of phaseControls) {
   control.addEventListener('click', () => {
-    if (control.getAttribute('aria-pressed') === 'true') return;
+    if (control.disabled || control.getAttribute('aria-pressed') === 'true') return;
     const phase = control.dataset.phase;
     const cruise = phase === 'cruise';
     $('takeoff-view').hidden = phase !== 'takeoff';
@@ -498,8 +489,6 @@ for (const control of phaseControls) {
     $('logbook-view').hidden = phase !== 'logbook';
     $('performance-view').hidden = phase !== 'performance';
     flightStrip.hidden = phase === 'mmel' || phase === 'logbook';
-    if (phase === 'performance') performance.open();
-    if (phase === 'logbook') logbook.openReport();
     form.hidden = ['mmel','logbook','performance'].includes(phase);
     main.scrollTop = 0;
     for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
@@ -560,9 +549,7 @@ fullscreenButton.addEventListener('click', async () => {
   }
 });
 updateDisplayControls();
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register(new URL('./service-worker.js', import.meta.url)).catch(() => {});
-}
+// No service worker or PWA installation in this loopback-only test candidate.
 
 oeiReview.showPhase('takeoff');
 refresh();

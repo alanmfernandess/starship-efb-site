@@ -21,6 +21,11 @@ EFB para simulação com o Black Square Starship (não destinado à operação d
 - Base a87be8936c0388210e257d9bd7174cfecf99134b; PR #6 Draft, main 1df4ae1 e último deploy funcional 56e2114 conforme último registro. CI 49019924804 e 49019924863 pendentes de conferência no próximo ciclo. Nenhuma alteração funcional, banco, merge ou deploy neste registro. RCP permanece bloqueado. Recomendada retomada em novo chat pela presente seção e pelo histórico mais recente, evitando repetir verificações estáveis.
 
 
+### Candidato local de simulação RCP · 12/12/2026
+
+- Branch independente research/rcp-simulator a partir de e188e676c53a072e1343908efd0adc98b85c6e6e. Entrega experimental: runner loopback Node 22, F2 seleção manual nominal, card ativo RCP 1600 RPM, comparação, anti-ice, mínimo OFP e domínio existentes; seleção inválida não migra silenciosamente para MNOP. Default MNOP em novo OFP. RCP block fuel não avaliado, F3 previsão MNOP, sem fatores privados. F5/F6 não inicializados/desativados, sem endpoint de produção ou SW. OFP sintético padrão, arquivo JSON local opcional, SimBrief direto somente com opção explícita --simbrief. Instruções em docs/performance/rcp/rcp-simulator.md.
+- Decisão: alternativa local isolada em vez de novo ambiente Supabase/deploy; workflow de aceitação restrito à branch experimental, sem publicação. CI pendente de confirmação; ainda não declarar navegador ou acesso do proprietário validados. Main, PR #6, branch protótipo, manifesto, gates, TODOs e dados privados preservados. Indicador definitivo permanece 57%/43% até novas evidências; candidato não equivale a qualificação.
+
 ### Handoff — objetivo imediato: RCP selecionável em ambiente isolado · 12/12/2026
 
 - Base 9b6aa77ea66655f9f5ee732f1e842eb506d37edb; PR #6 Draft, main 1df4ae1. Workflow 49025381592/job 150796626350 success, logs confirmam quatro novos testes RCP (bundle/policy, construtor qualificado sintético, handler real com OFP sintético e MNOP inalterado, região excluída/mínimo ausente). Node 111 pass/0 fail obrigatório/2 TODOs, catálogo 13/178 e rollback aprovados. R3 +2 pontos (12/15) pela integração efetiva do handler, não por quantidade de commits: global 57%/43%. RCP de produção indisponível; v17 e último deploy funcional 56e2114 conforme evidências anteriores; nenhuma alteração live.
