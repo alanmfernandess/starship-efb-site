@@ -27,12 +27,13 @@ try{
     const m=await import('./store.mjs');
     if(!navigator.locks)throw Error('Web Locks unavailable');
     window.store=m.createResearchStateStore();
-    window.fenceOf=m.stateFence;
-    window.fence=m.stateFence(store.read());
+    window.fixtureFenceOf=m.stateFence;
+    window.fixtureFence=m.stateFence(store.read());
+    if(window.fixtureFence?.book!=='fixture-book'||window.fixtureFence?.generation!==2)throw Error('fixture fence not initialized');
   });
   const read=()=>a.evaluate(()=>store.read());
-  const enqueue=(page,change)=>page.evaluate(change=>store.enqueue(fence,[change]),change);
-  const ack=(page,args)=>page.evaluate(args=>store.acknowledge(fence,args),args);
+  const enqueue=(page,change)=>page.evaluate(change=>store.enqueue(window.fixtureFence,[change]),change);
+  const ack=(page,args)=>page.evaluate(args=>store.acknowledge(window.fixtureFence,args),args);
   await Promise.all([enqueue(a,item('a')),enqueue(b,item('b'))]);
   assert.deepEqual((await read()).pending.map(c=>c.change_id).sort(),['change-a','change-b']);
   pass('two independent tabs append without losing an ID');
@@ -47,12 +48,12 @@ try{
   assert.equal((await read()).cursor,8);
   assert.deepEqual((await read()).pending.map(c=>c.change_id).sort(),['change-b','change-c']);
   pass('stale cursor cannot skip pages or acknowledge a peer batch');
-  await a.evaluate(()=>store.reset(fence,{generation:3,performanceGeneration:4}));
+  await a.evaluate(()=>store.reset(window.fixtureFence,{generation:3,performanceGeneration:4}));
   await assert.rejects(enqueue(b,item('obsolete')),/LOCAL SYNC CONTEXT CHANGED/);
   await assert.rejects(ack(b,{cursorFrom:8,cursorTo:9,uploadedIds:['change-b'],knownKeys:[]}),/LOCAL SYNC CONTEXT CHANGED/);
   assert.deepEqual((await read()).pending,[]);
   assert.equal((await read()).cursor,0);
-  await a.evaluate(()=>window.fence=fenceOf(store.read()));
+  await a.evaluate(()=>window.fixtureFence=window.fixtureFenceOf(store.read()));
   await enqueue(a,item('fresh'));
   assert.deepEqual((await read()).pending.map(c=>c.change_id),['change-fresh']);
   pass('reset fences stale enqueue and acknowledgement; fresh generation allowed');
@@ -63,12 +64,12 @@ try{
   await assert.rejects(a.evaluate(async change=>{
     const m=await import('./store.mjs');
     const unavailable=m.createResearchStateStore({locks:null});
-    return unavailable.enqueue(fence,[change]);
+    return unavailable.enqueue(window.fixtureFence,[change]);
   },item('no-lock')),/LOCAL WRITE COORDINATION UNAVAILABLE/);
   await assert.rejects(a.evaluate(async change=>{
     const m=await import('./store.mjs');
     const unavailable=m.createResearchStateStore({storage:{getItem:k=>localStorage.getItem(k),setItem:()=>{throw Error('fixture quota');}}});
-    return unavailable.enqueue(fence,[change]);
+    return unavailable.enqueue(window.fixtureFence,[change]);
   },item('no-storage')),/fixture quota/);
   assert.deepEqual(await read(),snapshot);
   pass('no lock or failed storage write fails closed');
