@@ -1,3 +1,5 @@
+import { validLogbookReport, mergeLogbookReports } from './logbook-model.js';
+
 export function createLogbookSync(config, onChange, clearReports = () => {}, clearPerformance = () => {}) {
   const key = 'starship.efb.logbook.sync.v1';
   let data = { session: null, owner: null, cursor: 0, pending: [], known: [], generation: 0, performanceGeneration: 0 };
@@ -8,7 +10,46 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
   let busy = false;
   let issue = '';
   let checked = false;
-  function save() { localStorage.setItem(key, JSON.stringify(data)); }
+  // Research candidate: explicit opt-in, paired clients with pre-migrated state only.
+  // Do not activate in the application until migration, remaining operations and
+  // old-writer transition are validated. No automatic import or unlocked fallback.
+  const coordinated = config?.coordinatedPersistence === true;
+  const uint = n => Number.isSafeInteger(n) && n >= 0;
+  const contextKeys = ['book','deviceKey','owner','generation','performanceGeneration'];
+  const capture = s => Object.fromEntries(contextKeys.map(k=>[k,s[k]??null]));
+  const sameContext = (s,expected) => contextKeys.every(k=>(s[k]??null)===expected[k]);
+  const stateError = () => new Error('LOCAL SYNC STATE UNAVAILABLE');
+  const contextError = () => new Error('LOCAL SYNC CONTEXT CHANGED');
+  function readCoordinated() {
+    let s;
+    try { s=JSON.parse(localStorage.getItem(key)); } catch { throw stateError(); }
+    if(!s||s.coordinatedSchema!==1||!uint(s.coordinatedRevision)||
+        typeof s.book!=='string'||!s.book||!/^[a-f0-9]{64}$/.test(s.deviceKey??'')||
+        !uint(s.cursor)||!uint(s.generation)||!uint(s.performanceGeneration)||
+        !Array.isArray(s.pending)||!Array.isArray(s.known)||!s.known.every(k=>typeof k==='string')||
+        !s.pending.every(c=>c&&typeof c.change_id==='string'&&c.change_id&&c.report_key===c.payload?.key&&validLogbookReport(c.payload))||
+        new Set(s.pending.map(c=>c.change_id)).size!==s.pending.length||
+        !Array.isArray(s.coordinatedHistory)||!s.coordinatedHistory.every(validLogbookReport))throw stateError();
+    if(uint(data.coordinatedRevision)&&s.coordinatedRevision<data.coordinatedRevision)throw contextError();
+    return s;
+  }
+  function coordinatedMutation(expected,change) {
+    if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+    return navigator.locks.request(key+'.write',{mode:'exclusive'},()=>{
+      const current=readCoordinated();
+      if(!sameContext(current,expected))throw contextError();
+      const next={...change(current),coordinatedRevision:current.coordinatedRevision+1};
+      if(!uint(next.coordinatedRevision))throw stateError();
+      const encoded=JSON.stringify(next);
+      localStorage.setItem(key,encoded);
+      data=JSON.parse(encoded);
+      return data;
+    });
+  }
+  function save() {
+    if(coordinated)throw new Error('COORDINATED OPERATION NOT AVAILABLE');
+    localStorage.setItem(key, JSON.stringify(data));
+  }
   function notify() {
     onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, pendingIds: data.pending.map(change => change.change_id), issue, checked, known: data.known,
       paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key });
@@ -339,7 +380,46 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     } while (!rows || rows.length === 100 || data.pending.length);
   }
 
+  async function syncCoordinated(merge) {
+    if(busy||!config?.key||!navigator.onLine)return;
+    busy=true;
+    try {
+      let rows;
+      do {
+        const current=readCoordinated();
+        if(!sameContext(current,capture(data)))throw contextError();
+        data=current;
+        if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+        const expected=capture(current),cursorFrom=current.cursor;
+        const batch=current.pending.slice(0,25);
+        const response=await deviceRequest('sync',{changes:batch,cursor:cursorFrom,generation:current.generation});
+        // A reset or a changed performance generation needs a separate typed
+        // mutation; do not clear or acknowledge anything on this candidate path.
+        if(!response||response.reset||response.performanceGeneration!==expected.performanceGeneration)throw contextError();
+        rows=response.rows;
+        if(!Array.isArray(rows)||rows.length>100||!rows.every((row,i)=>row&&uint(row.sequence)&&
+           row.sequence>(i?rows[i-1].sequence:cursorFrom)&&validLogbookReport(row.payload)))throw stateError();
+        const incoming=rows.map(r=>r.payload),uploaded=new Set(batch.map(c=>c.change_id));
+        await coordinatedMutation(expected,s=>{
+          if(s.cursor!==cursorFrom)throw contextError();
+          return {...s,pending:s.pending.filter(c=>!uploaded.has(c.change_id)),
+            cursor:rows.at(-1)?.sequence??s.cursor,known:[...new Set([...s.known,...incoming.map(r=>r.key)])],
+            coordinatedHistory:mergeLogbookReports(s.coordinatedHistory,incoming)};
+        });
+        // Optional view notification after durability; canonical history is in
+        // the same committed record, never reconstructed from the legacy key.
+        if(rows.length)merge(incoming);
+      } while(rows.length===100||data.pending.length);
+      issue='';checked=true;
+    } catch(error) {
+      issue=error.message;
+    } finally {
+      busy=false;notify();
+    }
+  }
+
   async function sync(merge) {
+    if(coordinated)return syncCoordinated(merge);
     if (busy || !config?.key || !navigator.onLine) return;
     if (!data.book && !data.session) {
       if (!data.pending.length || waiting) return;
@@ -396,6 +476,16 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     const changes = reports.map(report => ({
       change_id: crypto.randomUUID(), report_key: report.key, payload: report,
     }));
+    if(coordinated){
+      const expected=capture(data),copy=JSON.parse(JSON.stringify(changes));
+      if(!copy.length||!copy.every(c=>validLogbookReport(c.payload)))throw stateError();
+      return coordinatedMutation(expected,s=>{
+        const ids=new Set(s.pending.map(c=>c.change_id));
+        for(const c of copy){if(ids.has(c.change_id))throw stateError();ids.add(c.change_id);}
+        return {...s,pending:[...s.pending,...copy],
+          coordinatedHistory:mergeLogbookReports(s.coordinatedHistory,copy.map(c=>c.payload))};
+      }).then(()=>{notify();return copy.map(c=>c.change_id);});
+    }
     const previous = data.pending;
     data.pending = [...previous, ...changes];
     try { save(); }
@@ -420,6 +510,12 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     }
   }
 
-  return { enqueue, queuedReports, sync, performance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
-    sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
+  // Reject unsupported operations BEFORE any side effect or network request.
+  // Only the paired enqueue/sync slice is implemented in coordinated mode.
+  const gated=fn=>coordinated?()=>{throw new Error('COORDINATED OPERATION NOT AVAILABLE');}:fn;
+  return { enqueue, queuedReports, sync, performance:gated(performance), masterControl:gated(masterControl), resetContext, performanceContext, notify,
+    signIn:gated(signIn), signOut:gated(signOut), startBook:gated(startBook), acknowledgeRecovery:gated(acknowledgeRecovery),
+    recoverBook:gated(recoverBook), claim:gated(claim), managePairing:gated(managePairing), refreshPairing:gated(refreshPairing),
+    ...(coordinated&&{coordinatedHistory:()=>readCoordinated().coordinatedHistory}),
+    sendCode: gated(email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } })) };
 }

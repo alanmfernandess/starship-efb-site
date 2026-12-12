@@ -5,21 +5,27 @@ EFB para simulação com o Black Square Starship (não destinado à operação d
 
 ## Indicador principal — conclusão definitiva do RCP · 12/12/2026
 
-**54% concluído / 46% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
+**55% concluído / 45% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
 
 | Entrega | Peso | Pontos concluídos | Evidência e condição de encerramento |
 | --- | ---: | ---: | --- |
 | Qualificação das fontes/dados | 25 | 13 | 628 pontos extraídos, segunda leitura pelo mesmo assistente, 11 em quarentena, 0 aprovados para runtime. Resolver revisão/erratas, rastreabilidade, limites, cartas e metodologia conservadora; qualificação explícita do subconjunto válido, sem extrapolação. |
 | Motor matemático e comparador | 20 | 15 | Protótipo offline, regressões e FL260/FL370; faltam qualificação física/metodológica e validação do motor final dentro do domínio autorizado. |
 | F2 e SimBrief | 15 | 10 | Mockup aprovado, integração experimental com RCP bloqueado, dois OFPs json=1; faltam contrato final, seleção efetiva e testes integrados. |
-| F6 e persistência | 25 | 16 | Contrato/regime, frontend MNOP, migração candidata e barreira privada contra escritores legados aprovadas em testes sequenciais descartáveis; faltam serialização comprovada da transição, isolamento efetivo RCP, transição de clientes/filas, concorrência/persistência e validação integrada. |
+| F6 e persistência | 25 | 17 | Contrato/regime, frontend MNOP, migração candidata e barreira privada contra escritores legados aprovadas sequencialmente e sob concorrência em PostgreSQL descartável; faltam isolamento efetivo RCP, transição de clientes/filas, concorrência/persistência no cliente e validação integrada. |
 | Validação final e publicação | 15 | 0 | Nenhum RCP publicado. Exige regressão pertinente no candidato final, teste visual/navegador/dispositivos, backup e rollback, coordenação de migração e publicação autorizada, confirmação do deploy e funcionamento. |
-| Total | 100 | 54 | R1 +3 desde a referência inicial; R4 +1 pela nova barreira de calibração validada sequencialmente em PostgreSQL descartável. Nenhum nó RCP liberado. |
+| Total | 100 | 55 | R1 +3 desde a referência inicial; R4 +2 pela barreira e serialização concorrente demonstradas em PostgreSQL descartável. Nenhum nó RCP liberado. |
 
 - Pesos e pontuação propostos pelo assistente como indicador gerencial, sem falsa precisão de duração. Atualizar após evidência de progresso real, justificar cada alteração e reportar sempre percentual concluído/restante do RCP. Não creditar repetição de testes ou quantidade de commits. Não atingir 100% antes da publicação funcional confirmada e validação.
 - Próxima prioridade: revisão objetiva e finita do caminho crítico do RCP antes de continuar a expansão de infraestrutura. Classificar pendências em bloqueio direto da qualificação/integração/implantação versus melhorias gerais separáveis; demonstrar dependências no código, riscos, alternativas e critérios de encerramento. Manter os gates A–E e dois TODOs de concorrência até decisão técnica fundamentada; não dispensar controle necessário, não rebaixar critérios ou habilitar modelo não qualificado. Preservar o trabalho de gateway para eventual plano independente de evolução, sem pressupor que seja dispensável.
 - Base a87be8936c0388210e257d9bd7174cfecf99134b; PR #6 Draft, main 1df4ae1 e último deploy funcional 56e2114 conforme último registro. CI 49019924804 e 49019924863 pendentes de conferência no próximo ciclo. Nenhuma alteração funcional, banco, merge ou deploy neste registro. RCP permanece bloqueado. Recomendada retomada em novo chat pela presente seção e pelo histórico mais recente, evitando repetir verificações estáveis.
 
+
+### R4 — concorrência servidor aprovada e primeiro recorte do cliente real · 12/12/2026
+
+- Base 68c17715ef6089d5687bdbc9d9f744ec79f4a1a6; workflow 49022562716/job 150787445713 success, checkout confirmado, cinco novos PASS R4 com espera advisory lock observada nos dois ordenamentos. Node 96 pass/0 fail obrigatório/2 TODOs, catálogo 13/178, rollback aprovado. R4 +1 (17/25), global 55%/45% pela serialização comprovada; não por repetição de ensaio.
+- Implementado no módulo real data-card/logbook-sync.js recorte opt-in explícito coordinatedPersistence, não configurado no app: somente livro já pareado, estado previamente migrado, Web Locks, mutação atômica de fila+histórico e ack com cursor e identidade/gerações conferidos após HTTP. Sem rede sob lock, sem fallback desbloqueado, sem importação automática. Operações ainda não portadas (reset, F6, identidade, pareamento etc.) bloqueadas antes de efeitos no recorte; não é candidato operacional completo. Testes Node novos chamam createLogbookSync real com armazenamento/locks/HTTP simulados. Dois TODOs originais permanecem intactos; não substituir aceitação do navegador ou remover TODO. CI pendente; sem crédito adicional pelo código não validado.
+- Decisão incremental: habilitação exclusivamente explícita para ensaio, mantendo fluxo atual e interface intactos; não autoriza migração de mesmo key ou ativação em usuário. Ainda necessário portar mutações restantes, ligar consumidores reais do histórico/receipts, testar cliente real no browser (inclusive reset/legado/upgrade), decidir transição e ingresso com critérios existentes. A detecção de marker/revisão não impede escritor antigo que ignore lock. RCP bloqueado, gates A–E preservados, produção inalterada.
 
 ### R4 — evidência da barreira e ensaio de transição concorrente · 12/12/2026
 
