@@ -62,8 +62,20 @@ try{
     return route.fulfill({status,headers:{...cors,...(status===429?{'retry-after':'2'}:{})},contentType:'application/json',body:JSON.stringify(body)});
   });
   const a=await context.newPage(),b=await context.newPage();
-  const pageErrors=[];
-  for(const page of [a,b])page.on('pageerror',e=>pageErrors.push(e.name));
+  const pageErrors=[],shellEvents=[];
+  for(const page of [a,b]){
+    page.on('pageerror',e=>pageErrors.push(e.name));
+    page.on('requestfailed',req=>{
+      const u=new URL(req.url());
+      if(u.origin===origin&&u.pathname.startsWith('/data-card/'))
+        shellEvents.push({event:'failed',path:u.pathname+u.search,error:req.failure()?.errorText});
+    });
+    page.on('response',res=>{
+      const u=new URL(res.url());
+      if(u.origin===origin&&/\/(?:logbook-sync\.js|index\.html)?$/.test(u.pathname))
+        shellEvents.push({event:'response',path:u.pathname+u.search,status:res.status(),worker:res.fromServiceWorker()});
+    });
+  }
   async function ready(page,version){
     await page.goto(home);
     await page.waitForFunction(v=>window.fixtureVersion===v,version);
@@ -137,8 +149,12 @@ try{
     console.error('OFFLINE SHELL DIAGNOSTIC',await a.evaluate(()=>({
       version:window.fixtureVersion??null,documentReady:document.readyState,
       controller:navigator.serviceWorker.controller?.state??null,
-      online:navigator.onLine,modules:[...document.scripts].map(s=>s.type)
+      online:navigator.onLine,
+      // This document is the synthetic fixture, not the real EFB.
+      modules:[...document.scripts].map(s=>({type:s.type,importVersion:s.textContent.match(/logbook-sync\.js\?v=([0-9a-f]{12})/)?.[1]??null}))
     })));
+    console.error('OFFLINE SHELL NETWORK',JSON.stringify(shellEvents.slice(-16)));
+    console.error('OFFLINE SHELL PAGE ERRORS',JSON.stringify(pageErrors));
     throw e;
   }
   await client(a);
