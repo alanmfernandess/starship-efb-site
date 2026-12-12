@@ -1,0 +1,156 @@
+// Gate B browser-only fixture. Real Chromium/storage/service worker, mocked HTTP
+// gateway; no production access. Mutates only the ephemeral Pages staging directory.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readFile, writeFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+
+assert.equal(process.env.GITHUB_ACTIONS,'true');
+assert.equal(process.env.GITHUB_REF,'refs/heads/research/rcp-prototype');
+const card=path.resolve('_site/data-card'), worker=path.join(card,'service-worker.js');
+const originalWorker=await readFile(worker,'utf8');
+const v1=originalWorker.match(/const version = "([0-9a-f]{12})";/)?.[1];
+assert.ok(v1);
+const v2=v1==='000000000000'?'111111111111':'000000000000';
+const home='http://127.0.0.1:8765/data-card/';
+const origin=new URL(home).origin;
+const gateway='http://127.0.0.1:8766';
+const direct='https://synthetic.invalid';
+const storageKey='starship.efb.logbook.sync.v1';
+const cooldownKey='starship.efb.rate-limit.v1.'+direct+'.data';
+const initial={book:'synthetic-book',deviceKey:'a'.repeat(64),generation:2,performanceGeneration:3,cursor:7,pending:[],known:[]};
+const config={url:direct,key:'synthetic-anon',deviceRpcGatewayOrigin:gateway};
+const backups=new Map();
+async function replace(file,source){
+  if(!backups.has(file))backups.set(file,await readFile(file,'utf8'));
+  await writeFile(file,source);
+}
+async function scripts(dir){
+  const result=[];
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+    const file=path.join(dir,entry.name);
+    if(entry.isDirectory())result.push(...await scripts(file));
+    else if(entry.name.endsWith('.js'))result.push(file);
+  }
+  return result;
+}
+const fixtureHtml=version=>'<html><meta charset="utf-8"><script type="module">import {createLogbookSync} from "./logbook-sync.js?v='+version+'"; window.fixtureVersion="'+version+'"; window.makeSync=createLogbookSync; navigator.serviceWorker.register("./service-worker.js");</script><body>Disposable browser fixture</body></html>';
+let browser,context,count=0;
+const pass=label=>{count++;console.log('GATE B BROWSER PASS',label);};
+try{
+  await replace(path.join(card,'index.html'),fixtureHtml(v1));
+  browser=await chromium.launch({headless:true});
+  context=await browser.newContext();
+  let mode='ok', calls=[], unexpected=[];
+  await context.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(u.origin===origin)return route.continue();
+    if(u.origin!==gateway||!['/rpc/logbook','/rpc/performance'].includes(u.pathname)){
+      unexpected.push(u.origin+u.pathname);return route.abort('blockedbyclient');
+    }
+    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS',
+      'access-control-allow-headers':'content-type,authorization','access-control-expose-headers':'Retry-After','cache-control':'no-store'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    assert.equal(req.method(),'POST');
+    const p=req.postDataJSON().p;calls.push({path:u.pathname,action:p.action,ids:p.changes?.map(c=>c.change_id)});
+    assert.equal(req.headers().apikey,undefined);
+    let status=200, body={book:initial.book,rows:[],generation:2,performanceGeneration:3};
+    if(mode==='throttle'){status=429;body={message:'TRY AGAIN LATER'};}
+    if(mode==='unavailable'){status=503;body={message:'DEVICE REVOKED'};}
+    if(mode==='unlinked'){status=400;body={message:'DEVICE NOT LINKED'};}
+    return route.fulfill({status,headers:{...cors,...(status===429?{'retry-after':'2'}:{})},contentType:'application/json',body:JSON.stringify(body)});
+  });
+  const a=await context.newPage(),b=await context.newPage();
+  const pageErrors=[];
+  for(const page of [a,b])page.on('pageerror',e=>pageErrors.push(e.name));
+  async function ready(page,version){
+    await page.goto(home);
+    await page.waitForFunction(v=>window.fixtureVersion===v,version);
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  }
+  async function client(page){
+    await page.evaluate(cfg=>{
+      window.lastIssue='';window.clears=0;
+      window.syncClient=window.makeSync(cfg,s=>window.lastIssue=s.issue,()=>window.clears++,()=>window.clears++);
+    },config);
+  }
+  const saved=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),storageKey);
+  const errorOf=(page,op)=>page.evaluate(async op=>{
+    try{await (op==='read'?window.syncClient.performance('read',{tail:'NDEMO'}):window.syncClient.refreshPairing());return '';}
+    catch(e){return e.message;}
+  },op);
+  await ready(a,v1);
+  await a.evaluate(({k,value})=>localStorage.setItem(k,JSON.stringify(value)),{k:storageKey,value:initial});
+  await ready(b,v1);
+  await client(a);await client(b);
+  await a.evaluate(()=>window.syncClient.enqueue([{key:'queued-before-update'}]));
+  const pending=(await saved(a)).pending.map(x=>x.change_id);
+  mode='throttle';
+  await a.evaluate(()=>window.syncClient.sync(()=>{}));
+  assert.equal(await a.evaluate(()=>window.lastIssue),'TRY AGAIN LATER');
+  assert.ok(Number(await b.evaluate(k=>localStorage.getItem(k),cooldownKey))>Date.now());
+  const before=calls.length;
+  assert.equal(await errorOf(b,'read'),'TRY AGAIN LATER');
+  assert.equal(calls.length,before);
+  assert.deepEqual((await saved(b)).pending.map(x=>x.change_id),pending);
+  pass('real two-tab shared cooldown and pending identifiers');
+  await a.waitForFunction(k=>Date.now()>=Number(localStorage.getItem(k)),cooldownKey);
+  mode='unavailable';
+  assert.equal(await errorOf(b,'status'),'REQUEST FAILED');
+  assert.equal((await saved(b)).book,initial.book);
+  assert.equal(await b.evaluate(()=>window.clears),0);
+  assert.deepEqual((await saved(b)).pending.map(x=>x.change_id),pending);
+  pass('infrastructure 503 does not unlink or fall back');
+  // Re-stage the shell using the same version substitutions as Pages.
+  for(const file of await scripts(card)){
+    const source=await readFile(file,'utf8');
+    const updated=source.replaceAll('?v='+v1,'?v='+v2);
+    if(updated!==source)await replace(file,updated);
+  }
+  await replace(worker,(await readFile(worker,'utf8')).replace('const version = "'+v1+'";','const version = "'+v2+'";'));
+  await replace(path.join(card,'index.html'),fixtureHtml(v2));
+  await a.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
+  await a.waitForFunction(async v=>{
+    const keys=(await caches.keys()).filter(k=>k.startsWith('starship-efb-shell-'));
+    return keys.length===1&&keys[0]==='starship-efb-shell-'+v;
+  },v2);
+  assert.equal(await b.evaluate(()=>window.fixtureVersion),v1); // existing tab still runs old code
+  assert.equal(await errorOf(b,'status'),'REQUEST FAILED');
+  assert.deepEqual((await saved(b)).pending.map(x=>x.change_id),pending);
+  pass('worker activation removes old cache but does not imply loaded tab convergence');
+  await context.setOffline(true);
+  await a.reload();
+  await a.waitForFunction(v=>window.fixtureVersion===v,v2);
+  await client(a);
+  const n=calls.length;
+  await a.evaluate(()=>window.syncClient.sync(()=>{}));
+  assert.equal(calls.length,n);
+  assert.deepEqual((await saved(a)).pending.map(x=>x.change_id),pending);
+  assert.equal((await saved(a)).deviceKey,initial.deviceKey);
+  assert.equal((await saved(a)).performanceGeneration,3);
+  pass('offline reload into updated shell retains device and pending data');
+  await context.setOffline(false);
+  mode='ok';
+  await a.evaluate(()=>window.syncClient.sync(()=>{}));
+  assert.equal((await saved(a)).pending.length,0);
+  assert.deepEqual(calls.at(-1).ids,pending);
+  assert.equal(await a.evaluate(()=>window.lastIssue),'');
+  await ready(b,v2);await client(b);
+  assert.equal((await saved(b)).book,initial.book);
+  assert.equal((await saved(b)).cursor,7);
+  assert.equal((await saved(b)).pending.length,0);
+  pass('explicit reconnect sync uses original IDs and second tab reload sees acknowledgement');
+  // A separate unlinked synthetic state; only exercise actual waiting expiry path.
+  await a.evaluate(({k})=>localStorage.setItem(k,JSON.stringify({deviceKey:'b'.repeat(64),cursor:0,pending:[],known:[],generation:0,performanceGeneration:0,waiting:{challenge:'fixture',expires:new Date(Date.now()-1000).toISOString()}})),{k:storageKey});
+  await client(a);mode='unlinked';
+  assert.match(await errorOf(a,'status'),/PAIRING EXPIRED/);
+  assert.equal((await saved(a)).waiting,undefined);
+  assert.equal((await saved(a)).deviceKey,'b'.repeat(64));
+  pass('expired pairing clears waiting state without changing device credential');
+  assert.deepEqual(unexpected,[]);
+  assert.deepEqual(pageErrors,[]);
+  console.log('GATE B BROWSER COMPLETE',count,'groups');
+}finally{
+  await context?.close();await browser?.close();
+  for(const [file,source] of backups)await writeFile(file,source);
+}
