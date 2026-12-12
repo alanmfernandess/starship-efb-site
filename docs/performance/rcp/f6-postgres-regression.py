@@ -78,6 +78,10 @@ if mismatches:
     raise AssertionError("Production baseline catalog mismatch: "+", ".join(mismatches))
 print("CATALOG RECONCILIATION COMPLETE",len(actual),"categories",sum(x["count"] for x in actual.values()),"object/category entries",flush=True)
 
+# Capture the exact baseline function and fingerprint, only in the disposable DB.
+baseline_catalog=run(file=audit_dir/"f6-catalog-fingerprint.sql")
+baseline_perf_definition=run("select pg_get_functiondef('public.starship_aircraft_performance(jsonb)'::regprocedure)")
+
 A,B,C = "a"*64,"b"*64,"c"*64
 REC_A,REC_B = "d"*64,"e"*64
 TAIL,OTHER="NDEMO","NTEST"
@@ -259,3 +263,108 @@ perf(E,"factor",percent=1,revision=0,performanceGeneration=1,error="DEVICE NOT L
 check("unlink race rejects subsequent writes and preserves linearized result",unlinked["unlinked"] is True and run(f"select count(*) from starship_private.performance_factors where book='{bookD}'::uuid")==("1" if written is not None else "0"))
 check("unrelated book survives complementary races",perf(C,"read")["factor"]==2.3)
 print("F6 complementary PostgreSQL regression complete",flush=True)
+
+# Security and rollback rehearsal; retain previous 41 groups independently.
+print("F6 SECURITY AND ROLLBACK REHEARSAL",flush=True)
+def security_check(name,truth):
+    if not truth: raise AssertionError(name)
+    print("SECURITY PASS",name,flush=True)
+def rollback_check(name,truth):
+    if not truth: raise AssertionError(name)
+    print("ROLLBACK PASS",name,flush=True)
+
+# Role checks: direct table access denied, helpers not executable, RPC explicit.
+for role in ("anon","authenticated"):
+    run(f"set role {role}; select * from starship_private.books",error="permission denied")
+    run(f"set role {role}; select * from starship_private.performance_samples",error="permission denied")
+    security_check(role+" private schema and tables inaccessible",run(f"""select
+      not has_schema_privilege('{role}','starship_private','USAGE')
+      and not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+        where n.nspname='starship_private' and c.relkind='r'
+        and has_table_privilege('{role}',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+      and not has_function_privilege('{role}','starship_private.perf_clock(text)','EXECUTE')
+      and not has_function_privilege('{role}','starship_private.guard_legacy_logbook_reset()','EXECUTE')""")=="t")
+    payload=json.dumps(dict(secret="0"*64,action="read",tail=TAIL,book=bookC))
+    run(f"set role {role}; select public.starship_aircraft_performance('{payload}'::jsonb)",error="DEVICE NOT LINKED")
+    security_check(role+" unlinked credential cannot read specified book",True)
+security_check("RPCs restricted to explicit grants, fixed empty search path",run("""select count(*)=2 and bool_and(
+    p.prosecdef and p.proconfig=array['search_path=""'] and not exists(
+      select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+      where a.grantee=0 and a.privilege_type='EXECUTE'))
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname in ('starship_aircraft_performance','starship_logbook_device')""")=="t")
+# Simulated identity is NOT JWT verification; real Auth/PostgREST remains a separate gate.
+run("""create or replace function auth.uid() returns uuid language sql stable as $$
+select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'),('10000000-0000-4000-8000-000000000002');""")
+u1,u2="10000000-0000-4000-8000-000000000001","10000000-0000-4000-8000-000000000002"
+def legacy_session(uid,sql,error=None):
+    return run(f"set role authenticated; set request.jwt.claim.sub = '{uid}'; "+sql,error=error)
+def legacy_insert(uid,key):
+    return legacy_session(uid,f"""insert into public.starship_logbook_changes(change_id,report_key,payload)
+      values ('{key}','{key}',jsonb_build_object('key','{key}')) returning sequence""")
+k1,k2,k3="20000000-0000-4000-8000-000000000001","20000000-0000-4000-8000-000000000002","20000000-0000-4000-8000-000000000003"
+assert int(legacy_insert(u1,k1))>0
+assert int(legacy_insert(u2,k2))>0
+security_check("legacy RLS owner isolation",legacy_session(u1,"select count(*) from public.starship_logbook_changes")=="1" and legacy_session(u2,"select count(*) from public.starship_logbook_changes")=="1")
+run("set role anon; select * from public.starship_logbook_changes",error="permission denied")
+security_check("legacy anonymous direct read denied",True)
+# Test proposed ACL tightening separately; restore exact known baseline grants afterward.
+seq="public.starship_logbook_changes_sequence_seq"
+run(f"revoke all on sequence {seq} from anon,authenticated")
+try:
+    for role in ("anon","authenticated"):
+        security_check(role+" explicit sequence access removed",run(f"select not has_sequence_privilege('{role}','{seq}','USAGE,SELECT,UPDATE')")=="t")
+        run(f"set role {role}; select nextval('{seq}')",error="permission denied")
+        run(f"set role {role}; select last_value from {seq}",error="permission denied")
+    security_check("identity insert and RETURNING sequence still work without direct ACL",int(legacy_insert(u1,k3))>0)
+    security_check("legacy RLS still isolates after revoke",legacy_session(u1,"select count(*) from public.starship_logbook_changes")=="2" and legacy_session(u2,"select count(*) from public.starship_logbook_changes")=="1")
+finally:
+    run(f"grant usage,select,update on sequence {seq} to anon,authenticated")
+
+# Rollback rehearsal with new v2 data, legacy rows, factors and reset tombstones.
+F="3"*64
+bookF=device(F,"create",recovery="4"*64)["book"]
+point(F,"off","23:30",2500)
+point(F,"toc","00:00",2200)
+perf(F,"save",id=id1,sample=legacy)
+perf(F,"save",id=id2,sample=confirmed,**v2)
+first=perf(F,"factor",percent=1.25,revision=0,**v2)
+reset=perf(F,"factor-master-reset",revision=first["revision"],**v2)
+perf(F,"factor",tail=OTHER,percent=0.5,revision=0,**v2)
+# Compare full synthetic row sets (including JSON) excluding only physical regime columns.
+tables=("books","changes","devices","pairings","performance_factors","performance_factor_resets","performance_flights","performance_samples")
+def data_snapshot():
+    return {t:run(f"""select coalesce(jsonb_agg(j order by j::text),'[]'::jsonb)
+        from (select to_jsonb(x)-'regime' j from starship_private.{t} x) a""") for t in tables}
+before_rollback=data_snapshot()
+expected_read=perf(F,"read",**v2)
+rollback_check("precondition: only MNOP physical partition exists",run("""select
+    not exists(select 1 from starship_private.performance_factors where regime is distinct from 'MNOP')
+    and not exists(select 1 from starship_private.performance_factor_resets where regime is distinct from 'MNOP')
+    and not exists(select 1 from starship_private.performance_samples where regime is distinct from 'MNOP')""")=="t")
+# No production rollback file: inverse generated from the exact reconstructed baseline.
+# All mutations are transactional; quiescence required in a real deployment.
+inverse=baseline_perf_definition.rstrip(";")+";\n"+"""
+drop index starship_private.performance_factors_regime_revision_idx;
+drop index starship_private.performance_samples_regime_history_idx;
+alter table starship_private.performance_factor_resets drop constraint performance_factor_resets_pkey;
+alter table starship_private.performance_factor_resets drop column regime;
+alter table starship_private.performance_factor_resets add primary key (book,tail);
+alter table starship_private.performance_factors drop column regime;
+alter table starship_private.performance_samples drop column regime;
+"""
+# Exercise an intentional late failure and confirm DDL/data atomicity.
+run("begin; "+inverse+" select 1/0; commit;",error="division by zero")
+rollback_check("failed inverse is atomic",data_snapshot()==before_rollback and perf(F,"read",**v2)==expected_read)
+run("begin; "+inverse+" commit;")
+rollback_check("inverse restores all 13 baseline catalog fingerprints",run(file=audit_dir/"f6-catalog-fingerprint.sql")==baseline_catalog)
+rollback_check("all synthetic application row sets preserved",data_snapshot()==before_rollback)
+rollback_check("legacy read after inverse preserves confirmed JSON and reset revision",perf(F,"read")==expected_read and perf(F,"read")["revision"]==reset["revision"])
+# Do not operate v2 clients with downgraded backend: old RPC lacks protocol gates.
+# Reapply formal SQL only in disposable DB to demonstrate recovery.
+run(file=formal)
+rollback_check("formal migration reapplies after inverse and preserves rows",data_snapshot()==before_rollback and perf(F,"read",**v2)==expected_read)
+perf(F,"read",error="RCP NOT QUALIFIED",regime="RCP",calibrationProtocol=2)
+rollback_check("RCP remains blocked after recovery",True)
+print("F6 SECURITY AND ROLLBACK REHEARSAL COMPLETE",flush=True)
