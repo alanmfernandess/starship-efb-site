@@ -54,7 +54,10 @@ test('reset atomically clears both canonical history and queue, old responses ca
   // Legacy history retained in this experiment; it must never be read as canonical after migration.
   assert.ok(f.data.get(historyKey).includes(report(1).key));
   const fresh=await f.b.append(stateFence(s),[change(6)]);
-  assert.deepEqual(fresh.coordinatedHistory,[report(6)]);
+  // The approved merge model normalizes a new report with an empty timeline.
+  assert.deepEqual(fresh.coordinatedHistory,[{...report(6),timeline:[]}]);
+  assert.deepEqual(fresh.pending,[change(6)]);
+  assert.deepEqual(f.b.read(),fresh);
 });
 test('malformed page is rejected before any cursor or queue mutation',async()=>{
   const f=fixture();await f.a.migrate(f.fence);const before=f.data.get(key);
