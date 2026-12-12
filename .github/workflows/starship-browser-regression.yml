@@ -53,7 +53,7 @@ jobs:
           trap 'kill $!' EXIT
           node docs/performance/rcp/browser-regression.mjs
           failed=0
-          for network in baseline emulated origin-down; do
+          for network in baseline emulated origin-down emulated-confirmed origin-down-confirmed; do
             for trial in 1 2 3; do
               echo "Gate B independent offline trial $network $trial/3"
               GATE_B_NETWORK_MODE="$network" node docs/performance/rcp/f6-gate-b-browser.mjs || failed=1
