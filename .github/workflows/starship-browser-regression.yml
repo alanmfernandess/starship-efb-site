@@ -52,7 +52,11 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 --directory _site > /tmp/starship-browser-server.log 2>&1 &
           trap 'kill $!' EXIT
           node docs/performance/rcp/browser-regression.mjs
-          for trial in 1 2 3; do
-            echo "Gate B independent offline trial $trial/3"
-            node docs/performance/rcp/f6-gate-b-browser.mjs
+          failed=0
+          for network in baseline emulated origin-down; do
+            for trial in 1 2 3; do
+              echo "Gate B independent offline trial $network $trial/3"
+              GATE_B_NETWORK_MODE="$network" node docs/performance/rcp/f6-gate-b-browser.mjs || failed=1
+            done
           done
+          exit "$failed"
