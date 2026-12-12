@@ -14,7 +14,9 @@ const v1=originalWorker.match(/const version = "([0-9a-f]{12})";/)?.[1];
 assert.ok(v1);
 const v2=v1==='000000000000'?'111111111111':'000000000000';
 const diagnostic=process.env.GATE_B_NETWORK_MODE??'baseline';
-assert.ok(['baseline','emulated','origin-down'].includes(diagnostic));
+assert.ok(['baseline','emulated','origin-down','emulated-confirmed','origin-down-confirmed'].includes(diagnostic));
+const confirmed=diagnostic.endsWith('-confirmed');
+const originDown=diagnostic.startsWith('origin-down');
 const traced=diagnostic!=='baseline';
 const home='http://127.0.0.1:'+ (traced?8768:8765) +'/data-card/';
 const origin=new URL(home).origin;
@@ -75,7 +77,7 @@ function fixtureNote(event,fields={}){
 }
 fixtureNote('boot');
 self.addEventListener('message',e=>{
-  if(e.data==='GATE_B_TRACE'&&e.ports[0])e.ports[0].postMessage({boot:fixtureBoot,events:fixtureTrace});
+  if(e.data==='GATE_B_TRACE'&&e.ports[0])e.ports[0].postMessage({version,boot:fixtureBoot,events:fixtureTrace});
 });
 `;
   let result=source;
@@ -98,6 +100,31 @@ async function traceFrom(page){
     channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
     controller.postMessage('GATE_B_TRACE',[channel.port2]);
   }));
+}
+// This barrier is diagnostic only. It verifies the actual controller version,
+// not the presence of a cache, a shared script URL or an activation state.
+async function controllerVersion(page){
+  return page.evaluate(()=>new Promise(resolve=>{
+    const sw=navigator.serviceWorker.controller;
+    if(!sw){resolve(null);return;}
+    const channel=new MessageChannel();
+    const timer=setTimeout(()=>{channel.port1.close();resolve(null);},500);
+    channel.port1.onmessage=e=>{
+      clearTimeout(timer);channel.port1.close();
+      resolve(navigator.serviceWorker.controller===sw&&sw.state==='activated'?e.data.version??null:null);
+    };
+    sw.postMessage('GATE_B_TRACE',[channel.port2]);
+  }));
+}
+async function waitForConfirmedController(page,version){
+  const deadline=Date.now()+10000,observed=[];
+  while(Date.now()<deadline){
+    const actual=await controllerVersion(page);
+    if(observed.at(-1)!==actual||!observed.length)observed.push(actual);
+    if(actual===version){console.log('GATE B CONTROLLER VERSION BARRIER',JSON.stringify({expected:version,observed}));return;}
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  throw Error('controller version not confirmed '+JSON.stringify({expected:version,observed}));
 }
 const pass=label=>{count++;console.log('GATE B BROWSER PASS',label);};
 try{
@@ -234,7 +261,12 @@ try{
     const module=await cache.match(new URL('logbook-sync.js?v='+v,location.href));
     return !!module&&!!html&&(await html.text()).includes('window.fixtureVersion="'+v+'"');
   },v2);
-  if(diagnostic==='origin-down'){
+  if(confirmed){
+    await Promise.all([a,b].map(page=>waitForConfirmedController(page,v2)));
+    assert.equal(await b.evaluate(()=>window.fixtureVersion),v1);
+    // No preflight fetch of the new module and no reload before the outage.
+  }
+  if(originDown){
     await stopShell();
     // Verify the actual listening socket is unavailable independently of Chromium.
     await assert.rejects(fetch(home,{signal:AbortSignal.timeout(1500)}));
@@ -275,11 +307,15 @@ try{
     if(traced)console.error('GATE B WORKER TRACE AFTER PROBE',JSON.stringify(await traceFrom(a)));
     throw e;
   }
-  if(traced)console.log('GATE B WORKER TRACE SUCCESS',JSON.stringify(await traceFrom(a)));
+  if(traced){
+    const trace=await traceFrom(a);
+    console.log('GATE B WORKER TRACE SUCCESS',JSON.stringify(trace));
+    if(confirmed)assert.equal(trace.version,v2);
+  }
   await client(a);
   const n=calls.length;
   await a.evaluate(()=>window.syncClient.sync(()=>{}));
-  if(diagnostic==='origin-down'){
+  if(originDown){
     assert.equal(calls.length,n+1);
     assert.deepEqual(calls.at(-1).ids,pending);
     assert.notEqual(await a.evaluate(()=>window.lastIssue),'');
@@ -288,7 +324,7 @@ try{
   assert.equal((await saved(a)).deviceKey,initial.deviceKey);
   assert.equal((await saved(a)).performanceGeneration,3);
   pass('offline reload into updated shell retains device and pending data');
-  if(diagnostic==='origin-down')await startShell();
+  if(originDown)await startShell();
   else await context.setOffline(false);
   await a.waitForFunction(()=>navigator.onLine);
   mode='ok';
