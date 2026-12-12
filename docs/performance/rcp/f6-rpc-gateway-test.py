@@ -1,0 +1,118 @@
+"""Gate A initial real HTTP integration; disposable CI only."""
+import base64, json, os, pathlib, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid, socket
+root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+assert os.environ.get("GITHUB_ACTIONS") == "true"
+assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
+assert pathlib.Path.cwd() == pathlib.Path(os.environ["RUNNER_TEMP"])/"starship-rpc-gateway"
+assert not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_PASSWORD","SUPABASE_PROJECT_ID"))
+cfg = {}
+for line in subprocess.check_output(["supabase","status","--output","env"],text=True).splitlines():
+    if "=" in line:
+        k,v = line.split("=",1)
+        if k in ("API_URL","DB_URL","ANON_KEY","SERVICE_ROLE_KEY"):
+            cfg[k] = shlex.split(v)[0]
+api, db, anon, admin = [cfg[k] for k in ("API_URL","DB_URL","ANON_KEY","SERVICE_ROLE_KEY")]
+for url in (api,db):
+    assert urllib.parse.urlsplit(url).hostname in ("localhost","127.0.0.1")
+def sql(s, url=db, env=None):
+    p = subprocess.run(["psql","-X",url,"-Atq","-v","ON_ERROR_STOP=1","-f","-"],
+                       input=s,text=True,capture_output=True,env=env,timeout=15)
+    assert p.returncode == 0, "fixture SQL failed"
+    return p.stdout.strip()
+def http(url, payload=None, headers=None, method="POST", raw=None):
+    data = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else None)
+    req = urllib.request.Request(url,data=data,headers={"Content-Type":"application/json",**(headers or {})},method=method)
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=12) as r:
+            body=r.read()
+            return r.status,json.loads(body) if body else None,r.headers
+    except urllib.error.HTTPError as e:
+        body=e.read()
+        return e.code,json.loads(body) if body else None,e.headers
+def check(label, value):
+    assert value,label
+    print("GATEWAY PASS",label,flush=True)
+def ok(res):
+    assert res[0]==200, "unexpected HTTP status "+str(res[0])
+    return res[1]
+check("eleven local migrations",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
+sql((root/"docs/performance/rcp/f6-rpc-quota-admission.sql").read_text())
+password=secrets.token_hex(32)
+sql("alter role starship_gateway_experiment login password '"+password+"' nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 4;")
+parts=urllib.parse.urlsplit(db)
+login=urllib.parse.urlunsplit((parts.scheme,"starship_gateway_experiment@"+parts.hostname+":"+str(parts.port),parts.path,"",""))
+env={"PATH":os.environ["PATH"],"PGPASSWORD":password,"PGCONNECT_TIMEOUT":"2","GATEWAY_DB_URL":login,"GATEWAY_AUTH_URL":api,"GATEWAY_ANON_KEY":anon}
+check("actual restricted login",sql("select current_user||':'||session_user;",login,env)=="starship_gateway_experiment:starship_gateway_experiment")
+check("no privileged role membership or private table access",sql("""select not rolsuper and not rolcreaterole and not rolcreatedb and not rolbypassrls and not pg_has_role(current_user,'postgres','MEMBER') and not pg_has_role(current_user,'anon','MEMBER') and not pg_has_role(current_user,'authenticated','MEMBER') and not pg_has_role(current_user,'service_role','MEMBER') and not has_table_privilege(current_user,'starship_private.books','SELECT') from pg_roles where rolname=current_user;""",login,env)=="t")
+server=subprocess.Popen(["python3",str(root/"docs/performance/rcp/f6-rpc-gateway.py")],env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+try:
+    port=int(server.stdout.readline().strip())
+    base="http://127.0.0.1:"+str(port)
+    origin="https://starship-disposable.invalid"
+    def request(endpoint,secret,action,token=None,**kw):
+        headers={"Origin":origin}
+        if token is not None: headers["Authorization"]="Bearer "+token
+        return http(base+"/rpc/"+endpoint,{"p":dict(secret=secret,action=action,**kw)},headers)
+    def f5(secret,action,token=None,**kw):return request("logbook",secret,action,token,**kw)
+    def f6(secret,**kw):return request("performance",secret,"read",tail="NDEMO",**kw)
+    def count(scope):
+        return sql("select admitted from starship_private.rpc_quota_experiment where scope='"+scope+"';")
+    def expire():
+        sql("update starship_private.rpc_quota_experiment set started_at=clock_timestamp()-interval '61 seconds';update starship_private.rpc_book_quota_experiment set started_at=clock_timestamp()-interval '61 seconds';")
+    a,b,c,r1,r2=[secrets.token_hex(32) for _ in range(5)]
+    pre=http(base+"/rpc/logbook",headers={"Origin":origin},method="OPTIONS")
+    check("real CORS preflight no-store and retry header exposure",pre[0]==204 and pre[2]["Access-Control-Allow-Origin"]==origin and pre[2]["Cache-Control"]=="no-store" and pre[2]["Access-Control-Expose-Headers"]=="Retry-After")
+    check("unknown route and GET refused",http(base+"/rpc/unknown",{},{} )[0]==404 and http(base+"/rpc/logbook",method="GET")[0]==405)
+    check("foreign origin refused",http(base+"/rpc/logbook",{"p":{"secret":a,"action":"status"}},{"Origin":"https://other.invalid"})[0]==403)
+    check("raw body cap prior to parsing",http(base+"/rpc/logbook",raw=b"x"*65537)[0]==413 and count("unlinked-other")=="0")
+    check("invalid JSON and envelope rejected",http(base+"/rpc/logbook",raw=b"{")[0]==400 and http(base+"/rpc/logbook",{"p":{}})[0]==400)
+    check("forged token refused before admission",f5(a,"create","invalid.jwt.signature",legacy=True,recovery=r1)[0]==401 and count("unlinked-access")=="0")
+    email=uuid.uuid4().hex+"@example.com"; pw=secrets.token_urlsafe(24)
+    user=http(api+"/auth/v1/admin/users",dict(email=email,password=pw,email_confirm=True),{"apikey":admin,"Authorization":"Bearer "+admin})
+    assert user[0] in (200,201)
+    token=ok(http(api+"/auth/v1/token?grant_type=password",dict(email=email,password=pw),{"apikey":anon}))["access_token"]
+    book=ok(f5(a,"create",token,legacy=True,recovery=r1))["book"]
+    check("real Auth verified identity forwarded",sql("select count(*) from starship_private.books where legacy_owner='"+str(uuid.UUID(user[1]["id"]))+"';")=="1")
+    check("anonymous device recovery and second book",ok(f5(b,"recover",recovery=r1))["book"]==book and ok(f5(c,"create",recovery=r2))["book"]!=book)
+    check("read contract via real HTTP",ok(f6(a))==ok(f6(b,regime="MNOP",calibrationProtocol=2)))
+    time.sleep(3)
+    for bearer in (anon,token,admin):
+        for name,p in (("starship_logbook_device",dict(secret=a,action="status")),("starship_aircraft_performance",dict(secret=a,action="read",tail="NDEMO"))):
+            assert http(api+"/rest/v1/rpc/"+name,{"p":p},{"apikey":admin if bearer==admin else anon,"Authorization":"Bearer "+bearer})[0] in (401,403,404)
+    check("direct HTTP bypass denied for all three API roles",True)
+    expire()
+    rejected=f6(a,regime="RCP",calibrationProtocol=2)
+    check("RCP blocked and independent admission persisted",rejected[0]==400 and rejected[1]=={"message":"RCP NOT QUALIFIED"} and count("aggregate-performance")=="1")
+    invalid=f6(a,offset="invalid")
+    check("unexpected SQL error safely hidden and admission persisted",invalid[0]==503 and invalid[1]=={"message":"REQUEST FAILED"} and count("aggregate-performance")=="2")
+    expire()
+    for _ in range(8): ok(f6(a))
+    limited=f6(a)
+    check("HTTP 429 status retry-after and approved message",limited[0]==429 and limited[1]=={"message":"TRY AGAIN LATER"} and 1<=int(limited[2]["Retry-After"])<=60 and count("aggregate-performance")=="8")
+    check("F5 independent of F6 saturation",ok(f5(a,"status"))["book"]==book)
+    expire()
+    # Dependency failure before execution: revoke admission EXECUTE only in disposable fixture.
+    sql("revoke execute on function starship_private.rpc_admission_experiment(jsonb,text) from starship_gateway_experiment;")
+    try:
+        fail=f6(a)
+        check("admission unavailable fails closed with 503",fail[0]==503 and count("aggregate-performance")=="8")
+    finally:
+        sql("grant execute on function starship_private.rpc_admission_experiment(jsonb,text) to starship_gateway_experiment;")
+    # Four incomplete requests occupy the bounded workers; a fifth must not be queued indefinitely.
+    connections=[]
+    try:
+        for _ in range(4):
+            s=socket.create_connection(("127.0.0.1",port),timeout=2)
+            s.sendall(b"POST /rpc/logbook HTTP/1.0\r\nContent-Length: 100\r\nContent-Type: application/json\r\n\r\n{")
+            connections.append(s)
+        time.sleep(.2)
+        check("bounded active connections return 503",f5(a,"status")[0]==503)
+    finally:
+        for s in connections:s.close()
+    time.sleep(.2)
+    check("service resumes after incomplete connections",ok(f5(a,"status"))["book"]==book)
+    check("no experimental migration registered",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
+    print("GATEWAY INITIAL INTEGRATION COMPLETE",flush=True)
+finally:
+    server.terminate()
+    server.wait(timeout=5)
