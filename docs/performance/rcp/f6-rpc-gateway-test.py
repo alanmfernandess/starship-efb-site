@@ -268,6 +268,23 @@ try:
     expired=f5(secrets.token_hex(32),"create",short,legacy=True,recovery=secrets.token_hex(32))
     check("genuinely expired signed JWT denied without admission",expired[0]==401 and count("unlinked-access")==before)
     check("no experimental migration registered",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
+    # Gate B compares the actual JS client, using real HTTP on the two transports
+    # sequentially. No concurrent direct bypass, no live credentials, no payload logs.
+    def client_scenario(gateway=None):
+        client_env={k:os.environ[k] for k in ("PATH","GITHUB_ACTIONS","GITHUB_REF","RUNNER_TEMP")}
+        client_env.update(CLIENT_API=api,CLIENT_ANON=anon)
+        if gateway: client_env["CLIENT_GATEWAY"]=gateway
+        proc=subprocess.run(["node","--experimental-default-type=module",
+             str(root/"docs/performance/rcp/f6-gate-b-client.mjs")],
+             env=client_env,text=True,capture_output=True,timeout=90)
+        if proc.returncode:
+            # Child emits only the fixed failure location, not assertion data.
+            print(proc.stderr[-500:],flush=True)
+            raise AssertionError("Gate B client scenario failed")
+        return json.loads(proc.stdout)
+    expire()
+    gateway_client=client_scenario(base)
+    print("GATE B CLIENT PASS real gateway scenario",flush=True)
     # Restore original routes/grants ONLY in this disposable stack. Snapshot records before inverse.
     server.terminate()
     server.wait(timeout=5)
@@ -294,6 +311,10 @@ try:
     old=http(api+"/rest/v1/rpc/starship_aircraft_performance",{"p":dict(secret=c,action="read",tail="NDEMO")},{"apikey":anon,"Authorization":"Bearer "+anon})
     check("disposable inverse restores original RPC behavior",old[0]==200 and old[1]["factor"]==2.3)
     check("rollback leaves migration history unchanged",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
+    direct_client=client_scenario()
+    print("GATE B CLIENT PASS real direct scenario",flush=True)
+    assert gateway_client==direct_client,"Gate B semantic results differ"
+    print("GATE B CLIENT PASS equivalent normalized F5/F6 outcomes",flush=True)
     print("GATEWAY INITIAL INTEGRATION COMPLETE",flush=True)
 finally:
     server.terminate()
