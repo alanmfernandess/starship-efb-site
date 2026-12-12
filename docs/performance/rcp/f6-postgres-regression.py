@@ -132,3 +132,91 @@ device(A,"master-unlink")
 perf(B,"read",error="DEVICE NOT LINKED")
 check("revoked devices rejected and other book retained",perf(C,"read")["factor"]==2.3)
 print("F6 PostgreSQL regression complete",flush=True)
+
+
+# Complementary cases use a separate synthetic book; never touch production.
+D,E = "f"*64,"1"*64
+REC_D = "2"*64
+bookD=device(D,"create",recovery=REC_D)["book"]
+check("additional test book and recovered peer",device(E,"recover",recovery=REC_D)["book"]==bookD and bookD not in (bookA,bookC))
+point(D,"off","23:30",2500)
+point(D,"toc","00:00",2200)
+# v1 continues to write before the first full reset, without invented regime evidence.
+legacy_after=perf(D,"save",id=id1,sample=legacy)
+check("v1 post-migration sample preserved without explicit regime",len(legacy_after["rows"])==1 and "regime" not in legacy_after["rows"][0]["sample"])
+check("v1 post-migration exact retry",perf(E,"save",id=id1,sample=legacy)["rows"]==legacy_after["rows"])
+perf(E,"save",error="SAMPLE ID CONFLICT",id=id1,sample=dict(legacy,endFuel=1799))
+check("v1 factor update visible to v2",perf(D,"factor",percent=1.1,revision=0)["factor"]==perf(E,"read",**v2)["factor"]==1.1)
+revD=perf(D,"read")["revision"]
+check("v1 factor reset compatible",perf(E,"factor-master-reset")["revision"]>revD and perf(D,"read",**v2)["factor"]==0)
+for bad in (dict(confirmed,start="23:59"),dict(confirmed,end="00:30"),dict(confirmed,end="12:01"),dict(confirmed,start="invalid")):
+    perf(D,"save",id=id2,sample=bad,error="CHECK CRUISE CHECKPOINT ORDER",**v2)
+check("v2 UTC boundaries rejected without insert",len(perf(D,"read",**v2)["rows"])==1)
+for bad in (dict(confirmed,endFuel=-1),dict(confirmed,endFuel=1750),dict(confirmed,endFuel=1800),dict(confirmed,startFuel=2201),dict(confirmed,startFuel="1750"),dict(confirmed,endFuel=None),{k:v for k,v in confirmed.items() if k!="startFuel"}):
+    perf(D,"save",id=id2,sample=bad,error="CHECK CRUISE SAMPLE FOB",**v2)
+check("v2 invalid FOB rejected without insert",len(perf(D,"read",**v2)["rows"])==1)
+for bad in (dict(confirmed,basis="UNKNOWN"),dict(confirmed,profile="UNKNOWN"),dict(confirmed,tocUtc="00:00")):
+    perf(D,"save",id=id2,sample=bad,error="CONFIRM ACTUAL STABLE MNOP INTERVAL",**v2)
+perf(D,"save",id=id2,sample=confirmed,regime="MNOP",calibrationProtocol=3,error="INVALID CALIBRATION PROTOCOL")
+check("v2 valid sample after rejects",len(perf(D,"save",id=id2,sample=confirmed,**v2)["rows"])==2)
+# Seed synthetic pagination-only rows at equal timestamps, testing deterministic tie breaking.
+# RPC write validation is tested above; privileged fixture setup does not stand in for RPC auth.
+body=json.dumps(legacy).replace("'","''")
+run(f"""insert into starship_private.performance_samples(book,tail,id,captured_at,sample)
+select '{bookD}'::uuid,'{TAIL}',md5('page-sample-'||i)::uuid,'2020-01-01T00:00:00Z','{body}'::jsonb
+from generate_series(1,102) i;
+insert into starship_private.performance_flights(book,tail,flight,points,reference)
+select '{bookD}'::uuid,'{TAIL}',(1000+i)::text||'/KAAA/KBBB/{TAIL}','{{}}'::jsonb,'{{}}'::jsonb
+from generate_series(1,102) i;""")
+def pages(secret,action,key,**kw):
+    return [perf(secret,action,offset=n,**kw)[key] for n in (0,100,200)]
+p1=pages(D,"read","rows")
+p2=pages(E,"read","rows",**v2)
+ids=[row["id"] for page in p1 for row in page]
+check("sample pagination 100/4/0, v1/v2 identical and no duplicates",list(map(len,p1))==[100,4,0] and p1==p2 and len(set(ids))==104)
+check("sample timestamp tie-break stable",ids[2:]==sorted(ids[2:]))
+f1=pages(D,"aircraft-flights","flights")
+f2=pages(E,"aircraft-flights","flights",**v2)
+flights=[row["flight"] for page in f1 for row in page]
+check("flight pagination 100/3/0 and deterministic ordering",list(map(len,f1))==[100,3,0] and f1==f2 and flights==sorted(set(flights),reverse=True))
+check("pagination scope isolated",perf(D,"read",tail=OTHER)["rows"]==[] and perf(C,"aircraft-flights")["flights"]==[])
+perf(D,"read",offset=-1,error="INVALID PERFORMANCE REQUEST")
+# Concurrent full reset confirmations from two linked devices: exactly one epoch transition.
+def reset_contender(secret):
+    try:
+        return device(secret,"master-reset-all",generation=0)
+    except RuntimeError as e:
+        if "RESET CONFIRMATION STALE" not in str(e): raise
+        return None
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    resets=list(pool.map(reset_contender,[D,E]))
+check("concurrent full reset exactly one winner",sum(x is not None for x in resets)==1 and next(x for x in resets if x is not None)["performanceGeneration"]==1)
+check("concurrent reset clears all pages and keeps other book",perf(D,"read")["rows"]==[] and perf(D,"aircraft-flights")["flights"]==[] and perf(C,"read")["factor"]==2.3)
+for action,kw in (
+    ("phase-set",dict(flight=FLIGHT,stage="off",point=dict(utc="23:30",fuel=2500))),
+    ("phase-correct",dict(flight=FLIGHT,stage="off",point=dict(utc="23:30",fuel=2500))),
+    ("save",dict(id=id3,sample=legacy)),
+    ("factor",dict(percent=1,revision=0)),
+    ("factor-master-reset",{}),
+):
+    perf(D,action,error="PERFORMANCE RESET RELOAD EFB",**kw)
+    assert perf(E,action,**kw,**v2)["performanceReset"] is True
+check("all five old writes rejected after epoch change",perf(D,"read")["rows"]==[] and perf(D,"read")["factor"]==0)
+# A race between a write and unlink may linearize in either order. After unlink,
+# neither device may write or read. Recovery with a new synthetic device verifies retained data.
+def write_race():
+    try:
+        return perf(E,"factor",percent=0.7,revision=0,regime="MNOP",calibrationProtocol=2,performanceGeneration=1)
+    except RuntimeError as e:
+        if "DEVICE NOT LINKED" not in str(e) and "DEVICE REVOKED" not in str(e): raise
+        return None
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    write_future=pool.submit(write_race)
+    unlink_future=pool.submit(device,D,"master-unlink")
+    written=write_future.result()
+    unlinked=unlink_future.result()
+perf(D,"read",error="DEVICE NOT LINKED")
+perf(E,"factor",percent=1,revision=0,performanceGeneration=1,error="DEVICE NOT LINKED")
+check("unlink race rejects subsequent writes and preserves linearized result",unlinked["unlinked"] is True and run(f"select count(*) from starship_private.performance_factors where book='{bookD}'::uuid")==("1" if written is not None else "0"))
+check("unrelated book survives complementary races",perf(C,"read")["factor"]==2.3)
+print("F6 complementary PostgreSQL regression complete",flush=True)

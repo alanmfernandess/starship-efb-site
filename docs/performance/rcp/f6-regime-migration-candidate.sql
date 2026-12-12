@@ -235,6 +235,17 @@ begin
       v_end := (starship_private.perf_clock(p#>>'{sample,end}') - v_off_clock + 1440) % 1440;
       if v_start is null or v_end is null or v_start < (starship_private.perf_clock(v_points#>>'{toc,utc}') - v_off_clock + 1440) % 1440
         or v_end <= v_start or v_end > 720 then raise exception 'CHECK CRUISE CHECKPOINT ORDER'; end if;
+      -- New explicit samples must have physically consistent measured FOB.
+      -- Keep existing legacy writes/retries compatible; no recalculation of stored observations.
+      if v_protocol='2' or (p->'sample') ? 'regime' then
+        if jsonb_typeof(p#>'{sample,startFuel}') is distinct from 'number'
+          or jsonb_typeof(p#>'{sample,endFuel}') is distinct from 'number' then
+          raise exception 'CHECK CRUISE SAMPLE FOB'; end if;
+        if (p#>>'{sample,endFuel}')::numeric < 0
+          or (p#>>'{sample,startFuel}')::numeric <= (p#>>'{sample,endFuel}')::numeric
+          or (p#>>'{sample,startFuel}')::numeric > (v_points#>>'{toc,fuel}')::numeric then
+          raise exception 'CHECK CRUISE SAMPLE FOB'; end if;
+      end if;
       insert into starship_private.performance_samples(book,tail,regime,id,sample)
         values (v_book,v_tail,v_regime,(p->>'id')::uuid,(p->'sample') || jsonb_build_object('tocUtc',v_points#>>'{toc,utc}'));
     end if;
