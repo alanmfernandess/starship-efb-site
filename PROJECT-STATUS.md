@@ -416,6 +416,16 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Próxima ação: confirmar CI HTTP e Chromium; corrigir fixture/contrato se necessário. Verificar concorrência real de abas e, se relevante, lacunas de compatibilidade, sem perda de filas. Somente encerrar B após evidências de todos os critérios. Estimativa A–E restante ~65%, 1/5 gates aprovados; RCP bloqueado, 07.11 parcial. Main/deploy 1df4ae1/56e2114 intocados. Sem migração/produção.
 
 
+
+## RCP — Gate B: correções dos ensaios HTTP e Chromium · 12/12/2026
+
+- CI [49000793170](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49000793170), job 150716814020, FAILURE em f6-gate-b-client.mjs:56, depois de 45 verificações GATEWAY PASS; inversão final não executada nessa CI, cleanup SUCCESS. Causa identificada na fixture: report_key e payload.key usavam texto history-N/offline-N, mas SQL de F5 exige report_key UUID e correspondência com payload.key. Corrigido com UUIDs sintéticos determinísticos em 6aac32615ed9fe2b6942cf7e0d0a5153a0b7ce79. Não há evidência de regressão do gateway aprovado em a04c9ef; equivalência real permanece pendente.
+- CI [49001072913](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49001072913), job 150717710179, FAILURE: 12/12 grupos Chromium existentes e 3 novos grupos B passaram (cooldown entre abas, 503 preserva vínculo, ativação/cache sem convergência de aba aberta); timeout na recarga offline aguardando versão v2, linha 123. Causa exata ainda não comprovada. Em 2019106fc24d715eab93d76978676004e557efd3, fixture deixa tráfego local fora da interceptação Playwright, aguarda ativação/controller e verifica HTML/módulo no cache atualizado antes de desligar a rede; acrescenta diagnóstico restrito se recarga falhar. Não alterado o service worker de produção, nem lógica operacional. Não declarar recarga corrigida até CI.
+- 0d6cc39ff7aa28387b4f8d097ed9fe9f7006a6ad: workflow gateway passa a disparar quando fixture cliente ou logbook-sync.js mudam. Novas CIs [49001322019](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49001322019) HTTP, [49001342276](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49001342276) Chromium, [49001342255](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49001342255) regressão, em execução na última consulta.
+- Próxima ação: conferir as três CIs, corrigir eventual falha residual de contrato/fixture, depois validar escritas concorrentes reais entre abas, pareamento e recuperação; somente fechar B com evidência suficiente. Risco de concorrência ainda aberto: duas instâncias mantêm snapshots de data próprios e save() sobrescreve o registro local; a proteção de cooldown não prova preservação de alterações simultâneas. Investigar reprodução determinística e estratégia de compatibilidade antes de alterar runtime.
+- Estimativa A–E restante ~65% (sem avanço formal enquanto testes falham), 1/5 gates aprovados. Gate A mantém aprovação descartável anterior. Main/deploy 1df4ae1/56e2114, PR #6 Draft, RCP bloqueado, produção preservada; sem migração ou deploy.
+
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
