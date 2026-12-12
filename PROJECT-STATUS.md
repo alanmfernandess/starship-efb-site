@@ -1,6 +1,10 @@
 # Starship EFB — continuidade do desenvolvimento
 
 
+## Entrada RCP no F2 do EFB normal · 12/12/2026
+
+- Proprietário solicitou implementação. Comando RCP EXPERIMENTAL no cartão F2 normal abre a edição publicada /rcp-test/#cruise em nova aba, iniciando diretamente no F2; MNOP, OFP ativo e F5/F6 normais ficam no contexto original, sem transmissão de Pilot ID ou estado privado. Link de volta ao EFB normal na edição experimental. Mantém qualificação bloqueada e não ativa RCP no cálculo/calibração de produção. Validação desktop/mobile na branch research/rcp-entry antes da publicação; estado ainda não confirmado. Indicador definitivo 57%/43%.
+
 ## Publicação experimental RCP · 12/12/2026
 
 - Proprietário autorizou publicação do RCP no EFB. Entrega separada /rcp-test/ no GitHub Pages existente, com referência imutável 0b084201f349324dc01a489b09164c58a373b066, CI 49027437124 aprovado (Node 6/6, Chromium, Codespaces simulado e Chromium da versão estática). O EFB normal e Velocity preservam seus arquivos e regras; workflow acrescenta apenas o diretório experimental e verifica a URL após deploy. Nenhuma migração, Edge Function ou alteração do banco. O ciclo Pages reestampa os assets normais conforme o mecanismo já existente. RCP nominal/provisório não qualificado, F5/F6 desligados, demo/JSON local/SimBrief direto (CORS real não confirmado); sem acesso a armazenamento privado nos ensaios. Deploy CONFIRMADO: workflow 49027592736/job 150803707082 SUCCESS no SHA 74fa5da3bc069a404d9ba57aeec1f1a7fc965176; publicação Pages aprovada e GET HTTPS do endereço https://alanmfernandess.github.io/starship-efb-site/rcp-test/ confirmou o título experimental. Aceitação Chromium pré-deploy com OFP sintético, JSON local e SimBrief mockado; OFP real/CORS e execução no simulador pelo proprietário ainda pendentes. Indicador definitivo conforme branch research/rcp-prototype: 57%/43%. Não mesclar PR #6, não aprovar manifesto ou gates.

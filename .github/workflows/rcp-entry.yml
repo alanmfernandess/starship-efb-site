@@ -1,0 +1,34 @@
+name: F2 RCP entry acceptance
+on:
+  push:
+    branches: [research/rcp-entry]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v5
+        with:
+          ref: 0b084201f349324dc01a489b09164c58a373b066
+          path: rcp-preview-source
+          persist-credentials: false
+      - name: Stage production shell and pinned experimental edition
+        run: |
+          mkdir _site
+          cp -R data-card _site/data-card
+          python3 rcp-preview-source/scripts/prepare-rcp-pages.py _site/rcp-test
+          python3 scripts/link-rcp-entry.py _site/rcp-test
+      - name: Install existing pinned browser dependency
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test desktop and mobile entry with synthetic OFP only
+        run: node test/rcp-entry-browser.mjs

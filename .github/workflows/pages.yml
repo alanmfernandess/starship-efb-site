@@ -102,6 +102,7 @@ jobs:
       - name: Add independent RCP test page (no production overwrite)
         run: |
           python3 rcp-preview-source/scripts/prepare-rcp-pages.py _site/rcp-test
+          python3 scripts/link-rcp-entry.py _site/rcp-test
           test ! -e _site/rcp-test/service-worker.js
           test ! -e _site/rcp-test/app.webmanifest
           grep -q 'RCP SIM TEST ONLY' _site/rcp-test/index.html
@@ -117,8 +118,11 @@ jobs:
         run: |
           for i in $(seq 1 12); do
             if curl -fsSL --max-time 20 "${PAGE_URL%/}/rcp-test/" | grep -q 'RCP SIM TEST ONLY'; then
-              echo "RCP_EXPERIMENTAL_URL=${PAGE_URL%/}/rcp-test/"
-              exit 0
+              if curl -fsSL --max-time 20 "${PAGE_URL%/}/data-card/" | grep -q 'id="cruise-rcp-entry"'; then
+                echo "RCP_EXPERIMENTAL_URL=${PAGE_URL%/}/rcp-test/"
+                echo "RCP_ENTRY_CONFIRMED=${PAGE_URL%/}/data-card/"
+                exit 0
+              fi
             fi
             sleep 5
           done

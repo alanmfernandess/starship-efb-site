@@ -771,3 +771,9 @@ select {
     }
   }
 }
+
+/* Experimental RCP entry uses the existing terminal button vocabulary. */
+.rcp-entry { display:flex; flex-wrap:wrap; align-items:center; gap:4px 1ch; margin:4px 0; }
+.rcp-entry a { display:inline-grid; place-items:center; min-height:var(--target); max-width:100%; padding:0 .7ch; border:1px solid var(--rule); color:var(--text); font:inherit; text-decoration:none; }
+.rcp-entry a:focus-visible { outline:1px solid var(--beam); outline-offset:2px; }
+.rcp-entry a:active { color:var(--tube); background:var(--beam); text-shadow:none; }
