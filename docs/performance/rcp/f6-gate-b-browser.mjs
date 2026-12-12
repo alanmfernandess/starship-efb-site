@@ -42,9 +42,10 @@ try{
   browser=await chromium.launch({headless:true});
   context=await browser.newContext();
   let mode='ok', calls=[], unexpected=[];
-  await context.route('**/*',async route=>{
+  // Leave local shell navigation/assets untouched by Playwright routing.
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1:8765(?:\/|$))/,async route=>{
     const req=route.request(),u=new URL(req.url());
-    if(u.origin===origin)return route.continue();
+    assert.notEqual(u.origin,origin);
     if(u.origin!==gateway||!['/rpc/logbook','/rpc/performance'].includes(u.pathname)){
       unexpected.push(u.origin+u.pathname);return route.abort('blockedbyclient');
     }
@@ -118,9 +119,28 @@ try{
   assert.equal(await errorOf(b,'status'),'REQUEST FAILED');
   assert.deepEqual((await saved(b)).pending.map(x=>x.change_id),pending);
   pass('worker activation removes old cache but does not imply loaded tab convergence');
+  // Cache deletion is not by itself proof that activation/claim finished.
+  await a.waitForFunction(async v=>{
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(!reg?.active||reg.active.state!=='activated'||navigator.serviceWorker.controller!==reg.active)return false;
+    const cache=await caches.open('starship-efb-shell-'+v);
+    const html=await cache.match(new URL('index.html',location.href));
+    const module=await cache.match(new URL('logbook-sync.js?v='+v,location.href));
+    return !!module&&!!html&&(await html.text()).includes('window.fixtureVersion="'+v+'"');
+  },v2);
   await context.setOffline(true);
   await a.reload();
-  await a.waitForFunction(v=>window.fixtureVersion===v,v2);
+  try{
+    await a.waitForFunction(v=>window.fixtureVersion===v,v2,{timeout:10000});
+  }catch(e){
+    // Bounded diagnostics: no application records, credentials or request bodies.
+    console.error('OFFLINE SHELL DIAGNOSTIC',await a.evaluate(()=>({
+      version:window.fixtureVersion??null,documentReady:document.readyState,
+      controller:navigator.serviceWorker.controller?.state??null,
+      online:navigator.onLine,modules:[...document.scripts].map(s=>s.type)
+    })));
+    throw e;
+  }
   await client(a);
   const n=calls.length;
   await a.evaluate(()=>window.syncClient.sync(()=>{}));
