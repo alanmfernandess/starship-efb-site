@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import {createServer} from 'node:http';
 
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.GITHUB_REF,'refs/heads/research/rcp-prototype');
@@ -15,7 +16,7 @@ const v2=v1==='000000000000'?'111111111111':'000000000000';
 const home='http://127.0.0.1:8765/data-card/';
 const origin=new URL(home).origin;
 const gateway='http://127.0.0.1:8766';
-const direct='https://synthetic.invalid';
+const direct='http://127.0.0.1:8767';
 const storageKey='starship.efb.logbook.sync.v1';
 const cooldownKey='starship.efb.rate-limit.v1.'+direct+'.data';
 const initial={book:'synthetic-book',deviceKey:'a'.repeat(64),generation:2,performanceGeneration:3,cursor:7,pending:[],known:[]};
@@ -36,33 +37,56 @@ async function scripts(dir){
 }
 const fixtureHtml=version=>'<html><meta charset="utf-8"><script type="module">import {createLogbookSync} from "./logbook-sync.js?v='+version+'"; window.fixtureVersion="'+version+'"; window.makeSync=createLogbookSync; navigator.serviceWorker.register("./service-worker.js");</script><body>Disposable browser fixture</body></html>';
 let browser,context,count=0;
+const servers=[];
 const pass=label=>{count++;console.log('GATE B BROWSER PASS',label);};
 try{
   await replace(path.join(card,'index.html'),fixtureHtml(v1));
   browser=await chromium.launch({headless:true});
   context=await browser.newContext();
   let mode='ok', calls=[], unexpected=[];
-  // Leave local shell navigation/assets untouched by Playwright routing.
-  const externalPattern=/^https?:\/\/(?!127\.0\.0\.1:8765(?:\/|$))/;
-  const mockExternal=async route=>{
-    const req=route.request(),u=new URL(req.url());
-    assert.notEqual(u.origin,origin);
-    if(u.origin!==gateway||!['/rpc/logbook','/rpc/performance'].includes(u.pathname)){
-      unexpected.push(u.origin+u.pathname);return route.abort('blockedbyclient');
-    }
+  // Real loopback mock HTTP endpoints, no CDP request interception at any point.
+  // A separate direct endpoint records unexpected fallbacks without public traffic.
+  function listen(port,handler){
+    return new Promise((resolve,reject)=>{
+      const server=createServer(handler);
+      server.once('error',reject);
+      server.listen(port,'127.0.0.1',()=>{servers.push(server);resolve();});
+    });
+  }
+  await listen(8767,(req,res)=>{
+    unexpected.push('direct:'+req.method);
+    res.writeHead(503);res.end();
+  });
+  await listen(8766,async(req,res)=>{
+    const u=new URL(req.url,gateway);
     const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS',
       'access-control-allow-headers':'content-type,authorization','access-control-expose-headers':'Retry-After','cache-control':'no-store'};
-    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
-    assert.equal(req.method(),'POST');
-    const p=req.postDataJSON().p;calls.push({path:u.pathname,action:p.action,ids:p.changes?.map(c=>c.change_id)});
-    assert.equal(req.headers().apikey,undefined);
-    let status=200, body={book:initial.book,rows:[],generation:2,performanceGeneration:3};
-    if(mode==='throttle'){status=429;body={message:'TRY AGAIN LATER'};}
-    if(mode==='unavailable'){status=503;body={message:'DEVICE REVOKED'};}
-    if(mode==='unlinked'){status=400;body={message:'DEVICE NOT LINKED'};}
-    return route.fulfill({status,headers:{...cors,...(status===429?{'retry-after':'2'}:{})},contentType:'application/json',body:JSON.stringify(body)});
-  };
-  await context.route(externalPattern,mockExternal);
+    try{
+      if(!['/rpc/logbook','/rpc/performance'].includes(u.pathname)){
+        unexpected.push('gateway-route');res.writeHead(404,cors);res.end();return;
+      }
+      if(req.method==='OPTIONS'){res.writeHead(204,cors);res.end();return;}
+      assert.equal(req.method,'POST');
+      assert.equal(req.headers.apikey,undefined);
+      const chunks=[];let size=0;
+      for await(const chunk of req){
+        size+=chunk.length;if(size>65536)throw Error('fixture request too large');
+        chunks.push(chunk);
+      }
+      const p=JSON.parse(Buffer.concat(chunks)).p;
+      calls.push({path:u.pathname,action:p.action,ids:p.changes?.map(c=>c.change_id)});
+      let status=200,body={book:initial.book,rows:[],generation:2,performanceGeneration:3};
+      if(mode==='throttle'){status=429;body={message:'TRY AGAIN LATER'};}
+      if(mode==='unavailable'){status=503;body={message:'DEVICE REVOKED'};}
+      if(mode==='unlinked'){status=400;body={message:'DEVICE NOT LINKED'};}
+      res.writeHead(status,{...cors,'content-type':'application/json',...(status===429?{'retry-after':'2'}:{})});
+      res.end(JSON.stringify(body));
+    }catch{
+      unexpected.push('gateway-fixture-request');
+      if(!res.headersSent)res.writeHead(500,cors);
+      res.end();
+    }
+  });
   const a=await context.newPage(),b=await context.newPage();
   const pageErrors=[],shellEvents=[];
   for(const page of [a,b]){
@@ -142,10 +166,8 @@ try{
     const module=await cache.match(new URL('logbook-sync.js?v='+v,location.href));
     return !!module&&!!html&&(await html.text()).includes('window.fixtureVersion="'+v+'"');
   },v2);
-  // Isolate real offline shell reload from Playwright request interception.
-  // Offline mode still prevents network traffic; no HTTP mocks are needed here.
-  await context.unroute(externalPattern,mockExternal);
   await context.setOffline(true);
+  await Promise.all([a,b].map(page=>page.waitForFunction(()=>!navigator.onLine)));
   await a.reload();
   try{
     await a.waitForFunction(v=>window.fixtureVersion===v,v2,{timeout:10000});
@@ -180,8 +202,8 @@ try{
   assert.equal((await saved(a)).deviceKey,initial.deviceKey);
   assert.equal((await saved(a)).performanceGeneration,3);
   pass('offline reload into updated shell retains device and pending data');
-  await context.route(externalPattern,mockExternal);
   await context.setOffline(false);
+  await a.waitForFunction(()=>navigator.onLine);
   mode='ok';
   await a.evaluate(()=>window.syncClient.sync(()=>{}));
   assert.equal((await saved(a)).pending.length,0);
@@ -204,5 +226,6 @@ try{
   console.log('GATE B BROWSER COMPLETE',count,'groups');
 }finally{
   await context?.close();await browser?.close();
+  for(const server of servers){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   for(const [file,source] of backups)await writeFile(file,source);
 }
