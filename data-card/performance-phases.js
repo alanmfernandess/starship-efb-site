@@ -62,6 +62,8 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   const rows=[...root.querySelectorAll('[data-flight-point]')];
   const state=get('flight-state');
   let flight, points={}, loaded=false, pending=false, token=0;
+  let storedReference=null;
+  const reference=()=>points.off?(storedReference??flight?.reference):flight?.reference;
   let editing=null;
   let attention;
   let loadError;
@@ -97,7 +99,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       edit.disabled=!loaded||pending||!!editing&&!correcting;
       edit.textContent=correcting?'CANCEL':'EDIT '+stage.toUpperCase();
     });
-    get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference,weight));
+    get('flight-summary').replaceChildren(phaseSummary(points,reference(),weight));
     onChange(points);
   }
 
@@ -131,9 +133,12 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     const error=row.querySelector('[data-phase-error]');
     error.textContent='SAVING TO DATABASE';
     try {
-      const response=await request('phase-set',{ tail:current.tail,flight:current.id,stage,point,reference:current.reference ?? {} });
+      const response=await request('phase-set',{ tail:current.tail,flight:current.id,stage,point,reference:reference() ?? {},includeReference:true,
+        ...(current.reference?.cruiseMode==='RCP'?{calibrationProtocol:2}:{}) });
       if(flight!==current)return;
       points=response.points;
+      if(response.reference)storedReference=response.reference;
+      else if(stage==='off')storedReference=current.reference;
       error.textContent='';
       if (abandon) discard();
       if (stage==='tod') pause();
@@ -220,7 +225,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
 
   async function setFlight(next){
     const serial=++token;
-    flight=next;points={};loaded=false;pending=false;editing=null;loadError=undefined;
+    flight=next;points={};storedReference=null;loaded=false;pending=false;editing=null;loadError=undefined;
     if(dialog.open)dialog.close();
     for(const row of rows){
       row.querySelector('[data-phase-utc]').value='';
@@ -231,9 +236,9 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     notify();
     if(!flight)return;
     try {
-      const data=await request('phase-read',{tail:flight.tail,flight:flight.id});
+      const data=await request('phase-read',{tail:flight.tail,flight:flight.id,includeReference:true});
       if(serial!==token)return;
-      points=data?.points??{};loaded=true;notify();
+      points=data?.points??{};storedReference=data?.reference??null;loaded=true;notify();
     } catch (error) {
       if(serial!==token)return;
       loadError='FLIGHT POINTS UNAVAILABLE · '+error.message.toUpperCase();
@@ -246,9 +251,9 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     if(!loaded){return setFlight(flight);}
     const current=flight, prior=points, serial=++token;
     try{
-      const data=await request('phase-read',{tail:current.tail,flight:current.id});
+      const data=await request('phase-read',{tail:current.tail,flight:current.id,includeReference:true});
       if(flight===current&&serial===token&&points===prior&&!pending&&!editing){
-        points=data?.points??{};notify();
+        points=data?.points??{};storedReference=data?.reference??storedReference;notify();
       }
     }catch(error){
       if(flight===current&&serial===token&&points===prior&&!pending&&!editing){
@@ -258,5 +263,9 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   }
 
   return {setFlight,refreshUnits:notify,points:()=>points,canCollect:()=>loaded&&!!points.toc&&!points.tod,
-    retry:refreshSaved};
+    retry:refreshSaved,reference,
+    setPlannedReference(next){if(!flight||!loaded||pending||editing)return false;
+      if(points.off)return true; // Never overwrite the recorded reference.
+      flight.reference=next;notify();return true;
+    }};
 }

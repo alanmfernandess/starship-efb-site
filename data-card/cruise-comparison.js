@@ -56,6 +56,10 @@ export function qualifiedRcpView({basePlan=null,payload=null,antiIce='off',objec
   if(!row||!avg(row.average)||!Array.isArray(row.levels)||!row.levels.length||
     !row.levels.every(l=>Number.isFinite(l.altitudeFt)&&l.altitudeFt>=0&&l.altitudeFt<=41000&&avg(l.average))||
     !row.levels.some(l=>l.altitudeFt===row.primaryLevelFt))return blocked('RCP CARD DATA INCOMPLETE');
+  if(!Number.isSafeInteger(row.levelSeconds)||row.levelSeconds<=0||
+    !Number.isSafeInteger(source.plan?.transitionSeconds)||source.plan.transitionSeconds<0||
+    !Number.isFinite(source.plan?.transitionBurnLb)||source.plan.transitionBurnLb<0)
+    return blocked('RCP PHASE REFERENCE INCOMPLETE');
   if(capability?.status!=='READY'||capability.calibrationProtocol!==2||
     capability.tail!==tail||capability.flightId!==flightId||capability.releaseVersion!==payload.releaseVersion||
     typeof context?.book!=='string'||!context.book||capability.book!==context.book||
@@ -65,5 +69,7 @@ export function qualifiedRcpView({basePlan=null,payload=null,antiIce='off',objec
     average:row.average,levels:row.levels,primaryLevelFt:row.primaryLevelFt,
     arrivalFuelLb:summary.arrivalFuelLb,enrouteSeconds:summary.enrouteSeconds,cruiseBurnLb:summary.levelBurnLb,
     minimumArrivalFuelLb:comparison.minimumArrivalFuelLb,vsPlanLb:summary.reserveMarginLb,
-    suggestedBlockFuelLb:null,releaseVersion:payload.releaseVersion}};
+    suggestedBlockFuelLb:null,releaseVersion:payload.releaseVersion,
+    phaseCruise:{seconds:row.levelSeconds+source.plan.transitionSeconds,
+      fuel:row.levelBurnLb+source.plan.transitionBurnLb}}};
 }

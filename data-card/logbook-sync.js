@@ -266,7 +266,7 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
 
   async function performance(action, values) {
     if (!data.book) {
-      if (['read','phase-read','aircraft-list','aircraft-flights'].includes(action)) return null;
+      if (['read','phase-read','aircraft-list','aircraft-flights','rcp-capability'].includes(action)) return null;
       if (action === 'factor-master-reset') throw new Error('DEVICE NOT LINKED');
       await startBook();
     }

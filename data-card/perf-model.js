@@ -13,8 +13,27 @@ export function classifyCruiseSample(s) {
   return s.regime==='MNOP' && s.regimeEvidence===MANUAL_REGIME_EVIDENCE
     && s.stable===true && s.rpm===1600 ? 'CONFIRMED MNOP' : 'UNCLASSIFIED';
 }
-export function actualModeError(mode,stable) {
-  if (mode==='RCP') return 'RCP NOT QUALIFIED';
+export const RCP_OBSERVATION_BASIS='BEECHCRAFT RCP · 1600 RPM · MEASURED ONLY';
+export function classifyRcpObservation(s) {
+  return s?.regime==='RCP'&&s.basis===RCP_OBSERVATION_BASIS&&s.profile===PERF_PROFILE&&
+    s.regimeEvidence===MANUAL_REGIME_EVIDENCE&&s.stable===true&&s.rpm===1600&&
+    typeof s.releaseVersion==='string'&&s.releaseVersion.length>0;
+}
+export function calculateRcpObservation(input,releaseVersion) {
+  const start=parseClock(input.start),end=parseClock(input.end);
+  const minutes=(end-start+1440)%1440,actual=input.startFuel-input.endFuel;
+  if(typeof releaseVersion!=='string'||!releaseVersion||input.regime!=='RCP'||
+    input.regimeEvidence!==MANUAL_REGIME_EVIDENCE||input.stable!==true||input.rpm!==1600||
+    ![start,end,input.startFuel,input.endFuel,input.zfw,input.level,input.isa,input.torque].every(Number.isFinite)||
+    !Number.isInteger(input.level)||input.level<0||input.level>410||input.isa<-30||input.isa>37||
+    minutes<=0||minutes>720||input.endFuel<0||actual<=0||input.zfw<=0||
+    input.torque<=0||input.torque>100||!['on','off'].includes(input.antiIce))
+    throw new Error('CHECK RCP UTC, FUEL AND CRUISE INPUTS');
+  const {factor,factorRevision,...observation}=input;
+  return {...observation,basis:RCP_OBSERVATION_BASIS,profile:PERF_PROFILE,releaseVersion,minutes,actual};
+}
+export function actualModeError(mode,stable,rcpReady=false) {
+  if (mode==='RCP') return !rcpReady?'RCP NOT QUALIFIED':stable!==true?'CONFIRM SAME REGIME, POWER AND CONDITIONS':null;
   if (mode!=='MNOP') return 'SELECT ACTUAL CRUISE MODE';
   if (stable!==true) return 'CONFIRM SAME REGIME, POWER AND CONDITIONS';
   return null;

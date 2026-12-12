@@ -138,8 +138,8 @@ function renderCruise() {
   // Planned mode is distinct from manually confirmed actual F6 regime.
   // No RCP card until F6 accepts the matching qualified reference.
   let plan = isRcp ? rcp.plan : applyCruiseFactor(basePlan,factor);
-  if(isRcp&&plan&&performance.setPlannedMode({mode,flightId:cruisePlan.flightId,releaseVersion:plan.releaseVersion,projection:plan})!==true){
-    plan=null;rcp.reason='F6 RCP REFERENCE NOT ACCEPTED';
+  if(isRcp&&performance.setPlannedMode({mode,flightId:cruisePlan.flightId,releaseVersion:plan?.releaseVersion,projection:plan})!==true){
+    plan=null;rcp.reason=rcp.reason??'F6 RCP REFERENCE NOT ACCEPTED';
   }else if(!isRcp&&hasRoute&&typeof performance.setPlannedMode==='function'){
     performance.setPlannedMode({mode,flightId:cruisePlan.flightId});
   }
@@ -170,6 +170,8 @@ function renderCruise() {
   $('cruise-assumption').textContent = isRcp?'RCP NOMINAL · NO FACTOR · NO ICE ACCUM. · F3 REMAINS MNOP':plan !== basePlan
     ? 'PERF FACTOR · FUEL ONLY · BASE MNOP TRAJECTORY · NO ICE ACCUM.'
     : 'ESTIMATE · NO ICE ACCUM.';
+  $('cruise-time-warning').dataset.alertCode=mode+' TIME UNAVAILABLE';
+  $('cruise-fuel-warning').dataset.alertCode=mode+' BLOCK FUEL UNAVAILABLE';
   $('cruise-time-warning').textContent = plan && !hasMnopDuration ? mode+' TIME UNAVAILABLE' : '';
   $('cruise-fuel-warning').textContent = plan && !Number.isFinite(plan.suggestedBlockFuelLb) ? mode+' BLOCK FUEL UNAVAILABLE' : '';
   if (!plan) {

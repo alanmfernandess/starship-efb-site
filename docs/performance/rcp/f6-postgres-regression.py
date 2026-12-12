@@ -484,3 +484,36 @@ rollback_check("formal migration reapplies after inverse and preserves rows",dat
 perf(F,"read",error="RCP NOT QUALIFIED",regime="RCP",calibrationProtocol=2)
 rollback_check("RCP remains blocked after recovery",True)
 print("F6 SECURITY AND ROLLBACK REHEARSAL COMPLETE",flush=True)
+
+# RCP observation candidate, after the original migration/rollback assertions.
+run(file=audit_dir/"f6-rcp-observation-release-candidate.sql")
+I="5"*64
+bookI=device(I,"create",recovery="6"*64)["book"]
+flightI="987/KAAA/KBBB/"+TAIL
+release="SYNTHETIC_TEST_ONLY"
+rcp=dict(regime="RCP",calibrationProtocol=2,performanceGeneration=0,releaseVersion=release)
+perf(I,"rcp-capability",flight=flightI,error="RCP NOT QUALIFIED",**rcp)
+run(f"begin; select pg_advisory_xact_lock(hashtextextended('{bookI}'::text,0)); update starship_private.books set calibration_v2_required=true,rcp_release_version='{release}' where id='{bookI}'::uuid; commit;")
+cap=perf(I,"rcp-capability",flight=flightI,**rcp)
+check("RCP capability is authenticated and scoped",cap["book"]==bookI and cap["flightId"]==flightI and cap["status"]=="READY")
+perf(C,"rcp-capability",flight=flightI,error="RCP NOT QUALIFIED",**rcp)
+perf(I,"rcp-capability",flight=flightI,error="RCP NOT QUALIFIED",**{**rcp,"releaseVersion":"OLD"})
+reference=dict(cruiseMode="RCP",releaseVersion=release,cruise=dict(seconds=3600,fuel=900))
+for stage,utc,fob in [("off","10:00",2600),("toc","10:20",2400)]:
+    perf(I,"phase-set",flight=flightI,stage=stage,point=dict(utc=utc,fuel=fob),reference=reference,includeReference=True,**v2)
+check("RCP planned reference persisted once per flight",perf(I,"phase-read",flight=flightI,includeReference=True)["reference"]==reference)
+obs=dict(tail=TAIL,flight=flightI,regime="RCP",basis="BEECHCRAFT RCP · 1600 RPM · MEASURED ONLY",profile="BLACK SQUARE STARSHIP",
+         releaseVersion=release,regimeEvidence="MANUAL_STABLE_INTERVAL",stable=True,rpm=1600,start="10:25",end="10:55",
+         startFuel=2350,endFuel=1950,zfw=11500,level=220,isa=0,torque=80,antiIce="off",actual=400,minutes=30)
+res=perf(I,"save",id=id1,sample=obs,**rcp)
+check("RCP observations do not receive MNOP factor",res["factor"] is None and res["revision"] is None and len(res["rows"])==1)
+check("RCP excluded from legacy MNOP history",perf(I,"read")["rows"]==[])
+check("exact RCP retry is idempotent",perf(I,"save",id=id1,sample=obs,**rcp)["rows"]==res["rows"])
+perf(I,"save",id=id1,sample={**obs,"torque":81},error="SAMPLE ID CONFLICT",**rcp)
+perf(I,"save",id=id2,sample=obs,error="OVERLAPPING CRUISE SAMPLE",**rcp)
+perf(I,"factor",percent=1,revision=0,error="RCP NOT QUALIFIED",**rcp)
+perf(I,"save",id=id2,sample={**obs,"factor":0},error="CONFIRM ACTUAL STABLE RCP INTERVAL",**rcp)
+perf(I,"phase-set",flight=flightI,stage="tod",point=dict(utc="10:50",fuel=1900),error="TOD PRECEDES LAST CRUISE SAMPLE")
+perf(I,"phase-set",flight=flightI,stage="tod",point=dict(utc="11:00",fuel=1900),reference=dict(cruiseMode="MNOP"),**v2)
+check("TOD does not overwrite RCP planned reference",perf(I,"phase-read",flight=flightI,includeReference=True)["reference"]==reference)
+print("RCP OBSERVATION CANDIDATE PASS",flush=True)
