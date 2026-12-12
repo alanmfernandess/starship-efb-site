@@ -1,4 +1,5 @@
 import { createAlerts } from './alerts.js';
+import { cruiseComparisonView } from './cruise-comparison.js';
 import { applyCruiseFactor } from './perf-model.js';
 import { createPerformanceView, formatFactor } from './performance-view.js';
 import { bindTerminalKeyboard } from './terminal-keyboard.js';
@@ -88,12 +89,44 @@ function flightDuration(seconds) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
+function renderCruiseComparison(basePlan, antiIce, hasRoute) {
+  const objective = form.elements.cruiseObjective.value;
+  const comparison = cruiseComparisonView({ basePlan, research: cruisePlan?.research, antiIce, objective, hasRoute });
+  // Research payloads cannot select a regime or affect MNOP/F6.
+  form.elements.cruiseMode.value = comparison.activeMode;
+  $('cruise-mode-rcp').disabled = !comparison.rcpSelectable;
+  $('cruise-suggested-mode').textContent = comparison.suggestedMode ?? '—';
+  $('cruise-release-status').textContent = hasRoute ? 'RCP DATA NOT APPROVED' : 'IMPORT STARSHIP OFP';
+  const weight = (n, mode) => Number.isFinite(n) ? format(units.display(n, 'weight'), 0, mode) : '—';
+  const signed = n => Number.isFinite(n) ? (units.display(n, 'weight') >= 1 ? '+' : '') + weight(n, 'floor') : '—';
+  const preciseDuration = n => Number.isSafeInteger(n) && n > 0
+    ? [Math.floor(n / 3600), Math.floor(n % 3600 / 60), n % 60].map(x => String(x).padStart(2, '0')).join(':') : '—';
+  const statuses = { MEETS_INPUT_MINIMUM:'MET', BELOW_INPUT_MINIMUM:'BELOW', MINIMUM_UNKNOWN:'UNKNOWN', FUEL_SHORTFALL:'SHORTFALL' };
+  for (const r of comparison.modes) {
+    const prefix = 'compare-' + r.regime.toLowerCase() + '-';
+    const evaluated = r.status === 'RESEARCH_ESTIMATE';
+    $(prefix+'burn').textContent = evaluated ? weight(r.levelBurnLb, 'ceil') : '—';
+    $(prefix+'arrival').textContent = evaluated ? weight(r.arrivalFuelLb, 'floor') : '—';
+    $(prefix+'time').textContent = evaluated ? preciseDuration(r.enrouteSeconds) : '—';
+    $(prefix+'margin').textContent = evaluated ? signed(r.reserveMarginLb) : '—';
+    $(prefix+'data').textContent = !hasRoute ? '—' : evaluated ? 'EVALUATED' : 'NO DATA';
+    $(prefix+'minimum').textContent = evaluated ? statuses[r.eligibility] ?? '—' : '—';
+  }
+  $('compare-message').textContent = comparison.message;
+  const delta = comparison.delta;
+  $('compare-delta').hidden = !delta;
+  $('compare-delta').textContent = delta
+    ? 'RCP − MNOP: ' + signed(delta.fuelLb) + ' ' + units.label('weight') + ' ARR FOB · ' + (delta.seconds > 0 ? '+' : '') + delta.seconds + ' SEC' : '';
+  $('compare-research-note').hidden = !comparison.researchAvailable;
+}
+
 function renderCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
   const hasRoute = !!cruisePlan;
   const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
-  const factor = hasRoute ? performance.factor(cruisePlan.tail) : 0;
+  const factor = hasRoute ? performance.factor(cruisePlan.tail,'MNOP') : 0;
   const plan = applyCruiseFactor(basePlan,factor);
+  renderCruiseComparison(basePlan, antiIce, hasRoute);
   $('cruise-factor').textContent = formatFactor(basePlan && Number.isFinite(basePlan.cruiseBurnLb) ? factor : 0);
   $('cruise-factor').title = 'Cruise fuel flow correction · Black Square Starship';
   const plannedDuration = flightDuration(hasRoute ? cruisePlan.enrouteSeconds : null);
@@ -402,7 +435,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('altitude', weather?.pressureAltitudeFt);
     const windSpeed = importTakeoffWind($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', windSpeed);
-    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
+    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, research: data.cruiseResearch ?? null };
     performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     renderOfpRoute(data);

@@ -771,3 +771,13 @@ select {
     }
   }
 }
+
+/* F2 nominal comparison; same CRT palette and existing keyboard controls. */
+.cruise-mode-controls { display: grid; gap: 4px; margin-block-end: 8px; }
+.cruise-mode-controls .switches input:disabled + span { opacity: .55; cursor: not-allowed; }
+.cruise-detail-stack { min-width: 0; display: grid; gap: 6px; }
+.cruise-comparison .disclosure-body { display: grid; gap: 6px; padding-left: 0; }
+.cruise-compare-table :is(th,td) { overflow-wrap: anywhere; }
+.cruise-compare-table th:first-child { width: 38%; }
+.cruise-compare-table th { font-weight: 400; }
+@media (max-width: 470px) { .cruise-compare-table :is(th,td) { padding-inline: .2ch; font-size: .88em; } }

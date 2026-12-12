@@ -37,14 +37,14 @@ export function phaseSummary(points, reference, weight = value => Math.round(val
     if (!points[start] || !points[end]) continue;
     const section=make('section');
     section.className='perf-flight';
-    section.append(make('h4',name+' · '+(ref==='cruise'?'MNOP':'OFP')));
+    section.append(make('h4',ref==='cruise'?'CRUISE':name+' · OFP'));
     const minutes=elapsedFrom(points[start].utc,points[end].utc);
     const fuel=points[start].fuel-points[end].fuel;
     section.append(make('p','MEASURED · '+minutes+' min · '+weight(fuel)));
     const baseline=reference?.[ref];
     if (baseline) {
       const hasTime=Number.isFinite(baseline.seconds),hasFuel=Number.isFinite(baseline.fuel);
-      section.append(make('p','REFERENCE · '+(hasTime?Math.round(baseline.seconds/60)+' min':'—')+
+      section.append(make('p',(ref==='cruise'?'PLANNED REFERENCE · '+(reference.cruiseMode??'MNOP')+' · ':'REFERENCE · ')+(hasTime?Math.round(baseline.seconds/60)+' min':'—')+
         ' · '+(hasFuel?weight(baseline.fuel):'—')));
       section.append(make('p','DELTA · '+(hasTime?signed(Math.round(minutes-baseline.seconds/60))+' min':'—')+
         ' · '+(hasFuel?signedWeight(fuel-baseline.fuel):'—')));

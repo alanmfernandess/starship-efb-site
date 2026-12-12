@@ -1,0 +1,103 @@
+{
+  "base": "f2fa5319ed8831ce1ba3217f5650101db78d8f6e",
+  "execution": "JavaScript isolate; exact functions evaluated with import/export adaptation. Not Node wrapper, browser, or live uplink.",
+  "tests": [
+    {
+      "name": "minimum reconciled with server v17",
+      "pass": true
+    },
+    {
+      "name": "missing or inconsistent minimum remains null",
+      "pass": true
+    },
+    {
+      "name": "payload produces independent min and four projections",
+      "pass": true
+    },
+    {
+      "name": "RCP averages time weighted, consistent fuel and distance",
+      "pass": true
+    },
+    {
+      "name": "anti-ice IAS not invented",
+      "pass": true
+    },
+    {
+      "name": "multilevel RCP aggregates conserve burn and time",
+      "pass": true
+    },
+    {
+      "name": "legacy uplink shows MNOP nominal and RCP locked",
+      "pass": true
+    },
+    {
+      "name": "research preferences never select or suggest RCP",
+      "pass": true
+    },
+    {
+      "name": "no route clears stale results",
+      "pass": true
+    },
+    {
+      "name": "unknown minimum suppresses preference",
+      "pass": true
+    },
+    {
+      "name": "bad payload and attempted approval fail closed",
+      "pass": true
+    },
+    {
+      "name": "mismatched minimum rejects comparison",
+      "pass": true
+    },
+    {
+      "name": "payload leaves raw untouched",
+      "pass": true
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "example": {
+    "regime": "RCP",
+    "status": "RESEARCH_ESTIMATE",
+    "arrivalFuelLb": 1523.2428262439007,
+    "enrouteSeconds": 4350,
+    "levelBurnLb": 826.757173756103,
+    "levelSeconds": 3150,
+    "vsPlanLb": 123.24282624390071,
+    "vsPlanSeconds": -450,
+    "reserveMarginLb": 1023.2428262439007,
+    "eligibility": "MEETS_INPUT_MINIMUM",
+    "steps": 30,
+    "average": {
+      "gs": 342.8269205193929,
+      "fuelFlow": 944.7820529870716,
+      "tas": 322.8269205193929,
+      "torque": 88.99999999999999,
+      "isa": 0,
+      "ias": 234.2179470129286
+    },
+    "levels": [
+      {
+        "altitudeFt": 22000,
+        "average": {
+          "gs": 342.8269205193929,
+          "fuelFlow": 944.7820529870716,
+          "tas": 322.8269205193929,
+          "torque": 88.99999999999999,
+          "isa": 0,
+          "ias": 234.2179470129286
+        },
+        "timeHours": 0.8750771367239514,
+        "distanceNm": 300,
+        "burnLb": 826.757173756103
+      }
+    ],
+    "primaryLevelFt": 22000
+  },
+  "regression": {
+    "rcp": 35,
+    "comparator": 23,
+    "failed": 0
+  }
+}

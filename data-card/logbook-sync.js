@@ -1,3 +1,5 @@
+import { validLogbookReport, mergeLogbookReports } from './logbook-model.js';
+
 export function createLogbookSync(config, onChange, clearReports = () => {}, clearPerformance = () => {}) {
   const key = 'starship.efb.logbook.sync.v1';
   let data = { session: null, owner: null, cursor: 0, pending: [], known: [], generation: 0, performanceGeneration: 0 };
@@ -8,25 +10,208 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
   let busy = false;
   let issue = '';
   let checked = false;
-  function save() { localStorage.setItem(key, JSON.stringify(data)); }
+  // Research candidate: explicit opt-in, paired clients with pre-migrated state only.
+  // Do not activate in the application until migration, remaining operations and
+  // old-writer transition are validated. No automatic import or unlocked fallback.
+  const coordinated = config?.coordinatedPersistence === true;
+  const uint = n => Number.isSafeInteger(n) && n >= 0;
+  const contextKeys = ['book','deviceKey','owner','generation','performanceGeneration'];
+  const capture = s => Object.fromEntries(contextKeys.map(k=>[k,s[k]??null]));
+  const sameContext = (s,expected) => contextKeys.every(k=>(s[k]??null)===expected[k]);
+  const stateError = () => new Error('LOCAL SYNC STATE UNAVAILABLE');
+  const contextError = () => new Error('LOCAL SYNC CONTEXT CHANGED');
+  function readCoordinated() {
+    let s;
+    try { s=JSON.parse(localStorage.getItem(key)); } catch { throw stateError(); }
+    if(!s||s.coordinatedSchema!==1||!uint(s.coordinatedRevision)||
+        typeof s.book!=='string'||!s.book||!/^[a-f0-9]{64}$/.test(s.deviceKey??'')||
+        !uint(s.cursor)||!uint(s.generation)||!uint(s.performanceGeneration)||
+        !Array.isArray(s.pending)||!Array.isArray(s.known)||!s.known.every(k=>typeof k==='string')||
+        !s.pending.every(c=>c&&typeof c.change_id==='string'&&c.change_id&&c.report_key===c.payload?.key&&validLogbookReport(c.payload))||
+        new Set(s.pending.map(c=>c.change_id)).size!==s.pending.length||
+        !Array.isArray(s.coordinatedHistory)||!s.coordinatedHistory.every(validLogbookReport)||
+        (s.acknowledgedIds!==undefined&&(!Array.isArray(s.acknowledgedIds)||s.acknowledgedIds.length>256||
+          !s.acknowledgedIds.every(id=>typeof id==='string'&&id))))throw stateError();
+    if(uint(data.coordinatedRevision)&&s.coordinatedRevision<data.coordinatedRevision)throw contextError();
+    return s;
+  }
+  function coordinatedMutation(expected,change) {
+    if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+    return navigator.locks.request(key+'.write',{mode:'exclusive'},()=>{
+      const current=readCoordinated();
+      if(!sameContext(current,expected))throw contextError();
+      const next={...change(current),coordinatedRevision:current.coordinatedRevision+1};
+      if(!uint(next.coordinatedRevision))throw stateError();
+      const encoded=JSON.stringify(next);
+      localStorage.setItem(key,encoded);
+      data=JSON.parse(encoded);
+      return data;
+    });
+  }
+  function requireCoordinatedContext() {
+    if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+    const current=readCoordinated();
+    if(!sameContext(current,capture(data)))throw contextError();
+    data=current;
+    return capture(current);
+  }
+  // Explicit view refresh: adopt only the same identity, never switch books or
+  // reimport legacy history. An epoch advance invalidates old drafts/receipts.
+  async function refreshCoordinated() {
+    if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+    await navigator.locks.request(key+'.write',{mode:'exclusive'},()=>{
+      const current=readCoordinated();
+      if(['book','deviceKey','owner'].some(k=>(current[k]??null)!==(data[k]??null))||
+         current.generation<data.generation||current.performanceGeneration<data.performanceGeneration||
+         (current.performanceGeneration>data.performanceGeneration&&current.generation===data.generation))throw contextError();
+      const reset=current.generation>data.generation,perfReset=current.performanceGeneration>data.performanceGeneration;
+      data=current;
+      if(perfReset)clearPerformance();
+      if(reset){checked=false;clearReports();}
+    });
+    notify();
+  }
+  // Commit the new epoch and cleared history/queue in ONE durable write.
+  // Only a verified server reset response may enter this function.
+  async function applyCoordinatedReset(expected,result,action='sync') {
+    if(result?.reset!==true||!uint(result.generation)||result.generation<=expected.generation||
+        !uint(result.performanceGeneration)||result.performanceGeneration<expected.performanceGeneration)throw stateError();
+    if(action!=='sync'&&(result.generation!==expected.generation+1||
+       result.performanceGeneration!==expected.performanceGeneration+(action==='master-reset-all'?1:0)))throw stateError();
+    await coordinatedMutation(expected,s=>({...s,generation:result.generation,
+      performanceGeneration:result.performanceGeneration,cursor:0,pending:[],known:[],coordinatedHistory:[],acknowledgedIds:[]}));
+    if(result.performanceGeneration>expected.performanceGeneration)clearPerformance();
+    clearReports();
+  }
+  // Do not advance the F6 generation from an isolated response: a full reset
+  // also changes F5. Reconcile both epochs via a subsequent F5 sync.
+  async function performanceCoordinated(action,values) {
+    const expected=requireCoordinatedContext();
+    const result=await request('/rest/v1/rpc/starship_aircraft_performance',{
+      method:'POST',body:{p:{...values,action,secret:expected.deviceKey,performanceGeneration:expected.performanceGeneration}}
+    });
+    return navigator.locks.request(key+'.write',{mode:'exclusive'},()=>{
+      const current=readCoordinated();
+      if(!sameContext(current,expected))throw new Error('PERFORMANCE RESET REOPEN F6');
+      if(!result||!uint(result.performanceGeneration))throw stateError();
+      if(result.performanceReset||result.performanceGeneration!==expected.performanceGeneration){
+        // Clear derived F6 cache only for a newer server epoch. No queue or
+        // history change here; sync must reconcile the full reset first.
+        if(result.performanceGeneration>expected.performanceGeneration)clearPerformance();
+        throw new Error('PERFORMANCE RESET REOPEN F6');
+      }
+      data=current;
+      return result;
+    });
+  }
+  async function masterControlCoordinated(action,expected) {
+    if(!['master-reset','master-reset-all'].includes(action))throw new Error('COORDINATED OPERATION NOT AVAILABLE');
+    if(busy)throw new Error('SYNC IN PROGRESS');
+    const context=requireCoordinatedContext();
+    if(!expected||expected.book!==context.book||expected.generation!==context.generation)throw new Error('RESET CONFIRMATION STALE');
+    busy=true;
+    try{
+      const result=await deviceRequest(action,{generation:context.generation});
+      await applyCoordinatedReset(context,result,action);
+      issue='';checked=true;
+    }finally{busy=false;notify();}
+  }
+  function save() {
+    if(coordinated)throw new Error('COORDINATED OPERATION NOT AVAILABLE');
+    localStorage.setItem(key, JSON.stringify(data));
+  }
   function notify() {
     onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, pendingIds: data.pending.map(change => change.change_id), issue, checked, known: data.known,
-      paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key });
+      paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key,
+      ...(coordinated&&{book:data.book,generation:data.generation,performanceGeneration:data.performanceGeneration,
+        history:structuredClone(data.coordinatedHistory??[]),acknowledgedIds:[...(data.acknowledgedIds??[])]}) });
+  }
+
+  // Keep throttling metadata separate from operational data. Data API routes
+  // share a cooldown because the server may enforce a project-wide quota.
+  // Auth is independent; never automatically replay a rejected operation.
+  const cooldowns = { auth: 0, data: 0 };
+  const cooldownKey = scope => 'starship.efb.rate-limit.v1.' + config.url + '.' + scope;
+  function cooldownUntil(scope) {
+    try {
+      const saved = Number(localStorage.getItem(cooldownKey(scope)));
+      if (Number.isSafeInteger(saved) && saved > cooldowns[scope]) cooldowns[scope] = saved;
+    } catch { /* In-memory protection remains active when storage is unavailable. */ }
+    return cooldowns[scope];
+  }
+  function deferRequests(scope, response) {
+    const now = Date.now();
+    const retry = response.headers?.get('Retry-After')?.trim() ?? '';
+    let delay = 60000; // Conservative fallback when Retry-After is absent or not exposed by CORS.
+    if (/^\d+$/.test(retry)) {
+      const ms = Number(retry) * 1000;
+      if (Number.isSafeInteger(ms) && Number.isSafeInteger(now + ms)) delay = ms;
+    } else if (/GMT$/i.test(retry)) {
+      const at = Date.parse(retry);
+      if (Number.isSafeInteger(at)) delay = Math.max(0, at - now);
+    }
+    const until = Math.max(cooldownUntil(scope), now + Math.max(1000, delay));
+    cooldowns[scope] = until;
+    try { localStorage.setItem(cooldownKey(scope), String(until)); }
+    catch { /* Do not lose queued records or hide the throttling error. */ }
+  }
+
+  // Gate B research: explicit configuration only; no runtime discovery or fallback.
+  const gatewayOrigin = config?.deviceRpcGatewayOrigin;
+  const gatewayRoutes = Object.freeze({
+    '/rest/v1/rpc/starship_logbook_device': '/rpc/logbook',
+    '/rest/v1/rpc/starship_aircraft_performance': '/rpc/performance',
+  });
+  function gatewayTarget(path, method) {
+    if (gatewayOrigin === undefined || !Object.hasOwn(gatewayRoutes, path)) return null;
+    if (method !== 'POST' || typeof gatewayOrigin !== 'string') throw new Error('REQUEST FAILED');
+    let url;
+    try { url = new URL(gatewayOrigin); }
+    catch { throw new Error('REQUEST FAILED'); }
+    // A canonical origin only: no credentials, path, query, fragment or redirects.
+    // Plain HTTP is restricted to literal loopback for disposable integration tests.
+    if (url.origin !== gatewayOrigin || url.username || url.password ||
+        !(url.protocol === 'https:' ||
+          (url.protocol === 'http:' && ['127.0.0.1', '[::1]'].includes(url.hostname)))) {
+      throw new Error('REQUEST FAILED');
+    }
+    return url.origin + gatewayRoutes[path];
   }
 
   async function request(path, { token, method = 'GET', body, prefer } = {}) {
     if (!config?.key) throw new Error('SYNC UNAVAILABLE');
-    const response = await fetch(config.url + path, {
-      method, headers: { apikey: config.key, ...(token && { Authorization: 'Bearer ' + token }),
+    const scope = path.startsWith('/auth/v1/') ? 'auth' : 'data';
+    if (Date.now() < cooldownUntil(scope)) throw new Error('TRY AGAIN LATER');
+    const gateway = gatewayTarget(path, method);
+    const response = await fetch(gateway ?? config.url + path, {
+      method, headers: { ...(!gateway && { apikey: config.key }), ...(token && { Authorization: 'Bearer ' + token }),
         ...(body && { 'Content-Type': 'application/json' }), ...(prefer && { Prefer: prefer }) },
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
+      ...(gateway && { redirect: 'error', credentials: 'omit', cache: 'no-store' }),
     });
+    if (response.status === 429) {
+      deferRequests(scope, response);
+      throw new Error('TRY AGAIN LATER');
+    }
+    // Gateway infrastructure errors must never be interpreted as device revocation
+    // or pairing expiry. Only its documented business rejection is actionable.
+    if (gateway) {
+      if (response.status === 400) {
+        let message;
+        try { ({ message } = await response.json()); } catch {}
+        if (/^[A-Z ]{3,48}$/.test(message ?? '')) throw new Error(message);
+      }
+      if (response.status !== 200 || !response.ok) throw new Error('REQUEST FAILED');
+      let result;
+      try { result = JSON.parse(await response.text()); } catch { throw new Error('REQUEST FAILED'); }
+      if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('REQUEST FAILED');
+      return result;
+    }
     if (!response.ok) {
       if (path.startsWith('/rest/v1/rpc/starship_')) {
         const { message } = await response.json();
         if (/^[A-Z ]{3,48}$/.test(message ?? '')) throw new Error(message);
       }
-      if (response.status === 429) throw new Error('TRY AGAIN LATER');
       if (path === '/auth/v1/otp') throw new Error('SIGN-IN EMAIL UNAVAILABLE');
       throw new Error('REQUEST FAILED');
     }
@@ -267,7 +452,48 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     } while (!rows || rows.length === 100 || data.pending.length);
   }
 
+  async function syncCoordinated(merge) {
+    if(busy||!config?.key||!navigator.onLine)return;
+    busy=true;
+    try {
+      let rows;
+      do {
+        const expected=requireCoordinatedContext();
+        const current=data,cursorFrom=current.cursor;
+        const batch=current.pending.slice(0,25);
+        const response=await deviceRequest('sync',{changes:batch,cursor:cursorFrom,generation:current.generation});
+        if(response?.reset===true){
+          await applyCoordinatedReset(expected,response);
+          rows=null;
+          continue;
+        }
+        if(!response||response.performanceGeneration!==expected.performanceGeneration)throw contextError();
+        rows=response.rows;
+        if(!Array.isArray(rows)||rows.length>100||!rows.every((row,i)=>row&&uint(row.sequence)&&
+           row.sequence>(i?rows[i-1].sequence:cursorFrom)&&validLogbookReport(row.payload)))throw stateError();
+        const incoming=rows.map(r=>r.payload),uploaded=new Set(batch.map(c=>c.change_id));
+        await coordinatedMutation(expected,s=>{
+          if(s.cursor!==cursorFrom)throw contextError();
+          return {...s,pending:s.pending.filter(c=>!uploaded.has(c.change_id)),
+            cursor:rows.at(-1)?.sequence??s.cursor,known:[...new Set([...s.known,...incoming.map(r=>r.key)])],
+            coordinatedHistory:mergeLogbookReports(s.coordinatedHistory,incoming),
+            // Bounded positive receipts: eviction cannot create a false success.
+            acknowledgedIds:[...new Set([...(s.acknowledgedIds??[]),...uploaded])].slice(-256)};
+        });
+        // Optional view notification after durability; canonical history is in
+        // the same committed record, never reconstructed from the legacy key.
+        if(rows.length)merge(incoming);
+      } while(!rows||rows.length===100||data.pending.length);
+      issue='';checked=true;
+    } catch(error) {
+      issue=error.message;
+    } finally {
+      busy=false;notify();
+    }
+  }
+
   async function sync(merge) {
+    if(coordinated)return syncCoordinated(merge);
     if (busy || !config?.key || !navigator.onLine) return;
     if (!data.book && !data.session) {
       if (!data.pending.length || waiting) return;
@@ -324,6 +550,16 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     const changes = reports.map(report => ({
       change_id: crypto.randomUUID(), report_key: report.key, payload: report,
     }));
+    if(coordinated){
+      const expected=capture(data),copy=JSON.parse(JSON.stringify(changes));
+      if(!copy.length||!copy.every(c=>validLogbookReport(c.payload)))throw stateError();
+      return coordinatedMutation(expected,s=>{
+        const ids=new Set(s.pending.map(c=>c.change_id));
+        for(const c of copy){if(ids.has(c.change_id))throw stateError();ids.add(c.change_id);}
+        return {...s,pending:[...s.pending,...copy],
+          coordinatedHistory:mergeLogbookReports(s.coordinatedHistory,copy.map(c=>c.payload))};
+      }).then(()=>{notify();return copy.map(c=>c.change_id);});
+    }
     const previous = data.pending;
     data.pending = [...previous, ...changes];
     try { save(); }
@@ -348,6 +584,13 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     }
   }
 
-  return { enqueue, queuedReports, sync, performance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
-    sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
+  // Reject unsupported operations BEFORE any side effect or network request.
+  // Paired enqueue/sync, F6 and both reset scopes are implemented here;
+  // identity transition and unlink still require separate typed mutations.
+  const gated=fn=>coordinated?()=>{throw new Error('COORDINATED OPERATION NOT AVAILABLE');}:fn;
+  return { enqueue, queuedReports, sync, performance:coordinated?performanceCoordinated:performance, masterControl:coordinated?masterControlCoordinated:masterControl, resetContext, performanceContext, notify,
+    signIn:gated(signIn), signOut:gated(signOut), startBook:gated(startBook), acknowledgeRecovery:gated(acknowledgeRecovery),
+    recoverBook:gated(recoverBook), claim:gated(claim), managePairing:gated(managePairing), refreshPairing:gated(refreshPairing),
+    ...(coordinated&&{refreshCoordinated,coordinatedHistory:()=>{const s=readCoordinated();if(!sameContext(s,capture(data)))throw contextError();return s.coordinatedHistory;}}),
+    sendCode: gated(email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } })) };
 }

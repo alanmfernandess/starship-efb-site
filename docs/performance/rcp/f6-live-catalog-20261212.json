@@ -1,0 +1,276 @@
+{
+  "date": "2026-12-12",
+  "source": "Supabase production application catalogs, read-only, PostgreSQL 17.12; before RCP candidate; excludes data and external schemas",
+  "gitBaseline": "2aaddf53924860129ba730f7c98dea11bd54a9b6",
+  "categories": [
+    {
+      "kind": "column",
+      "count": 44,
+      "fingerprint": "753d4db4a75d12844f9bd51107013d11",
+      "objects": {
+        "starship_private.books.id": "97e9e15e91af7ab437d726e531ba52b4",
+        "starship_private.devices.id": "97e9e15e91af7ab437d726e531ba52b4",
+        "starship_private.changes.book": "f1a81a9622846aae6cd582ecac637b8f",
+        "starship_private.devices.book": "f1a81a9622846aae6cd582ecac637b8f",
+        "starship_private.pairings.code": "323b3443fa8d5779cff9d07cd974d41c",
+        "starship_private.books.recovery": "36ae63eb72f28cf5037050c8e82ea799",
+        "starship_private.devices.secret": "22c49d111ab39a013f9adcedbdc1128a",
+        "starship_private.changes.payload": "1eb040a8f5368e9458adbcde5d857642",
+        "starship_private.pairings.source": "f1a81a9622846aae6cd582ecac637b8f",
+        "starship_private.changes.sequence": "6d110cbc6994530491cf6364699ac9d8",
+        "starship_private.changes.change_id": "e6b220e8462216d12e60028e3f70d848",
+        "starship_private.books.legacy_owner": "5bcb8bc1294208d2630c64054a62de8b",
+        "starship_private.changes.report_key": "5c0ddadb6a0bf05566c77d71d1bebc99",
+        "starship_private.devices.created_at": "0ef0e9aaa992b26d513e33c5e38a37de",
+        "starship_private.devices.revoked_at": "b280fbda9bf7859d28f842fd5bf3e71c",
+        "starship_private.pairings.candidate": "fab8328fcfbe804efcfb248d32e4edd6",
+        "starship_private.pairings.challenge": "e80a523d189c201e6ce4e07594c06530",
+        "starship_private.pairings.expires_at": "3e01cbed9834d8438370fa4a2133e36b",
+        "starship_private.books.log_generation": "8b4ff455826d9db88cadf2d4f0f7f7ef",
+        "public.starship_logbook_changes.payload": "1eb040a8f5368e9458adbcde5d857642",
+        "starship_private.performance_samples.id": "e6b220e8462216d12e60028e3f70d848",
+        "public.starship_logbook_changes.owner_id": "e99b0466c1f9749a3f817ed435ff0831",
+        "public.starship_logbook_changes.sequence": "6d110cbc6994530491cf6364699ac9d8",
+        "public.starship_logbook_changes.change_id": "e6b220e8462216d12e60028e3f70d848",
+        "starship_private.performance_factors.book": "f1a81a9622846aae6cd582ecac637b8f",
+        "starship_private.performance_factors.tail": "ee9907e44a9d55ac0b29bc3b1866228f",
+        "starship_private.performance_flights.book": "db273eb63d27c6f0f7cb829c69e35cb4",
+        "starship_private.performance_flights.tail": "dc13ab3052784d238055c467579c893e",
+        "starship_private.performance_samples.book": "db273eb63d27c6f0f7cb829c69e35cb4",
+        "starship_private.performance_samples.tail": "dc13ab3052784d238055c467579c893e",
+        "public.starship_logbook_changes.report_key": "5c0ddadb6a0bf05566c77d71d1bebc99",
+        "starship_private.pairings.candidate_legacy": "9f15720914d1a96c82ade7ec4606ede8",
+        "starship_private.performance_flights.flight": "ee9907e44a9d55ac0b29bc3b1866228f",
+        "starship_private.performance_flights.points": "8a3b0416a7f8b9ef74d744097536e3d8",
+        "starship_private.performance_samples.sample": "1eb040a8f5368e9458adbcde5d857642",
+        "starship_private.performance_factors.percent": "7f80e1c6b72d1864c9c41bb8fdae2862",
+        "starship_private.books.performance_generation": "3a169f3dd07790eb5d630fc3033b4bfd",
+        "starship_private.performance_factors.revision": "6d110cbc6994530491cf6364699ac9d8",
+        "starship_private.performance_flights.reference": "1eb040a8f5368e9458adbcde5d857642",
+        "starship_private.performance_factor_resets.book": "db273eb63d27c6f0f7cb829c69e35cb4",
+        "starship_private.performance_factor_resets.tail": "dc13ab3052784d238055c467579c893e",
+        "starship_private.performance_factors.changed_at": "0ef0e9aaa992b26d513e33c5e38a37de",
+        "starship_private.performance_samples.captured_at": "0ef0e9aaa992b26d513e33c5e38a37de",
+        "starship_private.performance_factor_resets.revision": "a485d5757a16a174e096dadec25f97d6"
+      }
+    },
+    {
+      "kind": "column_acl",
+      "count": 44,
+      "fingerprint": "f6e8c2e1e2fdd5118795c15c54f70488",
+      "objects": {
+        "starship_private.books.id": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.devices.id": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.changes.book": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.devices.book": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.pairings.code": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.books.recovery": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.devices.secret": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.changes.payload": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.pairings.source": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.changes.sequence": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.changes.change_id": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.books.legacy_owner": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.changes.report_key": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.devices.created_at": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.devices.revoked_at": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.pairings.candidate": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.pairings.challenge": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.pairings.expires_at": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.books.log_generation": "7ddce3ba51133bd7564691d5b70d8733",
+        "public.starship_logbook_changes.payload": "521a5753593a5d97937a2902bc660699",
+        "starship_private.performance_samples.id": "7ddce3ba51133bd7564691d5b70d8733",
+        "public.starship_logbook_changes.owner_id": "e26485feb40053e868c26057dd91ccef",
+        "public.starship_logbook_changes.sequence": "e26485feb40053e868c26057dd91ccef",
+        "public.starship_logbook_changes.change_id": "521a5753593a5d97937a2902bc660699",
+        "starship_private.performance_factors.book": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factors.tail": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_flights.book": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_flights.tail": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_samples.book": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_samples.tail": "7ddce3ba51133bd7564691d5b70d8733",
+        "public.starship_logbook_changes.report_key": "521a5753593a5d97937a2902bc660699",
+        "starship_private.pairings.candidate_legacy": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_flights.flight": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_flights.points": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_samples.sample": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factors.percent": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.books.performance_generation": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factors.revision": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_flights.reference": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factor_resets.book": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factor_resets.tail": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factors.changed_at": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_samples.captured_at": "7ddce3ba51133bd7564691d5b70d8733",
+        "starship_private.performance_factor_resets.revision": "7ddce3ba51133bd7564691d5b70d8733"
+      }
+    },
+    {
+      "kind": "constraint",
+      "count": 31,
+      "fingerprint": "d0b9af054241aa0bc33415cf13345641",
+      "objects": {
+        "starship_private.books.books_pkey": "439ae0edce5a5bf9b09c553a1c8c9f46",
+        "starship_private.changes.changes_pkey": "eb18c30fe1cf7a4843a69f73b5b061d1",
+        "starship_private.devices.devices_pkey": "439ae0edce5a5bf9b09c553a1c8c9f46",
+        "starship_private.changes.changes_check": "c360a22e72a4b8517ca986b2004df60d",
+        "starship_private.pairings.pairings_pkey": "8a1ce93f6bfd6e76793802a8150a20f6",
+        "starship_private.books.books_recovery_key": "be241e4ddee56dc92fae9a559b6c6ec1",
+        "starship_private.changes.changes_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.devices.devices_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.devices.devices_secret_key": "05a306c76e65374f87c6254e41e728ac",
+        "starship_private.books.books_legacy_owner_key": "51f6d04f0cd433b8b517858b580ee6da",
+        "starship_private.pairings.pairings_source_key": "ff27c36ecb7282c9c91261268e74783d",
+        "starship_private.pairings.pairings_source_fkey": "4cde77c2d4120410e20164e2461ab2f0",
+        "starship_private.changes.changes_book_change_id_key": "1b47c16aa14a07637afa2c557da45d4d",
+        "public.starship_logbook_changes.starship_logbook_payload": "c360a22e72a4b8517ca986b2004df60d",
+        "public.starship_logbook_changes.starship_logbook_changes_pkey": "eb18c30fe1cf7a4843a69f73b5b061d1",
+        "starship_private.performance_factors.performance_factors_pkey": "3d800da312c64bf9c8cb311ef34a2e0c",
+        "starship_private.performance_flights.performance_flights_pkey": "a16401e35d37b4719850bdc88d98875c",
+        "starship_private.performance_samples.performance_samples_pkey": "c0bcf77ed05760d7e4d6c1e845aaf3de",
+        "public.starship_logbook_changes.starship_logbook_unique_change": "c3a880404c84435617bc4270990d622e",
+        "starship_private.performance_factors.performance_factors_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_flights.performance_flights_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_samples.performance_samples_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_factors.performance_factors_tail_check": "0ea65e1974e4a9ce32af831b9207910f",
+        "starship_private.performance_samples.performance_samples_tail_check": "0ea65e1974e4a9ce32af831b9207910f",
+        "starship_private.performance_samples.performance_samples_sample_check": "c2ea0b29b79f11119605ce0bec9fd845",
+        "public.starship_logbook_changes.starship_logbook_changes_owner_id_fkey": "0ff302f320c658001f62fa3eb1d8c515",
+        "starship_private.performance_factors.performance_factors_percent_check": "676f533bab20175fb1a6951682e2ee3f",
+        "starship_private.performance_flights.performance_flights_reference_check": "62e7456ac984e55879d7b8b4dac901b7",
+        "starship_private.performance_factor_resets.performance_factor_resets_pkey": "56d43aaa4f403e2275fffb4c2249ad27",
+        "starship_private.performance_factor_resets.performance_factor_resets_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_factor_resets.performance_factor_resets_tail_check": "0ea65e1974e4a9ce32af831b9207910f"
+      }
+    },
+    {
+      "kind": "function",
+      "count": 4,
+      "fingerprint": "4477daa8ea504fb157c99760ae6a0b69",
+      "objects": {
+        "public.starship_logbook_device(p jsonb)": "e1721e5739c08a8b0f9c05b79b27b69f",
+        "starship_private.perf_clock(value text)": "6e5eadf6d1dcd6913faa512de0947cc1",
+        "public.starship_aircraft_performance(p jsonb)": "78eeb394488737569d04a0f65aaf8a49",
+        "starship_private.guard_legacy_logbook_reset()": "4ffffde36b78136efff09c3e6ceab9c7"
+      }
+    },
+    {
+      "kind": "function_acl",
+      "count": 4,
+      "fingerprint": "bedbb0670d6747cd24cd5615f05f3a9c",
+      "objects": {
+        "public.starship_logbook_device(p jsonb)": "c518264253e986d52d2620bac12fe4d2",
+        "starship_private.perf_clock(value text)": "27c27d378a216332c3338146b3ca3306",
+        "public.starship_aircraft_performance(p jsonb)": "c518264253e986d52d2620bac12fe4d2",
+        "starship_private.guard_legacy_logbook_reset()": "27c27d378a216332c3338146b3ca3306"
+      }
+    },
+    {
+      "kind": "index",
+      "count": 19,
+      "fingerprint": "a50ca73aef3209f348eeaa2f5edecb7f",
+      "objects": {
+        "starship_private.books_pkey": "9bff396088ba235548a18b09b21548dc",
+        "starship_private.changes_pkey": "19a28b9d87d4664cbdf07f53310dcc6e",
+        "starship_private.devices_pkey": "e3ba38e5038012e02ecf19787cd885c2",
+        "starship_private.pairings_pkey": "fb78c035fe58735834a624440ca6759a",
+        "starship_private.books_recovery_key": "5064c668b967c66050cc761559be8bd9",
+        "starship_private.devices_secret_key": "8c3776b6edd0fdad942c5406a84616c4",
+        "public.starship_logbook_changes_pkey": "371a3a882681925318e004bf0ee3bcbe",
+        "starship_private.pairings_source_key": "6320794b1d83fa33e5b0f4b025ff39db",
+        "public.starship_logbook_unique_change": "fe0b9b18a91778f54b58cd615b3af2d1",
+        "public.starship_logbook_owner_sequence": "012f985de5f9ed31d43656f690da819a",
+        "starship_private.books_legacy_owner_key": "39869a8e2e56e68fb2ab7da0fff5472f",
+        "starship_private.performance_factors_pkey": "09b2f739fdfee1b7b164f9fefb1e8146",
+        "starship_private.performance_flights_pkey": "096908b4c055008a2992f8de14487fe5",
+        "starship_private.performance_samples_pkey": "cc894bbbad925ebd0409a8f44ab82873",
+        "starship_private.changes_book_sequence_idx": "924e54fd4d9fdc7384ed181b3cba0140",
+        "starship_private.changes_book_change_id_key": "f61bf18ff658a13e53c3794d254cae9c",
+        "starship_private.performance_factor_resets_pkey": "96a127175b3b21940f60140278eea861",
+        "starship_private.performance_factors_book_tail_revision_idx": "142b08131bf1ebbbe9248de8b940d103",
+        "starship_private.performance_samples_book_tail_captured_at_id_idx": "6a755a9b239abbc6605e0837702ba0a0"
+      }
+    },
+    {
+      "kind": "policy",
+      "count": 2,
+      "fingerprint": "6e14538bf09e13f2532fb8cc888ce3ff",
+      "objects": {
+        "public.starship_logbook_changes.Read own logbook changes": "ade58558697916927852eb454aa4963c",
+        "public.starship_logbook_changes.Append own logbook changes": "2367e5e9cc48aee61dd50b4924e77cc5"
+      }
+    },
+    {
+      "kind": "relation",
+      "count": 12,
+      "fingerprint": "ef75885492046dce7e49893b2d34c5bc",
+      "objects": {
+        "starship_private.books": "a647428bfa7a4ea59239d3a5f60a9671",
+        "starship_private.changes": "a647428bfa7a4ea59239d3a5f60a9671",
+        "starship_private.devices": "a647428bfa7a4ea59239d3a5f60a9671",
+        "starship_private.pairings": "a647428bfa7a4ea59239d3a5f60a9671",
+        "public.starship_logbook_changes": "e38a55eb0da3280030e82d613628a4ff",
+        "starship_private.performance_factors": "a647428bfa7a4ea59239d3a5f60a9671",
+        "starship_private.performance_flights": "a647428bfa7a4ea59239d3a5f60a9671",
+        "starship_private.performance_samples": "a647428bfa7a4ea59239d3a5f60a9671",
+        "starship_private.changes_sequence_seq": "18cae5eab53168bd0912752bcdc15d5c",
+        "starship_private.performance_factor_resets": "a647428bfa7a4ea59239d3a5f60a9671",
+        "public.starship_logbook_changes_sequence_seq": "18cae5eab53168bd0912752bcdc15d5c",
+        "starship_private.performance_factors_revision_seq": "18cae5eab53168bd0912752bcdc15d5c"
+      }
+    },
+    {
+      "kind": "relation_acl",
+      "count": 12,
+      "fingerprint": "7f38dc86861ab3ae1bd8e8ccc0c7da54",
+      "objects": {
+        "starship_private.books": "72edd345ec888d41e3ecb406b58528de",
+        "starship_private.changes": "72edd345ec888d41e3ecb406b58528de",
+        "starship_private.devices": "72edd345ec888d41e3ecb406b58528de",
+        "starship_private.pairings": "72edd345ec888d41e3ecb406b58528de",
+        "public.starship_logbook_changes": "cb53e196a3095ab958de853f54da1b09",
+        "starship_private.performance_factors": "72edd345ec888d41e3ecb406b58528de",
+        "starship_private.performance_flights": "72edd345ec888d41e3ecb406b58528de",
+        "starship_private.performance_samples": "72edd345ec888d41e3ecb406b58528de",
+        "starship_private.changes_sequence_seq": "e2b04bd5aa4b2e7eab985ea835208bbe",
+        "starship_private.performance_factor_resets": "72edd345ec888d41e3ecb406b58528de",
+        "public.starship_logbook_changes_sequence_seq": "ec138f31920d94617f7dee402bcd4510",
+        "starship_private.performance_factors_revision_seq": "e2b04bd5aa4b2e7eab985ea835208bbe"
+      }
+    },
+    {
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "a5c39183bd170edc04304e0a52b9ba10",
+      "objects": {
+        "starship_private": "c22aa7f5f89dc58c2d0369d44b4cb1ac"
+      }
+    },
+    {
+      "kind": "schema_acl",
+      "count": 1,
+      "fingerprint": "83ad1a2c17f04c6f237a7962824e52d8",
+      "objects": {
+        "starship_private": "9efa94ea3a56169d8ec3dadcb093c7e9"
+      }
+    },
+    {
+      "kind": "sequence",
+      "count": 3,
+      "fingerprint": "c51da53cedacbb4b5f94d0b97a2e3c16",
+      "objects": {
+        "starship_private.changes_sequence_seq": "54790445e99b2ad76dca4b768afffca9",
+        "public.starship_logbook_changes_sequence_seq": "54790445e99b2ad76dca4b768afffca9",
+        "starship_private.performance_factors_revision_seq": "54790445e99b2ad76dca4b768afffca9"
+      }
+    },
+    {
+      "kind": "trigger",
+      "count": 1,
+      "fingerprint": "601e8822b598eba2b4f2b606f318dc1c",
+      "objects": {
+        "public.starship_logbook_changes.guard_legacy_logbook_reset": "6236f0ebdce8bc64439898a69d027d83"
+      }
+    }
+  ]
+}

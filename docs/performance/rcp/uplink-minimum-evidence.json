@@ -1,0 +1,119 @@
+{
+  "base": "e1984f810bc75463e3a466d00c71998e91984152",
+  "edgeFunction": "simbrief-uplink",
+  "edgeVersion": 17,
+  "edgeStatus": "ACTIVE",
+  "execution": "Read-only retrieval of deployed source; executed source in JS isolate with only module import/export adaptation; synthetic OFPs, no invocation of live uplink or user data.",
+  "cases": [
+    {
+      "name": "valid optional uplift",
+      "expected": 500,
+      "actual": 500,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MAX_ARRIVAL_FUEL",
+        "regimes": [
+          "MNOP"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "missing minimum",
+      "expected": null,
+      "actual": null,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "NO_RECOMMENDATION",
+        "reason": "MINIMUM_UNKNOWN",
+        "regimes": []
+      },
+      "pass": true
+    },
+    {
+      "name": "inconsistent optional",
+      "expected": null,
+      "actual": null,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "NO_RECOMMENDATION",
+        "reason": "MINIMUM_UNKNOWN",
+        "regimes": []
+      },
+      "pass": true
+    },
+    {
+      "name": "minimum less than trip",
+      "expected": null,
+      "actual": null,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "NO_RECOMMENDATION",
+        "reason": "MINIMUM_UNKNOWN",
+        "regimes": []
+      },
+      "pass": true
+    },
+    {
+      "name": "minimum above takeoff",
+      "expected": null,
+      "actual": null,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "NO_RECOMMENDATION",
+        "reason": "MINIMUM_UNKNOWN",
+        "regimes": []
+      },
+      "pass": true
+    },
+    {
+      "name": "no optional field",
+      "expected": 500,
+      "actual": 500,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MAX_ARRIVAL_FUEL",
+        "regimes": [
+          "MNOP"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "zero minimum arrival",
+      "expected": 0,
+      "actual": 0,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MAX_ARRIVAL_FUEL",
+        "regimes": [
+          "MNOP"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "kg conversion",
+      "expected": 500,
+      "actual": 500.0000000000002,
+      "sameNominalProjection": true,
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MAX_ARRIVAL_FUEL",
+        "regimes": [
+          "MNOP"
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "passed": 8,
+  "failed": 0,
+  "sourceComparison": {
+    "mnopTableIdentical": true,
+    "difference": "Server adds min_takeoff/extra_optional validation, minimumArrivalFuelLb, and uses minimum as vsPlanLb target when valid. GitHub cruise.js still uses plan_landing as target."
+  }
+}

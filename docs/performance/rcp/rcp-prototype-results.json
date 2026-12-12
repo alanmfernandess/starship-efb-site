@@ -1,0 +1,293 @@
+{
+  "base": "1df4ae1cea063d0d08826d96f08dd31ed6e567bf",
+  "rawGitBlob": "0c8f46761d65e5678561d90a38974405c92f3c68",
+  "execution": "Functions JavaScript isolate: executed exact factory and test function; Node wrapper not executed; last test label corrected to match actual assertion; logic unchanged.",
+  "tests": [
+    {
+      "name": "all 617 candidate nodes exact; all 11 flagged nodes rejected",
+      "pass": true
+    },
+    {
+      "name": "eight-corner trilinear manual midpoint",
+      "pass": true
+    },
+    {
+      "name": "irregular ISA and weight coefficients",
+      "pass": true
+    },
+    {
+      "name": "low weight",
+      "pass": true
+    },
+    {
+      "name": "high weight",
+      "pass": true
+    },
+    {
+      "name": "cold extrapolation",
+      "pass": true
+    },
+    {
+      "name": "hot extrapolation",
+      "pass": true
+    },
+    {
+      "name": "negative altitude",
+      "pass": true
+    },
+    {
+      "name": "high altitude",
+      "pass": true
+    },
+    {
+      "name": "blank source cell",
+      "pass": true
+    },
+    {
+      "name": "missing interior vertex",
+      "pass": true
+    },
+    {
+      "name": "quarantine interpolation",
+      "pass": true
+    },
+    {
+      "name": "quarantine adjacent altitude",
+      "pass": true
+    },
+    {
+      "name": "transition",
+      "pass": true
+    },
+    {
+      "name": "cold edge",
+      "pass": true
+    },
+    {
+      "name": "NaN",
+      "pass": true
+    },
+    {
+      "name": "numeric strings",
+      "pass": true
+    },
+    {
+      "name": "exact boundary nodes need no rejected neighbors",
+      "pass": true
+    },
+    {
+      "name": "cold FL200 chart cross-check correctly blocked",
+      "pass": true
+    },
+    {
+      "name": "chart cross-check ISA 0",
+      "pass": true
+    },
+    {
+      "name": "chart cross-check ISA 37",
+      "pass": true
+    },
+    {
+      "name": "anti-ice relative torque and fuel, separate TAS penalty and IAS unknown",
+      "pass": true
+    },
+    {
+      "name": "ice with anti-ice off and invalid flags refused",
+      "pass": true
+    },
+    {
+      "name": "wind vector tail/head/cross",
+      "pass": true
+    },
+    {
+      "name": "midpoint integration conservation and reserve",
+      "pass": true
+    },
+    {
+      "name": "step convergence 10 / 5 / 1 NM",
+      "pass": true
+    },
+    {
+      "name": "transition accounting and explicit altitude changes",
+      "pass": true
+    },
+    {
+      "name": "reserve shortfall explicit, no hidden reserve addition",
+      "pass": true
+    },
+    {
+      "name": "route stops at rejected vertex, no global projection",
+      "pass": true
+    },
+    {
+      "name": "fuel exhaustion in descent",
+      "pass": true
+    },
+    {
+      "name": "GS invalid blocks route",
+      "pass": true
+    },
+    {
+      "name": "input immutability",
+      "pass": true
+    },
+    {
+      "name": "invalid dataset policy fails closed",
+      "pass": true
+    },
+    {
+      "name": "constant local fields synthetic exact analytical solution",
+      "pass": true
+    },
+    {
+      "name": "starting weight interpolation touching quarantined vertex fails closed",
+      "pass": true
+    }
+  ],
+  "passed": 35,
+  "failed": 0,
+  "examples": {
+    "point": {
+      "status": "RESEARCH_ESTIMATE",
+      "regime": "RCP",
+      "rpm": 1600,
+      "torquePercent": 87.75,
+      "totalFuelFlowLbH": 983.75,
+      "fuelFlowPerEngineLbH": 491.875,
+      "iasKt": 236.25,
+      "tasKt": 309.25,
+      "baselineIasKt": 236.25,
+      "antiIce": "off",
+      "iceAccumulation": "none",
+      "vertices": [
+        {
+          "key": "10/13000/16000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "10/13000/18000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "10/14500/16000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "10/14500/18000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "20/13000/16000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "20/13000/18000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "20/14500/16000",
+          "coefficient": 0.125
+        },
+        {
+          "key": "20/14500/18000",
+          "coefficient": 0.125
+        }
+      ]
+    },
+    "cruise": {
+      "status": "RESEARCH_ESTIMATE",
+      "regime": "RCP",
+      "levelDistanceNm": 300,
+      "levelBurnLb": 797.9788632578191,
+      "transitionBurnLb": 0,
+      "levelHours": 0.8933947160226381,
+      "transitionHours": 0,
+      "tocToTodHours": 0.8933947160226381,
+      "todWeightLb": 13202.021136742178,
+      "arrivalFuelLb": 1552.021136742178,
+      "minimumArrivalFuelLb": 500,
+      "reserveMarginLb": 1052.021136742178,
+      "reserveStatus": "MEETS_INPUT_MINIMUM",
+      "steps": 30
+    },
+    "convergence": [
+      {
+        "maxStepNm": 10,
+        "burnLb": 797.9788632578191,
+        "hours": 0.8933947160226381
+      },
+      {
+        "maxStepNm": 5,
+        "burnLb": 797.9788655978725,
+        "hours": 0.8933947195187338
+      },
+      {
+        "maxStepNm": 1,
+        "burnLb": 797.9788663466295,
+        "hours": 0.8933947206373936
+      }
+    ],
+    "chart": [
+      {
+        "isa": -30,
+        "result": {
+          "status": "NOT_EVALUATED",
+          "reason": "QUARANTINED_VERTEX",
+          "vertex": "-30/13000/20000"
+        }
+      },
+      {
+        "isa": 0,
+        "result": {
+          "status": "RESEARCH_ESTIMATE",
+          "regime": "RCP",
+          "rpm": 1600,
+          "torquePercent": 89,
+          "totalFuelFlowLbH": 954,
+          "fuelFlowPerEngineLbH": 477,
+          "iasKt": 238.5,
+          "tasKt": 317.5,
+          "baselineIasKt": 238.5,
+          "antiIce": "off",
+          "iceAccumulation": "none",
+          "vertices": [
+            {
+              "key": "0/12000/20000",
+              "coefficient": 0.5
+            },
+            {
+              "key": "0/13000/20000",
+              "coefficient": 0.5
+            }
+          ]
+        }
+      },
+      {
+        "isa": 37,
+        "result": {
+          "status": "RESEARCH_ESTIMATE",
+          "regime": "RCP",
+          "rpm": 1600,
+          "torquePercent": 61,
+          "totalFuelFlowLbH": 755,
+          "fuelFlowPerEngineLbH": 377.5,
+          "iasKt": 198,
+          "tasKt": 285,
+          "baselineIasKt": 198,
+          "antiIce": "off",
+          "iceAccumulation": "none",
+          "vertices": [
+            {
+              "key": "37/12000/20000",
+              "coefficient": 0.5
+            },
+            {
+              "key": "37/13000/20000",
+              "coefficient": 0.5
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

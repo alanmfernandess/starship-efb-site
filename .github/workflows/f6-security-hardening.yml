@@ -1,0 +1,215 @@
+name: Starship disposable security hardening
+on:
+  push:
+    branches: [research/rcp-prototype]
+    paths:
+      - '.github/workflows/f6-security-hardening.yml'
+      - 'docs/performance/rcp/f6-legacy-sequence-hardening-candidate.sql'
+      - 'supabase/migrations/*_f6_legacy_sequence_hardening.sql'
+permissions:
+  contents: read
+jobs:
+  hardening:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.4.0'
+      - name: Initialize disposable source stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_PASSWORD:-}"
+          test -z "${SUPABASE_PROJECT_ID:-}"
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          mkdir "$RUNNER_TEMP/starship-hardening"
+          cd "$RUNNER_TEMP/starship-hardening"
+          supabase init
+          mkdir -p supabase/migrations
+          for f in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            case "$f" in *_f6_legacy_sequence_hardening.sql) ;; *) cp "$f" supabase/migrations/ ;; esac
+          done
+          test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 10
+          supabase start > "$RUNNER_TEMP/starship-hardening-start.log" 2>&1 || { echo "Local source start failed"; exit 1; }
+      - name: Verify least privilege and legacy/device HTTP contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/starship-hardening"
+          python3 - <<'PY'
+          import json, os, pathlib, secrets, shlex, subprocess, urllib.error, urllib.request, urllib.parse, uuid
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          assert os.environ.get("GITHUB_ACTIONS") == "true"
+          assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
+          assert pathlib.Path.cwd().parent == pathlib.Path(os.environ["RUNNER_TEMP"])
+          assert not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_PASSWORD","SUPABASE_PROJECT_ID"))
+          def configure():
+              global api, db, anon, admin
+              status = subprocess.check_output(["supabase","status","--output","env"], text=True)
+              cfg = {}
+              for line in status.splitlines():
+                  if "=" in line:
+                      key, value = line.split("=",1)
+                      if key in ("API_URL","DB_URL","ANON_KEY","SERVICE_ROLE_KEY"):
+                          cfg[key] = shlex.split(value)[0]
+              api, db = cfg["API_URL"], cfg["DB_URL"]
+              for address in (api,db):
+                  assert urllib.parse.urlsplit(address).hostname in ("127.0.0.1","localhost"), "Nonlocal endpoint"
+              anon, admin = cfg["ANON_KEY"], cfg["SERVICE_ROLE_KEY"]
+          configure()
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def http(path, method="GET", body=None, key=None, token=None, expected=None, headers=None):
+              key = anon if key is None else key
+              assert path.startswith("/") and not path.startswith("//")
+              h = {"apikey":key,"Authorization":"Bearer "+(token or key),"Content-Type":"application/json"}
+              h.update(headers or {})
+              req = urllib.request.Request(api.rstrip("/")+path, data=None if body is None else json.dumps(body).encode(), headers=h, method=method)
+              try:
+                  with opener.open(req, timeout=30) as r:
+                      code, raw = r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  code, raw = e.code, e.read()
+              try: data=json.loads(raw) if raw else None
+              except ValueError: data=None
+              if expected is None:
+                  assert 200 <= code < 300, f"{method} {path.split('?')[0]}: HTTP {code}"
+              elif isinstance(expected,str):
+                  assert 400 <= code < 500 and expected in str(data), f"Expected application rejection {expected}, HTTP {code}"
+              else:
+                  assert code in expected, f"Expected rejection, HTTP {code}"
+              return data
+          def check(label, condition):
+              assert condition, label
+              print("STACK PASS",label,flush=True)
+          def psql(sql):
+              env={k:v for k,v in os.environ.items() if not k.startswith("PG")}
+              return subprocess.check_output(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-c",sql],env=env,text=True).strip()
+          def history():
+              return psql("select version from supabase_migrations.schema_migrations order by version").splitlines()
+          def account():
+              email=uuid.uuid4().hex+"@example.com"
+              password=secrets.token_urlsafe(24)
+              user=http("/auth/v1/admin/users","POST",dict(email=email,password=password,email_confirm=True),key=admin)
+              session=http("/auth/v1/token?grant_type=password","POST",dict(email=email,password=password))
+              assert session["user"]["id"]==user["id"]
+              return user["id"],session["access_token"],email,password
+          # Resolve actual RPC argument names from the local catalog, not from remote configuration.
+          def rpc_arg(name):
+              value=psql("select proargnames[1] from pg_proc where oid=('public."+name+"(jsonb)')::regprocedure")
+              assert value and value.isidentifier()
+              return value
+          def rpc(name,payload,token=None,expected=None):
+              return http("/rest/v1/rpc/"+name,"POST",{rpc_arg(name):payload},token=token,expected=expected)
+          def device(secret,action,token=None,expected=None,**kw):
+              return rpc("starship_logbook_device",dict(secret=secret,action=action,**kw),token,expected)
+          def perf(secret,action,token=None,expected=None,**kw):
+              return rpc("starship_aircraft_performance",dict(secret=secret,action=action,tail="NDEMO",**kw),token,expected)
+          
+          seq="public.starship_logbook_changes_sequence_seq"
+          route="/rest/v1/starship_logbook_changes"
+          roles=("anon","authenticated")
+          privs=("SELECT","USAGE","UPDATE")
+          assert len(history())==10
+          def privileges(role):
+              return psql("select "+",".join("has_sequence_privilege('%s','%s','%s')"%(role,seq,priv) for priv in privs))
+          check("legacy sequence is GENERATED ALWAYS identity",psql("select attidentity from pg_attribute where attrelid='public.starship_logbook_changes'::regclass and attname='sequence'")=="a")
+          check("baseline has excessive sequence privileges",all(privileges(role)=="t|t|t" for role in roles))
+          def contract():
+              return psql("select md5(string_agg(pg_get_functiondef(oid)||coalesce(proacl::text,''),E'\\n' order by proname)) from pg_proc where oid in ('public.starship_logbook_device(jsonb)'::regprocedure,'public.starship_aircraft_performance(jsonb)'::regprocedure)")+"|"+psql("select relacl::text||':'||relrowsecurity::text from pg_class where oid='public.starship_logbook_changes'::regclass")+"|"+psql("select md5(string_agg(attname||coalesce(attacl::text,''),',' order by attnum)) from pg_attribute where attrelid='public.starship_logbook_changes'::regclass and attnum>0")
+          before=contract()
+          service=privileges("service_role")
+          versions=history()
+          u1,t1,_,_=account()
+          u2,t2,_,_=account()
+          def change():
+              k=str(uuid.uuid4())
+              return dict(change_id=str(uuid.uuid4()),report_key=k,payload=dict(key=k))
+          def add(token,body):
+              return http(route+"?on_conflict=owner_id,change_id","POST",body,token=token,headers={"Prefer":"resolution=ignore-duplicates,return=representation"})
+          x,y=change(),change()
+          row1=add(t1,x)[0]
+          row2=add(t2,y)[0]
+          check("baseline real JWT legacy inserts",row1["owner_id"]==u1 and row2["owner_id"]==u2)
+          A,B,C,D,E,R,S=[secrets.token_hex(32) for _ in range(7)]
+          bookA=device(A,"create",recovery=R,legacy=True,token=t1)["book"]
+          bookC=device(C,"create",recovery=S,legacy=True,token=t2)["book"]
+          assert bookA!=bookC
+          assert device(B,"recover",recovery=R)["book"]==bookA
+          v2=dict(regime="MNOP",calibrationProtocol=2,performanceGeneration=0)
+          def sync(secret,token=None):
+              return device(secret,"sync",token=token,generation=0,changes=[],cursor=0)
+          assert len(sync(A)["rows"])==1 and len(sync(C)["rows"])==1
+          snapshot=[sync(A),sync(B),sync(C),perf(A,"read",**v2),perf(C,"read",**v2)]
+          check("baseline imported private books and anonymous device credentials",snapshot[0]["book"]==bookA and snapshot[2]["book"]==bookC)
+          # Generate formal name using pinned CLI in this disposable stack only.
+          candidate=root/"docs/performance/rcp/f6-legacy-sequence-hardening-candidate.sql"
+          local=pathlib.Path("supabase/migrations")
+          formal_candidates=list((root/"supabase/migrations").glob("*_f6_legacy_sequence_hardening.sql"))
+          assert len(formal_candidates)<=1
+          if formal_candidates:
+              formal=local/formal_candidates[0].name
+              assert candidate.read_bytes()==formal_candidates[0].read_bytes()
+          else:
+              subprocess.run(["supabase","migration","new","--help"],check=True)
+              subprocess.run(["supabase","migration","new","f6_legacy_sequence_hardening"],check=True)
+              generated=list(local.glob("*_f6_legacy_sequence_hardening.sql"))
+              assert len(generated)==1
+              formal=generated[0]
+          assert formal.name.split("_",1)[0]>versions[-1]
+          formal.write_bytes(candidate.read_bytes())
+          import hashlib
+          print("FORMAL HARDENING MIGRATION",formal.name,"SHA256",hashlib.sha256(formal.read_bytes()).hexdigest(),flush=True)
+          subprocess.run(["supabase","migration","up"],check=True)
+          subprocess.run(["supabase","migration","list"],check=True)
+          check("guarded migration recorded exactly once by CLI",history()==versions+[formal.name.split("_",1)[0]])
+          check("all direct sequence privileges revoked",all(privileges(role)=="f|f|f" for role in roles))
+          check("service role, RPC definitions and ACL, table and column ACL and RLS unchanged; one expected migration",privileges("service_role")==service and contract()==before and history()==versions+[formal.name.split("_",1)[0]])
+          sequence_before=psql("select last_value||':'||is_called from "+seq)
+          for role in roles:
+              for statement in ("select last_value from "+seq,"select nextval('"+seq+"')","select setval('"+seq+"',1)"):
+                  result=subprocess.run(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-v","VERBOSITY=verbose","-c","set role "+role+"; "+statement],capture_output=True,text=True)
+                  assert result.returncode!=0 and "42501" in result.stderr, "expected sequence ACL denial for "+role
+          check("direct SQL SELECT nextval and setval denied for both roles without changing sequence",psql("select last_value||':'||is_called from "+seq)==sequence_before)
+          # A new authenticated account without a linked book can still use the legacy API.
+          u3,t3,_,_=account()
+          z=change()
+          row3=add(t3,z)[0]
+          assert row3["owner_id"]==u3 and row3["sequence"]>max(row1["sequence"],row2["sequence"])
+          check("legacy authenticated INSERT RETURNING and identity generation still work",add(t3,z)==[])
+          check("legacy RLS isolates all three nonempty histories",all([r["owner_id"] for r in http(route,token=t)]==[u] for u,t in ((u1,t1),(u2,t2),(u3,t3))))
+          http(route,expected=(401,403))
+          http(route,"POST",change(),expected=(401,403))
+          http("/rest/v1/performance_samples",headers={"Accept-Profile":"starship_private"},expected=(401,403,404,406))
+          check("anonymous legacy access and private schema exposure denied",True)
+          check("private F5/F6 snapshots unchanged by ACL hardening",snapshot==[sync(A),sync(B),sync(C),perf(A,"read",**v2),perf(C,"read",**v2)])
+          assert device(D,"recover",recovery=R)["book"]==bookA
+          pair=device(C,"generate")
+          claim=device(E,"claim",code=pair["code"])
+          device(C,"approve",challenge=claim["challenge"])
+          check("anonymous recover and pairing approval still work",sync(D)["book"]==bookA and sync(E)["book"]==bookC)
+          device(secrets.token_hex(32),"status",expected="DEVICE NOT LINKED")
+          device(secrets.token_hex(32),"create",recovery=secrets.token_hex(32),legacy=True,expected="SIGN IN TO IMPORT LEGACY HISTORY")
+          perf(secrets.token_hex(32),"read",expected="DEVICE NOT LINKED")
+          perf(A,"read",expected="RCP NOT QUALIFIED",regime="RCP",calibrationProtocol=2)
+          check("unknown device, unauthenticated legacy import and RCP denied",True)
+          device(A,"sync",generation=0,changes=[change() for _ in range(26)],cursor=0,expected="INVALID SYNC BATCH")
+          check("existing batch size guard rejects 26 entries",sync(A)==snapshot[0])
+          device(D,"master-unlink")
+          perf(A,"read",expected="DEVICE NOT LINKED")
+          device(B,"status",expected="DEVICE REVOKED")
+          check("revocation enforced and independent book preserved",sync(C)==snapshot[2])
+          print("SECURITY HARDENING REGRESSION COMPLETE",flush=True)
+          PY
+      - name: Destroy disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/starship-hardening/supabase" ]; then
+            (cd "$RUNNER_TEMP/starship-hardening" && supabase stop --no-backup)
+          fi
+          rm -f "$RUNNER_TEMP/starship-hardening-start.log"

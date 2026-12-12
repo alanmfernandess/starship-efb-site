@@ -198,6 +198,13 @@ function projectCruise(raw, antiIce, additionalFuelLb = 0) {
   const primaryLevelFt = [...byLevel.keys()].reduce((longest, altitude) =>
     byLevel.get(altitude).integral.timeHours > byLevel.get(longest).integral.timeHours ? altitude : longest);
   const arrivalFuelLb = weightLb - zeroFuelWeight - (todFuel - arrivalPlan);
+  // Reconcile with simbrief-uplink v17 (observed deployed source).
+  const minimumTakeoff = weight(raw.fuel?.min_takeoff);
+  const optional = weight(raw.fuel?.extra_optional);
+  const hasMinimum = minimumTakeoff >= tripFuel && minimumTakeoff <= takeoffFuel
+    && (!finite(optional) || (optional >= 0 && Math.abs(takeoffFuel - minimumTakeoff - optional) <= PLAN_ROUNDING_LB));
+  const minimumArrivalFuelLb = hasMinimum ? minimumTakeoff - tripFuel : null;
+  const arrivalTarget = minimumArrivalFuelLb ?? arrivalPlan;
   const plannedSeconds = plannedEnrouteSeconds(raw);
   // The same legs replace planned fuel and time. All other segments keep their OFP allowances.
   const adjustedSeconds = plannedSeconds !== null && replacedPlanSeconds <= plannedSeconds
@@ -212,7 +219,7 @@ function projectCruise(raw, antiIce, additionalFuelLb = 0) {
     cruise: { fuel:cruiseIntegral.burnLb, seconds:Math.round(cruiseIntegral.timeHours*3600) },
     descent: { fuel:todFuel-arrivalPlan, seconds:validPhaseTimes ? plannedSeconds-todSeconds : null },
   };
-  return { propellerRpm: MNOP_RPM, arrivalFuelLb, vsPlanLb: arrivalFuelLb - arrivalPlan, enrouteSeconds, levels,
+  return { propellerRpm: MNOP_RPM, arrivalFuelLb, vsPlanLb: arrivalFuelLb - arrivalTarget, minimumArrivalFuelLb, enrouteSeconds, levels,
     primaryLevelFt, phaseBasis, cruiseBurnLb: cruiseIntegral.burnLb, average: averagePerformance(cruiseIntegral) };
 }
 

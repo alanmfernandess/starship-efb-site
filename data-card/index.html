@@ -361,6 +361,17 @@
                   <h2 id="cruise-title">CRUISE DATA</h2>
                   <span>MNOP</span>
                 </header>
+                <div class="cruise-mode-controls">
+                  <fieldset class="control">
+                    <legend>CRUISE MODE</legend>
+                    <div class="switches">
+                      <label><input type="radio" name="cruiseMode" value="MNOP" checked><span>MNOP</span></label>
+                      <label><input id="cruise-mode-rcp" type="radio" name="cruiseMode" value="RCP" disabled aria-describedby="cruise-release-status"><span>RCP</span></label>
+                    </div>
+                  </fieldset>
+                  <dl><div class="card-row"><dt>SUGGESTED MODE</dt><dd><output id="cruise-suggested-mode">—</output></dd></div></dl>
+                  <p id="cruise-release-status" class="footnote" aria-live="polite">RCP DATA NOT APPROVED</p>
+                </div>
                 <div class="card-body">
                   <dl class="card-column" aria-label="Flight conditions">
                     <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="cruise-level">—</output></dd></div>
@@ -397,7 +408,35 @@
                 </fieldset>
               </div>
             </div>
-            <details class="disclosure cruise-levels phase-details" id="cruise-detail" hidden>
+            <div class="cruise-detail-stack phase-details">
+            <details class="disclosure cruise-comparison" id="cruise-compare">
+              <summary>COMPARE MODES <span class="disclosure-margin">NOMINAL</span></summary>
+              <div class="disclosure-body">
+                <fieldset class="control">
+                  <legend>OPTIMIZATION OBJECTIVE</legend>
+                  <div class="switches">
+                    <label><input name="cruiseObjective" type="radio" value="economy" checked><span>ECONOMY</span></label>
+                    <label><input name="cruiseObjective" type="radio" value="speed"><span>SPEED</span></label>
+                  </div>
+                </fieldset>
+                <table aria-label="Nominal cruise mode comparison" class="cruise-compare-table">
+                  <thead><tr><th scope="col">PARAMETER</th><th scope="col">MNOP</th><th scope="col">RCP</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">CRZ BURN <small data-unit-label="weight">lb</small></th><td><output id="compare-mnop-burn">—</output></td><td><output id="compare-rcp-burn">—</output></td></tr>
+                    <tr><th scope="row">ARR FOB <small data-unit-label="weight">lb</small></th><td><output id="compare-mnop-arrival">—</output></td><td><output id="compare-rcp-arrival">—</output></td></tr>
+                    <tr><th scope="row">ENROUTE TIME</th><td><output id="compare-mnop-time">—</output></td><td><output id="compare-rcp-time">—</output></td></tr>
+                    <tr><th scope="row">VS MIN <small data-unit-label="weight">lb</small></th><td><output id="compare-mnop-margin">—</output></td><td><output id="compare-rcp-margin">—</output></td></tr>
+                    <tr><th scope="row">DATA</th><td><output id="compare-mnop-data">—</output></td><td><output id="compare-rcp-data">—</output></td></tr>
+                    <tr><th scope="row">FUEL MIN</th><td><output id="compare-mnop-minimum">—</output></td><td><output id="compare-rcp-minimum">—</output></td></tr>
+                  </tbody>
+                </table>
+                <output id="compare-message" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
+                <p id="compare-delta" class="footnote" hidden></p>
+                <p class="footnote">PERF FACTOR NOT APPLIED TO COMPARISON</p>
+                <p id="compare-research-note" class="footnote" hidden>RESEARCH ESTIMATE · RCP SELECTION LOCKED</p>
+              </div>
+            </details>
+            <details class="disclosure cruise-levels" id="cruise-detail" hidden>
               <summary id="cruise-detail-label">DETAILS BY LEVEL</summary>
               <div class="disclosure-body" role="region" aria-label="Cruise details">
                 <dl id="cruise-planned-time-row" hidden>
@@ -409,6 +448,7 @@
                 </table>
               </div>
             </details>
+            </div>
           </div>
 
           <div id="landing-view" class="phase-layout" data-phase-view hidden>
@@ -595,6 +635,12 @@
   </section>
   <section data-perf-screen="start" hidden>
     <h3>START · STABILIZED CRUISE</h3>
+    <p>F2 PLANNED MODE · <output id="perf-planned-mode">—</output></p>
+    <div class="perf-actions" aria-label="Actual cruise mode"><span>ACTUAL CRUISE MODE</span>
+      <button type="button" data-perf-mode="MNOP" aria-pressed="false">MNOP</button>
+      <button type="button" data-perf-mode="RCP" aria-pressed="false" disabled>RCP</button>
+    </div>
+    <p>RCP NOT QUALIFIED</p>
     <div class="perf-fields">
       <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
       <label><span>START FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="startFuel" inputmode="none" data-keyboard="digits"></label>
@@ -610,17 +656,20 @@
       <button type="button" data-perf-ice="off" aria-pressed="true">OFF</button>
       <button type="button" data-perf-ice="on" aria-pressed="false">ON</button>
     </div>
-    <button type="button" data-perf-page="end">ENTER → END</button>
+    <button type="button" data-perf-page="end" id="perf-enter-end" disabled>ENTER → END</button>
   </section>
   <section data-perf-screen="end" hidden>
     <h3>END · SAME CRUISE SEGMENT</h3>
+    <p>ACTUAL MODE · <output id="perf-end-mode">NOT SELECTED</output></p>
+    <p>CONFIRM SAME REGIME, POWER AND CONDITIONS THROUGHOUT THE INTERVAL. IF CHANGED, START A NEW SAMPLE.</p>
     <div class="perf-fields">
       <label>END UTC <input name="end" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
       <label><span>END FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="endFuel" inputmode="none" data-keyboard="digits"></label>
     </div>
     <div class="perf-actions">
       <button type="button" id="perf-stable" aria-pressed="false">CONDITIONS UNCHANGED · NO</button>
-      <button type="button" data-perf-page="review">ENTER → REVIEW</button>
+      <button type="button" id="perf-enter-review" data-perf-page="review" disabled>ENTER → REVIEW</button>
+      <button type="button" id="perf-restart">NEW SAMPLE</button>
     </div>
   </section>
   <section data-perf-screen="review" hidden>
@@ -633,6 +682,10 @@
   </section>
   <section data-perf-screen="history" hidden>
     <h3>CALIBRATION HISTORY</h3>
+    <div class="perf-actions" aria-label="History mode"><span>HISTORY MODE</span>
+      <button type="button" data-history-mode="MNOP" aria-pressed="true">MNOP</button>
+      <button type="button" data-history-mode="RCP" aria-pressed="false">RCP</button>
+    </div>
     <p id="perf-suggestion"></p>
     <div class="perf-actions">
       <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>

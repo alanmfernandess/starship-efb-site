@@ -1,0 +1,62 @@
+name: Starship isolated browser regression
+on:
+  push:
+    branches: [research/rcp-prototype]
+    paths:
+      - '.github/workflows/starship-browser-regression.yml'
+      - '.github/workflows/pages.yml'
+      - 'data-card/**'
+      - 'docs/performance/rcp/browser-regression.mjs'
+      - 'docs/performance/rcp/f6-gate-b-browser.mjs'
+      - 'docs/performance/rcp/f6-gate-b-storage*.mjs'
+      - 'docs/performance/rcp/f6-gate-b-atomic-history*.mjs'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Reproduce Starship Pages staging without publishing
+        run: |
+          mkdir _site
+          cp index.html _site/index.html
+          cp -R data-card _site/data-card
+          python3 - <<'PY'
+          import textwrap
+          from pathlib import Path
+          source = Path('.github/workflows/pages.yml').read_text()
+          start = "          python3 - <<'PY'\n"
+          step = source.split('      - name: Prepare public HTML\n',1)[1].split('      - name: Checkout Velocity',1)[0]
+          code = step.split(start,1)[1].split('          PY\n',1)[0]
+          exec(compile(textwrap.dedent(code), 'pages.yml: Starship staging', 'exec'))
+          PY
+      - name: Chromium independent local queue coordination
+        run: node docs/performance/rcp/f6-gate-b-storage-browser.mjs
+      - name: Chromium atomic queue and history
+        if: always() && !cancelled()
+        run: node docs/performance/rcp/f6-gate-b-atomic-history-browser.mjs
+      - name: Chromium UI, keyboard and offline shell
+        if: always() && !cancelled()
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory _site > /tmp/starship-browser-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          node docs/performance/rcp/browser-regression.mjs
+          failed=0
+          for network in baseline emulated origin-down emulated-confirmed origin-down-confirmed; do
+            for trial in 1 2 3; do
+              echo "Gate B independent offline trial $network $trial/3"
+              GATE_B_NETWORK_MODE="$network" node docs/performance/rcp/f6-gate-b-browser.mjs || failed=1
+            done
+          done
+          exit "$failed"
