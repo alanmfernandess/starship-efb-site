@@ -60,6 +60,11 @@ export function createRcpPrototype(raw,policy){
   const {zeroFuelWeightLb:z,tocFuelLb:f,descentFuelLb:d,minimumArrivalFuelLb:min,legs,maxStepNm=10}=input;
   if(![z,f,d,min,maxStepNm].every(finite)||z<=0||f<=0||d<0||min<0||maxStepNm<.1||maxStepNm>10||!Array.isArray(legs)||!legs.length||legs.length>1000)return bad("INVALID_ROUTE");
   let weight=z+f,levelBurn=0,transitionBurn=0,levelHours=0,transitionHours=0,distance=0,steps=0;
+  const byLevel=new Map();
+  const newIntegral=()=>({hours:0,distanceNm:0,burnLb:0,tasHours:0,torqueHours:0,isaHours:0,iasHours:0,iasKnown:true});
+  const total=newIntegral();
+  function accumulate(o,m,leg,dt,ds,burn){o.hours+=dt;o.distanceNm+=ds;o.burnLb+=burn;o.tasHours+=m.tasKt*dt;o.torqueHours+=m.torquePercent*dt;o.isaHours+=leg.isaDeviationC*dt;if(m.iasKt===null)o.iasKnown=false;else o.iasHours+=m.iasKt*dt;}
+  function average(o){return {gs:o.distanceNm/o.hours,fuelFlow:o.burnLb/o.hours,tas:o.tasHours/o.hours,torque:o.torqueHours/o.hours,isa:o.isaHours/o.hours,ias:o.iasKnown?o.iasHours/o.hours:null};}
   let previousAltitude=input.tocAltitudeFt??null;
   if(previousAltitude!==null&&(!finite(previousAltitude)||previousAltitude<0||previousAltitude>41000))return bad("INVALID_TOC_ALTITUDE");
   const partial=(reason,index,detail={})=>bad(reason,{legIndex:index,partial:{distanceNm:distance,levelBurnLb:levelBurn,transitionBurnLb:transitionBurn,levelHours,transitionHours,weightLb:weight},...detail});
@@ -97,13 +102,17 @@ export function createRcpPrototype(raw,policy){
      const b=sample(w);
      if(b.status!=="RESEARCH_ESTIMATE")return partial(b.reason,i,{sample:"weight_path",vertex:b.vertex});
     }
+    if(!byLevel.has(leg.altitudeFt))byLevel.set(leg.altitudeFt,newIntegral());
+    accumulate(total,m,leg,dt,ds,burn);accumulate(byLevel.get(leg.altitudeFt),m,leg,dt,ds,burn);
     weight=endWeight;levelBurn+=burn;levelHours+=dt;distance+=ds;steps++;
    }
   }
   if(!steps)return bad("NO_LEVEL_CRUISE");
   const arrivalFuel=weight-z-d;
   if(arrivalFuel<0)return partial("FUEL_EXHAUSTED_DURING_DESCENT",legs.length);
-  return {status:"RESEARCH_ESTIMATE",regime:"RCP",levelDistanceNm:distance,levelBurnLb:levelBurn,transitionBurnLb:transitionBurn,levelHours,transitionHours,tocToTodHours:levelHours+transitionHours,todWeightLb:weight,arrivalFuelLb:arrivalFuel,minimumArrivalFuelLb:min,reserveMarginLb:arrivalFuel-min,reserveStatus:arrivalFuel>=min?"MEETS_INPUT_MINIMUM":"BELOW_INPUT_MINIMUM",steps};
+  const levels=[...byLevel].map(([altitudeFt,o])=>({altitudeFt,average:average(o),timeHours:o.hours,distanceNm:o.distanceNm,burnLb:o.burnLb}));
+  const primaryLevelFt=levels.reduce((a,b)=>b.timeHours>a.timeHours?b:a).altitudeFt;
+  return {status:"RESEARCH_ESTIMATE",regime:"RCP",average:average(total),levels,primaryLevelFt,levelDistanceNm:distance,levelBurnLb:levelBurn,transitionBurnLb:transitionBurn,levelHours,transitionHours,tocToTodHours:levelHours+transitionHours,todWeightLb:weight,arrivalFuelLb:arrivalFuel,minimumArrivalFuelLb:min,reserveMarginLb:arrivalFuel-min,reserveStatus:arrivalFuel>=min?"MEETS_INPUT_MINIMUM":"BELOW_INPUT_MINIMUM",steps};
  }
  return {point,groundSpeed,project};
 }

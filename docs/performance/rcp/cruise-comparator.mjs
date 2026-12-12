@@ -53,7 +53,7 @@ export function createCruiseComparator(rcp, projectMnop){
   const mnop=m?classify("MNOP",m.arrivalFuelLb,m.enrouteSeconds,m.cruiseBurnLb,m.phaseBasis?.cruise?.seconds,{average:m.average,levels:m.levels}):{regime:"MNOP",...bad("MNOP_PROJECTION_UNAVAILABLE")};
   // Existing MNOP time is rounded by production; match its precision for comparison.
   const r=rcp.project(a.input);
-  const rcpResult=r.status==="RESEARCH_ESTIMATE"?classify("RCP",r.arrivalFuelLb,Math.round(plan.enrouteSeconds-plan.levelPlanSeconds+r.levelHours*3600),r.levelBurnLb,Math.round(r.levelHours*3600),{steps:r.steps}):{regime:"RCP",...r};
+  const rcpResult=r.status==="RESEARCH_ESTIMATE"?classify("RCP",r.arrivalFuelLb,Math.round(plan.enrouteSeconds-plan.levelPlanSeconds+r.levelHours*3600),r.levelBurnLb,Math.round(r.levelHours*3600),{steps:r.steps,average:r.average,levels:r.levels,primaryLevelFt:r.primaryLevelFt}):{regime:"RCP",...r};
   const results=[mnop,rcpResult],eligible=results.filter(x=>x.eligibility==="MEETS_INPUT_MINIMUM");
   let recommendation={status:"NO_RECOMMENDATION",reason:min===null?"MINIMUM_UNKNOWN":"NO_ELIGIBLE_ESTIMATE",regimes:[]};
   const metric=objective==="economy"?"arrivalFuelLb":"enrouteSeconds",tol=1;

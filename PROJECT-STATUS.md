@@ -103,6 +103,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Alan respondeu «Aprovado.» à solicitação de aprovação visual do mockup F2 CRZ apresentado no chat. Referência: commit 24c17a3ba8ee987e9be60befe600c5223d3ef07c, PR #6 draft e `docs/performance/rcp/f2-crz-mockup.md`. A aprovação cobre o layout e o fluxo demonstrado, preservando o CRT monocromático, seleção manual e comparação nominal. Não implica aprovação de dados RCP para runtime, alteração das equações, migração F6 ou autorização de publicação.
 - Próximo ciclo: preparar implementação isolada, reconciliar o contrato de mínimo de chegada com a Edge Function existente, completar agregações RCP e validar OFP real anonimizado. Manter RCP indisponível para seleção efetiva até validação técnica e isolamento das amostras F6; manter MNOP e seu PERF FACTOR. Testes integrais, teclado/navegador/PWA e autorização de publicação continuam pendentes. Nenhuma alteração funcional nesta aprovação.
 
+## RCP — implementação isolada do F2 CRZ · 11/12/2026 BRT
+
+- Base f2fa5319ed8831ce1ba3217f5650101db78d8f6e; PR #6 draft. Layout aprovado implementado em data-card/ na branch isolada. Seletor, comparação, objetivo e estados; MNOP ativo preservado, RCP bloqueado em HTML e lógica. Payload de pesquisa opcional ainda não implantado no uplink. Sem recomendação efetiva RCP ou alterações F6. Reconciliado mínimo de chegada no cruise.js com v17 observada anteriormente; tabela MNOP inalterada.
+- Agregação temporal RCP por nível/total e contrato experimental em docs/performance/rcp/. 13 novos testes + 58 regressão (71/71 JS remoto), checagem estática IDs/sintaxe adaptada e renderização simulada legado/sem OFP. Não equivale a browser, PWA, teclado ou regressão integral. Ver `f2-integration-report.md`, resultados e suíte. Nenhum OFP real, 0 nós RCP aprovados para runtime.
+- Próxima etapa: validar OFP JSON real anonimizado e critérios de fonte, metodologia e F6 (regime efetivamente voado, amostras segregadas), contrato e regressão integral. Bloqueio mantido até aprovação técnica e autorização de publicação. Main, deploy e Supabase inalterados.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
