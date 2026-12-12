@@ -29,7 +29,9 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
         !Array.isArray(s.pending)||!Array.isArray(s.known)||!s.known.every(k=>typeof k==='string')||
         !s.pending.every(c=>c&&typeof c.change_id==='string'&&c.change_id&&c.report_key===c.payload?.key&&validLogbookReport(c.payload))||
         new Set(s.pending.map(c=>c.change_id)).size!==s.pending.length||
-        !Array.isArray(s.coordinatedHistory)||!s.coordinatedHistory.every(validLogbookReport))throw stateError();
+        !Array.isArray(s.coordinatedHistory)||!s.coordinatedHistory.every(validLogbookReport)||
+        (s.acknowledgedIds!==undefined&&(!Array.isArray(s.acknowledgedIds)||s.acknowledgedIds.length>256||
+          !s.acknowledgedIds.every(id=>typeof id==='string'&&id))))throw stateError();
     if(uint(data.coordinatedRevision)&&s.coordinatedRevision<data.coordinatedRevision)throw contextError();
     return s;
   }
@@ -53,6 +55,22 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     data=current;
     return capture(current);
   }
+  // Explicit view refresh: adopt only the same identity, never switch books or
+  // reimport legacy history. An epoch advance invalidates old drafts/receipts.
+  async function refreshCoordinated() {
+    if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+    await navigator.locks.request(key+'.write',{mode:'exclusive'},()=>{
+      const current=readCoordinated();
+      if(['book','deviceKey','owner'].some(k=>(current[k]??null)!==(data[k]??null))||
+         current.generation<data.generation||current.performanceGeneration<data.performanceGeneration||
+         (current.performanceGeneration>data.performanceGeneration&&current.generation===data.generation))throw contextError();
+      const reset=current.generation>data.generation,perfReset=current.performanceGeneration>data.performanceGeneration;
+      data=current;
+      if(perfReset)clearPerformance();
+      if(reset){checked=false;clearReports();}
+    });
+    notify();
+  }
   // Commit the new epoch and cleared history/queue in ONE durable write.
   // Only a verified server reset response may enter this function.
   async function applyCoordinatedReset(expected,result,action='sync') {
@@ -61,7 +79,7 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     if(action!=='sync'&&(result.generation!==expected.generation+1||
        result.performanceGeneration!==expected.performanceGeneration+(action==='master-reset-all'?1:0)))throw stateError();
     await coordinatedMutation(expected,s=>({...s,generation:result.generation,
-      performanceGeneration:result.performanceGeneration,cursor:0,pending:[],known:[],coordinatedHistory:[]}));
+      performanceGeneration:result.performanceGeneration,cursor:0,pending:[],known:[],coordinatedHistory:[],acknowledgedIds:[]}));
     if(result.performanceGeneration>expected.performanceGeneration)clearPerformance();
     clearReports();
   }
@@ -104,7 +122,9 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
   }
   function notify() {
     onChange({ signedIn: !!data.session, email: data.session?.email, pending: data.pending.length, pendingIds: data.pending.map(change => change.change_id), issue, checked, known: data.known,
-      paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key });
+      paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key,
+      ...(coordinated&&{book:data.book,generation:data.generation,performanceGeneration:data.performanceGeneration,
+        history:structuredClone(data.coordinatedHistory??[]),acknowledgedIds:[...(data.acknowledgedIds??[])]}) });
   }
 
   // Keep throttling metadata separate from operational data. Data API routes
@@ -456,7 +476,9 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
           if(s.cursor!==cursorFrom)throw contextError();
           return {...s,pending:s.pending.filter(c=>!uploaded.has(c.change_id)),
             cursor:rows.at(-1)?.sequence??s.cursor,known:[...new Set([...s.known,...incoming.map(r=>r.key)])],
-            coordinatedHistory:mergeLogbookReports(s.coordinatedHistory,incoming)};
+            coordinatedHistory:mergeLogbookReports(s.coordinatedHistory,incoming),
+            // Bounded positive receipts: eviction cannot create a false success.
+            acknowledgedIds:[...new Set([...(s.acknowledgedIds??[]),...uploaded])].slice(-256)};
         });
         // Optional view notification after durability; canonical history is in
         // the same committed record, never reconstructed from the legacy key.
@@ -569,6 +591,6 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
   return { enqueue, queuedReports, sync, performance:coordinated?performanceCoordinated:performance, masterControl:coordinated?masterControlCoordinated:masterControl, resetContext, performanceContext, notify,
     signIn:gated(signIn), signOut:gated(signOut), startBook:gated(startBook), acknowledgeRecovery:gated(acknowledgeRecovery),
     recoverBook:gated(recoverBook), claim:gated(claim), managePairing:gated(managePairing), refreshPairing:gated(refreshPairing),
-    ...(coordinated&&{coordinatedHistory:()=>readCoordinated().coordinatedHistory}),
+    ...(coordinated&&{refreshCoordinated,coordinatedHistory:()=>{const s=readCoordinated();if(!sameContext(s,capture(data)))throw contextError();return s.coordinatedHistory;}}),
     sendCode: gated(email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } })) };
 }

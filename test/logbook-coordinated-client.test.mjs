@@ -122,3 +122,29 @@ test('coordinated F6 response with newer epoch leaves queue intact pending F5 re
   await assert.rejects(a.client.performance('factor',{tail:'NDEMO',percent:1}),/PERFORMANCE RESET REOPEN F6/);
   assert.equal(f.storage.get(key),before);assert.deepEqual(a.clears(),[0,1]);
 }));
+
+test('coordinated refresh adopts peer receipt and canonical history without legacy fallback',()=>fixture(async f=>{
+  const a=f.make(),b=f.make();
+  const [id]=await a.client.enqueue([report(2)]);
+  await b.client.refreshCoordinated();
+  assert.equal(b.state().history.length,2);assert.equal(b.state().acknowledgedIds.includes(id),false);
+  f.handle(()=>response([{sequence:8,payload:report(2)}]));
+  await b.client.sync(()=>{});
+  await a.client.refreshCoordinated();
+  assert.deepEqual(a.state().pendingIds,[]);assert.equal(a.state().acknowledgedIds.includes(id),true);
+  assert.equal(a.state().generation,2);assert.equal(a.state().history.some(r=>r.key===report(90).key),false);
+}));
+test('coordinated peer reset refresh invalidates old receipts and adopts only same identity',()=>fixture(async f=>{
+  const a=f.make(),b=f.make();
+  const [id]=await a.client.enqueue([report(2)]);
+  await b.client.refreshCoordinated();
+  f.handle(()=>envelope({reset:true,generation:3,performanceGeneration:4}));
+  await b.client.masterControl('master-reset-all',b.client.resetContext());
+  await a.client.refreshCoordinated();
+  assert.deepEqual(a.clears(),[1,1]);assert.equal(a.state().generation,3);
+  assert.equal(a.state().acknowledgedIds.includes(id),false);assert.deepEqual(a.state().history,[]);
+  const next=f.saved();next.book='foreign-book';next.coordinatedRevision++;
+  f.storage.set(key,JSON.stringify(next));
+  await assert.rejects(a.client.refreshCoordinated(),/LOCAL SYNC CONTEXT CHANGED/);
+  assert.equal(a.state().book,'fixture-book');
+}));
