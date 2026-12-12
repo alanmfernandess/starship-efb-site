@@ -1,4 +1,5 @@
 -- PostgreSQL 17 application catalog only; no application rows, secrets or sequence values.
+-- Explicit text for UNION object keys prevents truncation to PostgreSQL name (63 bytes).
 -- Deparse names with identical search_path in production and disposable CI.
 SET search_path TO pg_catalog;
 WITH rel AS (
@@ -9,10 +10,10 @@ WITH rel AS (
  SELECT p.*,n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname='starship_private' OR (n.nspname='public' AND left(p.proname,9)='starship_')
 ), objects AS (
- SELECT 'schema' AS kind,n.nspname AS object,jsonb_build_array(pg_get_userbyid(n.nspowner)) AS payload
+ SELECT 'schema' AS kind,n.nspname::text AS object,jsonb_build_array(pg_get_userbyid(n.nspowner)) AS payload
  FROM pg_namespace n WHERE n.nspname='starship_private'
  UNION ALL
- SELECT 'schema_acl',n.nspname,jsonb_build_array(
+ SELECT 'schema_acl',n.nspname::text,jsonb_build_array(
  has_schema_privilege('anon',n.oid,'USAGE'),has_schema_privilege('anon',n.oid,'CREATE'),
  has_schema_privilege('authenticated',n.oid,'USAGE'),has_schema_privilege('authenticated',n.oid,'CREATE'),
  (SELECT coalesce(jsonb_agg(privilege_type ORDER BY privilege_type),'[]'::jsonb)

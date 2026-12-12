@@ -36,6 +36,10 @@ run("""create role anon nologin; create role authenticated nologin;
 create schema auth; create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 grant usage on schema auth to anon,authenticated;""")
+# Supabase postgres default ACL for sequences in public, verified read-only.
+# Reproduce only the observed anon/authenticated portion in the disposable stub;
+# no production grants or service_role emulation.
+run("alter default privileges for role postgres in schema public grant usage, select, update on sequences to anon, authenticated;")
 for f in sorted((ROOT/"supabase/migrations").glob("*.sql")):
     run(file=f)
     print("Applied baseline",f.name,flush=True)
@@ -48,6 +52,8 @@ actual={}
 for line in run(file=audit_dir/"f6-catalog-fingerprint.sql").splitlines():
     kind,count,fingerprint,objects=line.split("|",3)
     actual[kind]={"kind":kind,"count":int(count),"fingerprint":fingerprint,"objects":json.loads(objects)}
+assert all(len(row["objects"])==row["count"] for row in expected.values()), "duplicate/truncated live catalog keys"
+assert all(len(row["objects"])==row["count"] for row in actual.values()), "duplicate/truncated local catalog keys"
 mismatches=[]
 for kind in sorted(set(expected)|set(actual)):
     e,a=expected.get(kind,{}),actual.get(kind,{})

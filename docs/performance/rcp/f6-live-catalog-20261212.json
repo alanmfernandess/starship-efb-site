@@ -108,7 +108,7 @@
     {
       "kind": "constraint",
       "count": 31,
-      "fingerprint": "080f76519be524bb46ea0f4c74b35ba3",
+      "fingerprint": "d0b9af054241aa0bc33415cf13345641",
       "objects": {
         "starship_private.books.books_pkey": "439ae0edce5a5bf9b09c553a1c8c9f46",
         "starship_private.changes.changes_pkey": "eb18c30fe1cf7a4843a69f73b5b061d1",
@@ -129,16 +129,18 @@
         "starship_private.performance_flights.performance_flights_pkey": "a16401e35d37b4719850bdc88d98875c",
         "starship_private.performance_samples.performance_samples_pkey": "c0bcf77ed05760d7e4d6c1e845aaf3de",
         "public.starship_logbook_changes.starship_logbook_unique_change": "c3a880404c84435617bc4270990d622e",
-        "public.starship_logbook_changes.starship_logbook_changes_owner_": "0ff302f320c658001f62fa3eb1d8c515",
-        "starship_private.performance_factor_resets.performance_factor_r": "28072c9cea2bb38d1cd7f318f3039fe9",
-        "starship_private.performance_factors.performance_factors_book_f": "28072c9cea2bb38d1cd7f318f3039fe9",
-        "starship_private.performance_factors.performance_factors_percen": "676f533bab20175fb1a6951682e2ee3f",
-        "starship_private.performance_factors.performance_factors_tail_c": "0ea65e1974e4a9ce32af831b9207910f",
-        "starship_private.performance_flights.performance_flights_book_f": "28072c9cea2bb38d1cd7f318f3039fe9",
-        "starship_private.performance_flights.performance_flights_refere": "62e7456ac984e55879d7b8b4dac901b7",
-        "starship_private.performance_samples.performance_samples_book_f": "28072c9cea2bb38d1cd7f318f3039fe9",
-        "starship_private.performance_samples.performance_samples_sample": "c2ea0b29b79f11119605ce0bec9fd845",
-        "starship_private.performance_samples.performance_samples_tail_c": "0ea65e1974e4a9ce32af831b9207910f"
+        "starship_private.performance_factors.performance_factors_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_flights.performance_flights_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_samples.performance_samples_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_factors.performance_factors_tail_check": "0ea65e1974e4a9ce32af831b9207910f",
+        "starship_private.performance_samples.performance_samples_tail_check": "0ea65e1974e4a9ce32af831b9207910f",
+        "starship_private.performance_samples.performance_samples_sample_check": "c2ea0b29b79f11119605ce0bec9fd845",
+        "public.starship_logbook_changes.starship_logbook_changes_owner_id_fkey": "0ff302f320c658001f62fa3eb1d8c515",
+        "starship_private.performance_factors.performance_factors_percent_check": "676f533bab20175fb1a6951682e2ee3f",
+        "starship_private.performance_flights.performance_flights_reference_check": "62e7456ac984e55879d7b8b4dac901b7",
+        "starship_private.performance_factor_resets.performance_factor_resets_pkey": "56d43aaa4f403e2275fffb4c2249ad27",
+        "starship_private.performance_factor_resets.performance_factor_resets_book_fkey": "28072c9cea2bb38d1cd7f318f3039fe9",
+        "starship_private.performance_factor_resets.performance_factor_resets_tail_check": "0ea65e1974e4a9ce32af831b9207910f"
       }
     },
     {
@@ -166,7 +168,7 @@
     {
       "kind": "index",
       "count": 19,
-      "fingerprint": "e11a09487862988df90a96249a63ef43",
+      "fingerprint": "a50ca73aef3209f348eeaa2f5edecb7f",
       "objects": {
         "starship_private.books_pkey": "9bff396088ba235548a18b09b21548dc",
         "starship_private.changes_pkey": "19a28b9d87d4664cbdf07f53310dcc6e",
@@ -186,7 +188,7 @@
         "starship_private.changes_book_change_id_key": "f61bf18ff658a13e53c3794d254cae9c",
         "starship_private.performance_factor_resets_pkey": "96a127175b3b21940f60140278eea861",
         "starship_private.performance_factors_book_tail_revision_idx": "142b08131bf1ebbbe9248de8b940d103",
-        "starship_private.performance_samples_book_tail_captured_at_id_i": "6a755a9b239abbc6605e0837702ba0a0"
+        "starship_private.performance_samples_book_tail_captured_at_id_idx": "6a755a9b239abbc6605e0837702ba0a0"
       }
     },
     {
