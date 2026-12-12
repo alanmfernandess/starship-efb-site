@@ -43,7 +43,8 @@ try{
   context=await browser.newContext();
   let mode='ok', calls=[], unexpected=[];
   // Leave local shell navigation/assets untouched by Playwright routing.
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1:8765(?:\/|$))/,async route=>{
+  const externalPattern=/^https?:\/\/(?!127\.0\.0\.1:8765(?:\/|$))/;
+  const mockExternal=async route=>{
     const req=route.request(),u=new URL(req.url());
     assert.notEqual(u.origin,origin);
     if(u.origin!==gateway||!['/rpc/logbook','/rpc/performance'].includes(u.pathname)){
@@ -60,7 +61,8 @@ try{
     if(mode==='unavailable'){status=503;body={message:'DEVICE REVOKED'};}
     if(mode==='unlinked'){status=400;body={message:'DEVICE NOT LINKED'};}
     return route.fulfill({status,headers:{...cors,...(status===429?{'retry-after':'2'}:{})},contentType:'application/json',body:JSON.stringify(body)});
-  });
+  };
+  await context.route(externalPattern,mockExternal);
   const a=await context.newPage(),b=await context.newPage();
   const pageErrors=[],shellEvents=[];
   for(const page of [a,b]){
@@ -140,6 +142,9 @@ try{
     const module=await cache.match(new URL('logbook-sync.js?v='+v,location.href));
     return !!module&&!!html&&(await html.text()).includes('window.fixtureVersion="'+v+'"');
   },v2);
+  // Isolate real offline shell reload from Playwright request interception.
+  // Offline mode still prevents network traffic; no HTTP mocks are needed here.
+  await context.unroute(externalPattern,mockExternal);
   await context.setOffline(true);
   await a.reload();
   try{
@@ -155,6 +160,16 @@ try{
     })));
     console.error('OFFLINE SHELL NETWORK',JSON.stringify(shellEvents.slice(-16)));
     console.error('OFFLINE SHELL PAGE ERRORS',JSON.stringify(pageErrors));
+    // Probe only after a failed reload, so the probe cannot prime the test.
+    console.error('OFFLINE SHELL PROBE',await a.evaluate(async v=>{
+      const url=new URL('logbook-sync.js?v='+v,location.href);
+      const cache=await caches.open('starship-efb-shell-'+v);
+      const stored=await cache.match(url);
+      let fetched=false, status=null, error=null;
+      try { const response=await fetch(url); fetched=response.ok; status=response.status; }
+      catch(e){error=e.name;}
+      return {cached:!!stored,cachedStatus:stored?.status??null,fetched,status,error};
+    },v2));
     throw e;
   }
   await client(a);
@@ -165,6 +180,7 @@ try{
   assert.equal((await saved(a)).deviceKey,initial.deviceKey);
   assert.equal((await saved(a)).performanceGeneration,3);
   pass('offline reload into updated shell retains device and pending data');
+  await context.route(externalPattern,mockExternal);
   await context.setOffline(false);
   mode='ok';
   await a.evaluate(()=>window.syncClient.sync(()=>{}));
