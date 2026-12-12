@@ -134,23 +134,39 @@ try{
   browser=await chromium.launch({headless:true});
   context=await browser.newContext();
   let mode='ok', calls=[], unexpected=[];
+  // Passive diagnostics, only on origin-down trials. No request header/body changes.
+  const httpTrace=[], browserTrace=[], socketIds=new WeakMap(), socketRequests=new WeakMap();
+  let socketSequence=0, browserSequence=0;
+  const requestIds=new WeakMap();
+  const note=(trace,event)=>{trace.push({at:Date.now(),...event});if(trace.length>128)trace.shift();};
+  const transportFailures=[];
+  let gatewayServer;
   // Real loopback mock HTTP endpoints, no CDP request interception at any point.
   // A separate direct endpoint records unexpected fallbacks without public traffic.
   function listen(port,handler){
     return new Promise((resolve,reject)=>{
       const server=createServer(handler);
       server.once('error',reject);
-      server.listen(port,'127.0.0.1',()=>{servers.push(server);resolve();});
+      server.listen(port,'127.0.0.1',()=>{servers.push(server);resolve(server);});
     });
   }
   await listen(8767,(req,res)=>{
     unexpected.push('direct:'+req.method);
     res.writeHead(503);res.end();
   });
-  await listen(8766,async(req,res)=>{
+  async function handleGateway(req,res){
     const u=new URL(req.url,gateway);
     const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS',
       'access-control-allow-headers':'content-type,authorization','access-control-expose-headers':'Retry-After','cache-control':'no-store'};
+    const socket=req.socket;
+    let connection, requestOnConnection;
+    if(originDown){
+      if(!socketIds.has(socket))socketIds.set(socket,++socketSequence);
+      connection=socketIds.get(socket);
+      requestOnConnection=(socketRequests.get(socket)??0)+1;
+      socketRequests.set(socket,requestOnConnection);
+      note(httpTrace,{event:'headers',connection,requestOnConnection,mode,method:req.method,path:u.pathname});
+    }
     try{
       if(!['/rpc/logbook','/rpc/performance'].includes(u.pathname)){
         unexpected.push('gateway-route');res.writeHead(404,cors);res.end();return;
@@ -166,7 +182,11 @@ try{
       const p=JSON.parse(Buffer.concat(chunks)).p;
       calls.push({path:u.pathname,action:p.action,ids:p.changes?.map(c=>c.change_id)});
       let status=200,body={book:initial.book,rows:[],generation:2,performanceGeneration:3};
-      if(mode==='disconnected'){req.socket.destroy();return;}
+      if(originDown)note(httpTrace,{event:'post-received',connection,requestOnConnection,mode,action:p.action,ids:p.changes?.map(c=>c.change_id)??[]});
+      if(mode==='disconnected'){
+        if(originDown)note(httpTrace,{event:'destroy-before-response',connection,requestOnConnection});
+        req.socket.destroy();return;
+      }
       if(mode==='throttle'){status=429;body={message:'TRY AGAIN LATER'};}
       if(mode==='unavailable'){status=503;body={message:'DEVICE REVOKED'};}
       if(mode==='unlinked'){status=400;body={message:'DEVICE NOT LINKED'};}
@@ -177,7 +197,14 @@ try{
       if(!res.headersSent)res.writeHead(500,cors);
       res.end();
     }
-  });
+  }
+  async function startGateway(){gatewayServer=await listen(8766,handleGateway);}
+  async function stopGateway(){
+    gatewayServer.closeAllConnections();
+    await new Promise(resolve=>gatewayServer.close(resolve));
+    servers.splice(servers.indexOf(gatewayServer),1);
+  }
+  await startGateway();
   const a=await context.newPage(),b=await context.newPage();
   const pageErrors=[],shellEvents=[];
   if(traced)await context.addInitScript(()=>{
@@ -185,6 +212,22 @@ try{
     navigator.serviceWorker?.addEventListener('controllerchange',()=>window.fixtureControllerEvents.push({at:Date.now(),state:navigator.serviceWorker.controller?.state??null}));
   });
   for(const page of [a,b]){
+    if(originDown){
+      const tab=page===a?'a':'b';
+      const relevant=req=>new URL(req.url()).origin===gateway;
+      page.on('request',req=>{
+        if(!relevant(req))return;
+        const id=++browserSequence;requestIds.set(req,id);
+        note(browserTrace,{event:'request',tab,id,method:req.method(),path:new URL(req.url()).pathname});
+      });
+      page.on('requestfailed',req=>{
+        if(relevant(req))note(browserTrace,{event:'failed',tab,id:requestIds.get(req),method:req.method(),error:req.failure()?.errorText});
+      });
+      page.on('response',res=>{
+        const req=res.request();
+        if(relevant(req))note(browserTrace,{event:'response',tab,id:requestIds.get(req),method:req.method(),status:res.status()});
+      });
+    }
     page.on('pageerror',e=>pageErrors.push(e.name));
     page.on('requestfailed',req=>{
       const u=new URL(req.url());
@@ -314,16 +357,48 @@ try{
   }
   await client(a);
   const n=calls.length;
-  await a.evaluate(()=>window.syncClient.sync(()=>{}));
+  async function observedSync(label){
+    const h=httpTrace.length, b0=browserTrace.length, before=calls.length;
+    // Count the application fetch invocations for this single explicit sync.
+    // Forward unchanged arguments and restore the exact original fetch.
+    const result=await a.evaluate(async()=>{
+      const original=window.fetch;
+      let fetches=0;
+      window.fetch=function(...args){fetches++;return Reflect.apply(original,this,args);};
+      try{await window.syncClient.sync(()=>{});return {fetches,issuePresent:!!window.lastIssue};}
+      finally{window.fetch=original;}
+    });
+    console.log('GATE B HTTP DIAGNOSTIC',JSON.stringify({label,...result,posts:calls.length-before,http:httpTrace.slice(h),browser:browserTrace.slice(b0)}));
+    assert.equal(result.fetches,1);
+    return result;
+  }
+  if(originDown)await observedSync('response-lost');
+  else await a.evaluate(()=>window.syncClient.sync(()=>{}));
   if(originDown){
-    assert.equal(calls.length,n+1);
+    // Keep the original exact-count assertion mandatory, but collect the
+    // remaining safety evidence before failing this trial.
+    try{assert.equal(calls.length,n+1);}
+    catch(error){transportFailures.push(error);console.error('GATE B ORIGINAL POST COUNT FAILURE',error.message);}
     assert.deepEqual(calls.at(-1).ids,pending);
     assert.notEqual(await a.evaluate(()=>window.lastIssue),'');
   }else assert.equal(calls.length,n);
   assert.deepEqual((await saved(a)).pending.map(x=>x.change_id),pending);
   assert.equal((await saved(a)).deviceKey,initial.deviceKey);
   assert.equal((await saved(a)).performanceGeneration,3);
-  pass('offline reload into updated shell retains device and pending data');
+  if(originDown){
+    assert.ok(calls.length>n);
+    for(const call of calls.slice(n)){
+      assert.equal(call.action,'sync');
+      assert.deepEqual(call.ids,pending);
+    }
+    const state=await saved(a);
+    assert.equal(state.book,initial.book);assert.equal(state.cursor,initial.cursor);
+    assert.equal(state.generation,initial.generation);
+    assert.deepEqual(unexpected,[]);
+    console.log('GATE B LOST RESPONSE STATE RETAINED');
+  }
+  if(!transportFailures.length)pass('offline reload into updated shell retains device and pending data');
+  else console.log('GATE B RELOAD STATE RETAINED BUT POST COUNT FAILED');
   if(originDown)await startShell();
   else await context.setOffline(false);
   await a.waitForFunction(()=>navigator.onLine);
@@ -337,6 +412,40 @@ try{
   assert.equal((await saved(b)).cursor,7);
   assert.equal((await saved(b)).pending.length,0);
   pass('explicit reconnect sync uses original IDs and second tab reload sees acknowledgement');
+  if(originDown){
+    // Separate controls after the original reconnect: keep the same real
+    // client and queue, but distinguish HTTP 503 from no listener at all.
+    await a.evaluate(()=>window.syncClient.enqueue([{key:'transport-control'}]));
+    const expected=(await saved(a)).pending.map(x=>x.change_id);
+    const retained=async()=>{
+      const state=await saved(a);
+      assert.deepEqual(state.pending.map(x=>x.change_id),expected);
+      for(const field of ['book','deviceKey','cursor','generation','performanceGeneration'])
+        assert.equal(state[field],initial[field]);
+      assert.notEqual(await a.evaluate(()=>window.lastIssue),'');
+      assert.deepEqual(unexpected,[]);
+    };
+    mode='unavailable';
+    let before=calls.length;
+    await observedSync('explicit-503');
+    assert.equal(calls.length,before+1);
+    assert.deepEqual(calls.at(-1).ids,expected);
+    await retained();
+    await stopGateway();
+    await assert.rejects(fetch(gateway+'/rpc/logbook',{signal:AbortSignal.timeout(1500)}));
+    before=calls.length;
+    await observedSync('no-listener');
+    assert.equal(calls.length,before);
+    await retained();
+    mode='ok';await startGateway();
+    before=calls.length;
+    await observedSync('explicit-control-reconnect');
+    assert.equal(calls.length,before+1);
+    assert.deepEqual(calls.at(-1).ids,expected);
+    assert.equal((await saved(a)).pending.length,0);
+    assert.equal(await a.evaluate(()=>window.lastIssue),'');
+    console.log('GATE B HTTP CONTROLS COMPLETE');
+  }
   // A separate unlinked synthetic state; only exercise actual waiting expiry path.
   await a.evaluate(({k})=>localStorage.setItem(k,JSON.stringify({deviceKey:'b'.repeat(64),cursor:0,pending:[],known:[],generation:0,performanceGeneration:0,waiting:{challenge:'fixture',expires:new Date(Date.now()-1000).toISOString()}})),{k:storageKey});
   await client(a);mode='unlinked';
@@ -346,6 +455,7 @@ try{
   pass('expired pairing clears waiting state without changing device credential');
   assert.deepEqual(unexpected,[]);
   assert.deepEqual(pageErrors,[]);
+  if(transportFailures.length)throw new AggregateError(transportFailures,'Original mandatory transport assertions failed');
   console.log('GATE B BROWSER COMPLETE',count,'groups');
 }finally{
   await context?.close();await browser?.close();
