@@ -30,6 +30,15 @@ jobs:
           mkdir "$RUNNER_TEMP/starship-rpc-gateway"
           cd "$RUNNER_TEMP/starship-rpc-gateway"
           supabase init
+          # Short JWT lifetime only in the fresh disposable test config.
+          python3 - <<'PY'
+          import pathlib,re
+          path=pathlib.Path("supabase/config.toml")
+          source=path.read_text()
+          updated,n=re.subn(r"(?m)^jwt_expiry\s*=\s*\d+\s*$","jwt_expiry = 60",source)
+          assert n==1,"local JWT expiry configuration not found"
+          path.write_text(updated)
+          PY
           mkdir -p supabase/migrations
           cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
           test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 11

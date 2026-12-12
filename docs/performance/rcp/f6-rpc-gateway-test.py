@@ -52,6 +52,18 @@ login=urllib.parse.urlunsplit((parts.scheme,"starship_gateway_experiment@"+parts
 env={"PATH":os.environ["PATH"],"PGPASSWORD":password,"PGCONNECT_TIMEOUT":"2","GATEWAY_DB_URL":login,"GATEWAY_AUTH_URL":api,"GATEWAY_ANON_KEY":anon}
 check("actual restricted login",sql("select current_user||':'||session_user;",login,env)=="starship_gateway_experiment:starship_gateway_experiment")
 check("no privileged role membership or private table access",sql("""select not rolsuper and not rolcreaterole and not rolcreatedb and not rolbypassrls and not rolreplication and not rolinherit and rolconnlimit=4 and not pg_has_role(current_user,'postgres','MEMBER') and not pg_has_role(current_user,'anon','MEMBER') and not pg_has_role(current_user,'authenticated','MEMBER') and not pg_has_role(current_user,'service_role','MEMBER') and not has_table_privilege(current_user,'starship_private.books','SELECT') from pg_roles where rolname=current_user;""",login,env)=="t")
+# Check effective application ACLs (including PUBLIC inheritance), not only one table.
+check("no application relation or sequence privileges",sql("""select not exists (
+ select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+ where (n.nspname='starship_private' or (n.nspname='public' and left(c.relname,9)='starship_'))
+ and case when c.relkind='S' then has_sequence_privilege(current_user,c.oid,'USAGE,SELECT,UPDATE')
+ when c.relkind in ('r','p','v','m','f') then has_table_privilege(current_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') or has_any_column_privilege(current_user,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+ else false end);""",login,env)=="t")
+check("only three application functions executable",sql("""select coalesce(array_agg(p.proname::text order by p.proname::text),array[]::text[]) =
+ array['rpc_admission_experiment','starship_aircraft_performance','starship_logbook_device']
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where (n.nspname='starship_private' or (n.nspname='public' and left(p.proname,9)='starship_'))
+ and has_function_privilege(current_user,p.oid,'EXECUTE');""",login,env)=="t")
 server=subprocess.Popen(["python3",str(root/"docs/performance/rcp/f6-rpc-gateway.py")],env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
 try:
     port=int(server.stdout.readline().strip())
@@ -79,9 +91,23 @@ try:
     user=http(api+"/auth/v1/admin/users",dict(email=email,password=pw,email_confirm=True),{"apikey":admin,"Authorization":"Bearer "+admin})
     assert user[0] in (200,201)
     token=ok(http(api+"/auth/v1/token?grant_type=password",dict(email=email,password=pw),{"apikey":anon}))["access_token"]
+    # Actual authenticated legacy REST write before importing into the private book.
+    legacy_key=str(uuid.uuid4())
+    legacy_payload=dict(key=legacy_key)
+    legacy_change=dict(change_id=str(uuid.uuid4()),report_key=legacy_key,payload=legacy_payload)
+    legacy_headers={"apikey":anon,"Authorization":"Bearer "+token,"Prefer":"return=representation"}
+    inserted=http(api+"/rest/v1/starship_logbook_changes",legacy_change,legacy_headers)
+    check("nonempty legacy history through real authenticated REST",inserted[0]==201 and len(inserted[1])==1 and inserted[1][0]["payload"]==legacy_payload)
     book=ok(f5(a,"create",token,legacy=True,recovery=r1))["book"]
     check("real Auth verified identity forwarded",sql("select count(*) from starship_private.books where legacy_owner='"+str(uuid.UUID(user[1]["id"]))+"';")=="1")
     check("anonymous device recovery and second book",ok(f5(b,"recover",recovery=r1))["book"]==book and ok(f5(c,"create",recovery=r2))["book"]!=book)
+    migrated=ok(f5(b,"sync",cursor=0,changes=[],generation=0))
+    check("legacy history imported and available to recovered peer",len(migrated["rows"])==1 and migrated["rows"][0]["payload"]==legacy_payload)
+    fresh_change=dict(change_id=str(uuid.uuid4()),report_key=str(uuid.uuid4()))
+    fresh_change["payload"]=dict(key=fresh_change["report_key"])
+    first=ok(f5(a,"sync",cursor=0,changes=[fresh_change],generation=0))
+    retry=ok(f5(a,"sync",cursor=0,changes=[fresh_change],generation=0))
+    check("F5 sync exact retry does not duplicate history",len(first["rows"])==2 and retry["rows"]==first["rows"] and ok(f5(c,"sync",cursor=0,changes=[],generation=0))["rows"]==[])
     check("read contract via real HTTP",ok(f6(a))==ok(f6(b,regime="MNOP",calibrationProtocol=2)))
     time.sleep(3)
     for bearer in (anon,token,admin):
@@ -143,6 +169,23 @@ try:
     again=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="off",point=point))
     check("F6 exact write retry and peer read",off==again and ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))==ok(request("performance",a,"phase-read",tail="NDEMO",flight=flight)))
     expire()
+    # Lose the HTTP response on purpose after sending one legitimate F6 mutation.
+    toc=dict(utc="00:00",fuel=2200,event=False)
+    body=json.dumps({"p":dict(secret=a,action="phase-set",tail="NDEMO",flight=flight,stage="toc",point=toc)}).encode()
+    with socket.create_connection(("127.0.0.1",port),timeout=2) as disconnected:
+        disconnected.sendall(("POST /rpc/performance HTTP/1.0\r\nContent-Type: application/json\r\nContent-Length: "+str(len(body))+"\r\n\r\n").encode()+body)
+        disconnected.shutdown(socket.SHUT_WR)
+        # Do not read any response.
+    deadline=time.monotonic()+4
+    while time.monotonic()<deadline:
+        committed=sql("select count(*) from starship_private.performance_flights where book='"+str(uuid.UUID(book))+"' and flight='"+flight+"' and points ? 'toc';")
+        if committed=="1": break
+        time.sleep(.1)
+    check("lost response mutation committed once with single admission",committed=="1" and count("aggregate-performance")=="1")
+    readback=ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))
+    retried=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="toc",point=toc))
+    check("explicit idempotent retry after lost response",readback==retried and retried["points"]["toc"]==toc)
+    expire()
     factor=ok(request("performance",c,"factor",tail="NDEMO",percent=2.3,revision=0))
     check("independent synthetic book factor",factor["factor"]==2.3 and ok(f6(a))["factor"]==0)
     expire()
@@ -157,6 +200,18 @@ try:
     expire()
     ok(f5(a,"master-unlink"))
     check("revoked peer rejected and other book retained",f6(b)[0]==400 and ok(f6(c))["factor"]==2.3)
+    # Real expiry, not a forged signature or a changed unsigned claim.
+    # CI config deliberately uses a short local token lifetime.
+    short=ok(http(api+"/auth/v1/token?grant_type=password",dict(email=email,password=pw),{"apikey":anon}))["access_token"]
+    payload_part=short.split(".")[1]
+    expires=json.loads(base64.urlsafe_b64decode(payload_part+"="*(-len(payload_part)%4)))["exp"]
+    wait=expires-time.time()
+    assert 0<wait<=90,"local short JWT expiry not configured"
+    check("fresh short-lived JWT genuinely accepted",http(api+"/auth/v1/user",headers={"apikey":anon,"Authorization":"Bearer "+short},method="GET")[0]==200)
+    time.sleep(max(0,expires-time.time()+3))
+    before=count("unlinked-access")
+    expired=f5(secrets.token_hex(32),"create",short,legacy=True,recovery=secrets.token_hex(32))
+    check("genuinely expired signed JWT denied without admission",expired[0]==401 and count("unlinked-access")==before)
     check("no experimental migration registered",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
     print("GATEWAY INITIAL INTEGRATION COMPLETE",flush=True)
 finally:
