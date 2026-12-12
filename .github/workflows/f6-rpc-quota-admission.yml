@@ -1,0 +1,49 @@
+name: F6 disposable RPC independent admission experiment
+on:
+  push:
+    branches: [research/rcp-prototype]
+    paths:
+      - '.github/workflows/f6-rpc-quota-admission.yml'
+      - 'docs/performance/rcp/f6-rpc-quota-admission.*'
+permissions:
+  contents: read
+jobs:
+  quota:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.4.0'
+      - name: Start isolated stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_PASSWORD:-}"
+          test -z "${SUPABASE_PROJECT_ID:-}"
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          mkdir "$RUNNER_TEMP/starship-quota-admission"
+          cd "$RUNNER_TEMP/starship-quota-admission"
+          supabase init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
+          test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 11
+          supabase start > "$RUNNER_TEMP/starship-quota-admission-start.log" 2>&1 || { echo "Local stack start failed"; exit 1; }
+      - name: Test independent admission and aggregate quota
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/starship-quota-admission"
+          python3 "$GITHUB_WORKSPACE/docs/performance/rcp/f6-rpc-quota-admission.py"
+      - name: Destroy disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/starship-quota-admission/supabase" ]; then
+            cd "$RUNNER_TEMP/starship-quota-admission"
+            supabase stop --no-backup
+          fi
