@@ -362,6 +362,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Próximo incremento: ACL efetiva de todas as relações/colunas/sequências e funções da aplicação, histórico legado não vazio por REST Auth e leitura pelo peer após importação, retry F5, perda real de resposta HTTP e retry explícito F6, JWT genuinamente expirado com TTL de 60 s exclusivamente na configuração descartável. Ainda sem resultados. Não confundir perda de resposta HTTP com perda da confirmação COMMIT no canal PostgreSQL; esta última, deadline total e rollback permanecem pendentes. Não ampliar grants para contornar resultado ACL. Nenhum frontend, migrations ou produção alterados.
 - Estimativa A–E restante ~80%, 0/5 gates formalmente aprovados; RCP independente bloqueado. Main/deploy preservados, PR Draft.
 
+## RCP — Gate A: ajuste do ambiente de aceitação para CLI 3.4.0 · 12/12/2026
+
+- Base 80d52d76c1c1a74b08869b3b8270d50f36ca6dcd. CI [48999145106](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48999145106), job 150711406463, FAILURE antes de iniciar stack: FileNotFoundError em supabase/config.toml. CLI 3.4.0 gera config.jsonc por padrão desde 24/11/2026 (https://supabase.com/changelog/supabase-cli-config-jsonc-default). Corrigido caminho/formato, substituição restrita ao campo jwt_expiry e validação da configuração local antes de iniciar serviços. Cleanup SUCCESS; nenhum teste HTTP ampliado executado. Não é falha funcional do gateway já aprovado em 91ef320.
+- CI [48999145159](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48999145159), job 150711406896, SUCCESS: Node 73/73, catálogo 13/13 e 178/178, regressão PostgreSQL concluída. Preservada evidência dos 29/29 testes HTTP em 91ef320. Nova execução ainda necessária; não declarar ACL ampliada, importação, expiração ou perda de resposta aprovadas. Commit incerto, deadline total e rollback ainda pendentes. Sem mudanças no runtime, migrations, frontend ou produção.
+- Estimativa A–E restante ~80%, 0/5 gates formalmente aprovados; RCP independente bloqueado. Main/deploy preservados, PR #6 Draft.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
