@@ -5,21 +5,28 @@ EFB para simulação com o Black Square Starship (não destinado à operação d
 
 ## Indicador principal — conclusão definitiva do RCP · 12/12/2026
 
-**52% concluído / 48% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
+**53% concluído / 47% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
 
 | Entrega | Peso | Pontos concluídos | Evidência e condição de encerramento |
 | --- | ---: | ---: | --- |
-| Qualificação das fontes/dados | 25 | 12 | 628 pontos extraídos, segunda leitura pelo mesmo assistente, 11 em quarentena, 0 aprovados para runtime. Resolver revisão/erratas, rastreabilidade, limites, cartas e metodologia conservadora; qualificação explícita do subconjunto válido, sem extrapolação. |
+| Qualificação das fontes/dados | 25 | 13 | 628 pontos extraídos, segunda leitura pelo mesmo assistente, 11 em quarentena, 0 aprovados para runtime. Resolver revisão/erratas, rastreabilidade, limites, cartas e metodologia conservadora; qualificação explícita do subconjunto válido, sem extrapolação. |
 | Motor matemático e comparador | 20 | 15 | Protótipo offline, regressões e FL260/FL370; faltam qualificação física/metodológica e validação do motor final dentro do domínio autorizado. |
 | F2 e SimBrief | 15 | 10 | Mockup aprovado, integração experimental com RCP bloqueado, dois OFPs json=1; faltam contrato final, seleção efetiva e testes integrados. |
 | F6 e persistência | 25 | 15 | Contrato/regime, frontend MNOP e migração candidata testada; faltam habilitação segura RCP, isolamento real, compatibilidade de escritores legados, concorrência/persistência e validação integrada. |
 | Validação final e publicação | 15 | 0 | Nenhum RCP publicado. Exige regressão pertinente no candidato final, teste visual/navegador/dispositivos, backup e rollback, coordenação de migração e publicação autorizada, confirmação do deploy e funcionamento. |
-| Total | 100 | 52 | R1 +2 pontos por nova referência documental e delimitação de domínio/cross-check; não confundir com porcentagem de testes aprovados. |
+| Total | 100 | 53 | R1 +3 pontos desde a referência inicial: paginação, domínio, cross-check, identificação A4 e coerência termodinâmica; nenhum nó liberado. |
 
 - Pesos e pontuação propostos pelo assistente como indicador gerencial, sem falsa precisão de duração. Atualizar após evidência de progresso real, justificar cada alteração e reportar sempre percentual concluído/restante do RCP. Não creditar repetição de testes ou quantidade de commits. Não atingir 100% antes da publicação funcional confirmada e validação.
 - Próxima prioridade: revisão objetiva e finita do caminho crítico do RCP antes de continuar a expansão de infraestrutura. Classificar pendências em bloqueio direto da qualificação/integração/implantação versus melhorias gerais separáveis; demonstrar dependências no código, riscos, alternativas e critérios de encerramento. Manter os gates A–E e dois TODOs de concorrência até decisão técnica fundamentada; não dispensar controle necessário, não rebaixar critérios ou habilitar modelo não qualificado. Preservar o trabalho de gateway para eventual plano independente de evolução, sem pressupor que seja dispensável.
 - Base a87be8936c0388210e257d9bd7174cfecf99134b; PR #6 Draft, main 1df4ae1 e último deploy funcional 56e2114 conforme último registro. CI 49019924804 e 49019924863 pendentes de conferência no próximo ciclo. Nenhuma alteração funcional, banco, merge ou deploy neste registro. RCP permanece bloqueado. Recomendada retomada em novo chat pela presente seção e pelo histórico mais recente, evitando repetir verificações estáveis.
 
+
+### R1 — revisão A4 identificada e verificação física complementar · 12/12/2026
+
+- Base 58b1e452e2569bfd41d66c0ef36c68cce620aaae; matriz R1 atualizada no commit ed98a4c14cdcce61c2dae53c6de1da57f29e6ba4. Identificação por texto privado e cópia pública indexada: POM P/N 122-590013-39, 14/08/1992, revisão A4 P/N 122-590013-39A4, outubro/1996. Logs A1–A4 não listam alteração das p. 4-31–4-49; único item seção IV p. 4-108 em A1. Não comprova inexistência de errata externa ou identidade visual das capturas. PDF público não renderizou e download falhou por DNS; busca de arquivos encontrou texto OCR, não páginas originais.
+- JS isolate: 318 linhas OAT vs ISA+desvio, resíduo máximo 0,5 °C, RMS 0,3400 °C; 617 candidatos com IOAT-OAT não negativa e recuperação térmica aproximada 0,6791–0,99997. Coerência física complementar, não calibração de sonda, auditoria independente ou validação de FF. Dados e política intactos. R1 13/25 (+1), global 53%/47%. Metas 65/70/75/85/100% mantidas.
+- Próximo bloqueio real de R1: obter páginas legíveis 4-31–4-49 e capa/revisões ou capturas, auditoria por segundo revisor independente, aprovação explícita da metodologia/domínio e aceitação da limitação documental se persistir. Protocolo de revisão registrado na matriz. Não repetir buscas sem novos insumos. Preparar R4 em paralelo apenas nas exigências indispensáveis de isolamento, persistência e decisão de ingresso já aprovadas, sem habilitar RCP ou dispensar gates.
+- Nenhuma mudança de runtime, banco, migração, main ou deploy; Supabase live não consultado. RCP continua bloqueado, 0 nós aprovados, 11 em quarentena, gates A–E e dois TODOs preservados. Não declarados novos testes CI/browser.
 
 ### R1 — matriz de qualificação e evidências documentais · 12/12/2026
 
