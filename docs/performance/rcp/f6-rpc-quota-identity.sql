@@ -52,34 +52,7 @@ begin
     end if;
   else raise exception 'INVALID EXPERIMENT ENDPOINT';
   end if;
-  if coalesce(p->>'secret','') ~ '^[a-f0-9]{64} rolls back the business operation, not admission.
-  -- Only existing explicit P0001 business rejections are translated in this experiment.
-  begin
-    if endpoint='performance' then return starship_private.starship_aircraft_performance(p);
-    else return starship_private.starship_logbook_device(p);
-    end if;
-  exception when raise_exception then
-    get stacked diagnostics msg = message_text;
-    perform set_config('response.status','400',true);
-    return jsonb_build_object('code','P0001','message',msg,'details',null,'hint',null);
-  end;
-end;
-$$;
-revoke all on function starship_private.rpc_quota_dispatch_experiment(jsonb,text) from public, anon, authenticated, service_role;
-
-create function public.starship_logbook_device(p jsonb) returns jsonb
-language sql volatile security definer set search_path = '' as $$
-  select starship_private.rpc_quota_dispatch_experiment(p,'logbook');
-$$;
-create function public.starship_aircraft_performance(p jsonb) returns jsonb
-language sql volatile security definer set search_path = '' as $$
-  select starship_private.rpc_quota_dispatch_experiment(p,'performance');
-$$;
-revoke all on function public.starship_logbook_device(jsonb),public.starship_aircraft_performance(jsonb) from public;
-grant execute on function public.starship_logbook_device(jsonb),public.starship_aircraft_performance(jsonb) to anon,authenticated,service_role;
-notify pgrst, 'reload schema';
-commit;
- then
+  if coalesce(p->>'secret','') ~ '^[a-f0-9]{64}$' then
     select d.book into v_book from starship_private.devices d
     where d.secret=sha256(convert_to(p->>'secret','UTF8')) and d.revoked_at is null;
   end if;
