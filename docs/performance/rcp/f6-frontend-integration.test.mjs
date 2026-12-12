@@ -1,6 +1,6 @@
 // Synthetic DOM and RPC only. This is not a browser or database test.
 import {createPerformanceView} from '../../../data-card/performance-view.js';
-export async function testF6Frontend(create,doc,storage) {
+export async function testF6Frontend(create,doc,storage,qualified=false) {
   const results=[],check=(name,condition)=>results.push({name,pass:!!condition});
   class Node {
     constructor(tag='div',dataset={}){this.tag=tag;this.dataset=dataset;this.children=[];this.attrs={};this.events={};this.value='';this.defaultValue='';this.disabled=false;this.hidden=false;this.open=false;this.textContent='';}
@@ -28,15 +28,36 @@ export async function testF6Frontend(create,doc,storage) {
   });
   root.querySelector=s=>s.startsWith('#perf-')?get(s.slice(6)):s==='[name=level]'?fields.find(f=>f.name==='level'):null;
   root.querySelectorAll=s=>({'input[name]':fields,'[data-perf-mode]':modes,'[data-history-mode]':hist,'[data-perf-ice]':ice,'nav [data-perf-page]':nav,'[data-perf-screen]':nav.map(x=>new Node('section',{perfScreen:x.dataset.perfPage})),'[data-flight-point]':phaseRows}[s]??[]);
-  let context={book:null,generation:0},points={},calls=[],factor=1.2,revision=7;
-  const request=async(action,p)=>{calls.push({action,p});if(action==='phase-read')return {points};if(action==='phase-set'){context={book:'DEMO',generation:0};points={...points,[p.stage]:p.point};return {points};}if(action==='read')return context.book?{factor,revision,rows:[],flights:[]}:null;if(action==='save')return {factor,revision};if(action==='factor-master-reset'){factor=0;revision++;return {factor,revision}}throw Error(action)};
+  let context={book:qualified?'DEMO':null,generation:0},points={},calls=[],factor=1.2,revision=7,reference=null,observations=[];
+  const request=async(action,p)=>{calls.push({action,p});if(action==='rcp-capability'&&qualified)return {status:'READY',releaseVersion:'TEST_ONLY',calibrationProtocol:2,book:context.book,performanceGeneration:0,tail:p.tail,flightId:p.flight};if(action==='phase-read')return {points,reference};if(action==='phase-set'){context={book:'DEMO',generation:0};points={...points,[p.stage]:p.point};if(!reference)reference=p.reference;return {points,reference};}if(action==='read'&&p.regime==='RCP')return {rows:observations};if(action==='read')return context.book?{factor,revision,rows:[],flights:[]}:null;if(action==='save'){if(p.regime==='RCP')observations.push({sample:p.sample});return {factor,revision};}if(action==='factor-master-reset'){factor=0;revision++;return {factor,revision}}throw Error(action)};
   const units={forget(){},display:x=>x,label:()=> 'lb',read:f=>f.value===''?NaN:Number(f.value),write:(f,v)=>{f.value=v==null?'':String(v);}};
   const v=create(root,request,()=>{},units,()=>context);
   const flight={registration:'NDEMO',zeroFuelWeightLb:11880,generatedAt:123,origin:'KAAA',destination:'KBBB',originIata:'AAA',destinationIata:'BBB',cruise:{off:{primaryLevelFt:26000,phaseBasis:{}}}};
+  if(qualified)flight.cruiseResearch={schemaVersion:2,basis:'QUALIFIED_NOMINAL',rcpApproved:true,tail:'NDEMO',flightId:'123/KAAA/KBBB/NDEMO',releaseVersion:'TEST_ONLY'};
   await v.setFlight(flight);await Promise.resolve();
+  if(qualified){
+    check('qualified capability',v.rcpCapability()?.status==='READY');
+    check('planned RCP accepted',v.setPlannedMode({mode:'RCP',flightId:'123/KAAA/KBBB/NDEMO',releaseVersion:'TEST_ONLY',projection:{regime:'RCP',phaseCruise:{seconds:3600,fuel:900}}}));
+  }
   const click=async node=>root.fire('click',{target:node});
   const phaseSet=async(i,utc,fob)=>{const row=phaseRows[i];row.querySelector('[data-phase-utc]').value=utc;row.querySelector('[data-phase-fuel]').value=String(fob);await row.querySelector('[data-confirm-point]').fire('click');await Promise.resolve();await Promise.resolve();};
   await phaseSet(0,'10:00',2300);await phaseSet(1,'10:25',2050);
+  if(qualified){
+    check('planned reference preserved at OFF',reference?.cruiseMode==='RCP'&&reference?.cruise.fuel===900);
+    check('switch F2 to MNOP without overwriting recorded OFF reference',v.setPlannedMode({mode:'MNOP',flightId:'123/KAAA/KBBB/NDEMO'})&&reference.cruiseMode==='RCP');
+    await click(nav[1]);await Promise.resolve();
+    check('actual regime independent from planned reference',get('end-mode').textContent==='NOT SELECTED'&&!modes[1].disabled);
+    await click(modes[1]);
+    for(const f of fields){f.value=values[f.name];await root.fire('input',{target:f});}
+    await get('stable').fire('click');await click(nav[3]);
+    check('RCP review valid',!get('save').disabled);
+    await get('save').fire('click');
+    const save=calls.find(x=>x.action==='save');
+    check('RCP sample stored independently',save?.p.regime==='RCP'&&save.p.sample.regime==='RCP'&&!Object.hasOwn(save.p.sample,'factor')&&save.p.sample.actual===390);
+    check('MNOP unchanged',v.factor('NDEMO')===1.2);
+    context={book:'OTHER',generation:0};check('capability cannot cross book',v.rcpCapability()===null);
+    return results;
+  }
   check('first book linked from OFF',context.book==='DEMO'&&!!points.toc);
   await click(nav[1]);await Promise.resolve();
   check('MNOP unselected and RCP disabled',modes[0].attrs['aria-pressed']==='false'&&modes[1].disabled);
@@ -67,7 +88,9 @@ if(typeof process!=='undefined'&&process.argv[1]&&import.meta.url.endsWith('/f6-
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
   globalThis.document=doc;
   try{
-    const results=await testF6Frontend(createPerformanceView,doc,storage);
+    const legacy=await testF6Frontend(createPerformanceView,doc,storage);
+    storage.clear();
+    const results=[...legacy,...await testF6Frontend(createPerformanceView,doc,storage,true)];
     console.log(JSON.stringify(results,null,2));if(results.some(x=>!x.pass))process.exitCode=1;
   }finally{globalThis.document=oldDocument;if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage;}
 }

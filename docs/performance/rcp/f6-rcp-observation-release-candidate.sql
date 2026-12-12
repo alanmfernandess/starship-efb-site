@@ -198,7 +198,8 @@ begin
       if v_points#>>array[v_stage,'utc'] = p#>>'{point,utc}'
         and (v_points#>>array[v_stage,'fuel'])::numeric = v_fuel
         and coalesce((v_points#>>array[v_stage,'event'])::boolean,false)=coalesce((p#>>'{point,event}')::boolean,false) then
-        return jsonb_build_object('points',v_points,'performanceGeneration',v_generation);
+        return jsonb_build_object('points',v_points,'performanceGeneration',v_generation) ||
+          case when p->>'includeReference'='true' then jsonb_build_object('reference',v_reference) else '{}'::jsonb end;
       end if;
       raise exception 'POINT ALREADY CONFIRMED';
     end if;

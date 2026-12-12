@@ -487,8 +487,9 @@ print("F6 SECURITY AND ROLLBACK REHEARSAL COMPLETE",flush=True)
 
 # RCP observation candidate, after the original migration/rollback assertions.
 run(file=audit_dir/"f6-rcp-observation-release-candidate.sql")
-I="5"*64
-bookI=device(I,"create",recovery="6"*64)["book"]
+I="8"*64
+bookI=device(I,"create",recovery="9"*64)["book"]
+assert bookI not in {bookA,bookC,bookD,bookF,bookG}, "RCP fixture must be a fresh isolated book"
 flightI="987/KAAA/KBBB/"+TAIL
 release="SYNTHETIC_TEST_ONLY"
 rcp=dict(regime="RCP",calibrationProtocol=2,performanceGeneration=0,releaseVersion=release)
@@ -502,6 +503,8 @@ reference=dict(cruiseMode="RCP",releaseVersion=release,cruise=dict(seconds=3600,
 for stage,utc,fob in [("off","10:00",2600),("toc","10:20",2400)]:
     perf(I,"phase-set",flight=flightI,stage=stage,point=dict(utc=utc,fuel=fob),reference=reference,includeReference=True,**v2)
 check("RCP planned reference persisted once per flight",perf(I,"phase-read",flight=flightI,includeReference=True)["reference"]==reference)
+retry=perf(I,"phase-set",flight=flightI,stage="off",point=dict(utc="10:00",fuel=2600),reference=dict(cruiseMode="MNOP"),includeReference=True,**v2)
+check("Lost OFF acknowledgement returns original RCP reference",retry["reference"]==reference)
 obs=dict(tail=TAIL,flight=flightI,regime="RCP",basis="BEECHCRAFT RCP · 1600 RPM · MEASURED ONLY",profile="BLACK SQUARE STARSHIP",
          releaseVersion=release,regimeEvidence="MANUAL_STABLE_INTERVAL",stable=True,rpm=1600,start="10:25",end="10:55",
          startFuel=2350,endFuel=1950,zfw=11500,level=220,isa=0,torque=80,antiIce="off",actual=400,minutes=30)
