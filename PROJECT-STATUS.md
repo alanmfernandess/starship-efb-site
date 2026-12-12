@@ -133,6 +133,11 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - `f6-regime-contract.mjs` e `f6-regime-contract.test.mjs`: protótipo offline, sem import no runtime. 24/24 grupos executados em JS isolate, inclusive segunda execução dos blobs commitados. RCP sempre LOCKED (factor null), MNOP legado identificado por basis/profile exatos sem alegar verificação retrospectiva, evidência F2 não aceita, partição livro/matrícula/regime e vínculo flight/tail. Não é validação SQL, de concorrência, autenticação ou de UI.
 - Etapa 07 parcialmente concluída (contrato e protótipo). Próximo: aprovar mockup de confirmação do regime efetivo, histórico e reset; implementar migração não aplicada e integração compatível F2/F5/F6, testar em ambiente isolado e só então qualificar RCP. Sem mudança runtime, migração, merge, deploy ou alteração de dados. Não confundir proposta de protocolo com garantia de persistência.
 
+## RCP — Etapa 07: mockup F6 PERF aguardando aprovação · 12/12/2026
+
+- Base 3fd2812168c1c0646dd422c9bf93af3e5164fa5f; PR #6 draft. Proposta visual e de fluxo registrada em `docs/performance/rcp/f6-perf-mockup.md` e apresentada em mockup interativo no chat. Preserva navegação, CRT, pontos únicos e campos existentes; confirmação manual do regime efetivo por intervalo, F2 planejado separado, RCP bloqueado, filtro de histórico independente, reset com escopo explícito matrícula/regime. Números sintéticos, sem dados reais ou persistência.
+- Aguardando aprovação explícita da interface e escopo de reset. Nenhuma mudança em data-card/, Supabase, migrações, main ou deploy neste ciclo. Não equivale a teste visual do EFB real. Etapa 07 permanece parcial; próxima ação após aprovação: implementar integração isolada e validação de persistência, compatibilidade e regressão conforme f6-regime-contract.md. Qualificação RCP permanece pendente.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
