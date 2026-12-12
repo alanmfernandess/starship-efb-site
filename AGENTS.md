@@ -43,3 +43,7 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 - Use o ChatGPT para discussão técnica, investigação, alterações pontuais e operações remotas quando as ferramentas permitirem; use Codex para testes completos, depuração de navegador e arquivos locais quando necessário. Ambos devem seguir as mesmas regras e verificar o GitHub antes de editar.
 - Trabalhe em ciclos pequenos e completos. Leia apenas os arquivos pertinentes após recuperar o estado inicial, reaproveite evidências verificadas e evite repetir investigações sem motivo. Economia de tokens não justifica omitir validações necessárias.
 - Ao detectar risco de perda de contexto, contradições entre versões ou compactação que comprometa o rigor, avise Alan preventivamente. Consolide o estado e as pendências antes de iniciar outro chat no projeto Starship EFB. Não presuma que a nova conversa possui todo o raciocínio anterior. O histórico do chat é evidência auxiliar, não substituto dos arquivos e fontes verificáveis.
+
+## 7. Encerramento do RCP
+
+- Em 12/12/2026, o proprietário determinou a remoção definitiva do RCP, sem alterar o MNOP implantado. RCP cancelado; não retomar, reintroduzir, publicar, mesclar pesquisa RCP ou aplicar suas migrações. Preservar integralmente MNOP, F1–F6, SimBrief, dados e Velocity XL. Somente nova autorização explícita do proprietário pode alterar essa decisão.
