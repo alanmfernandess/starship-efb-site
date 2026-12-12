@@ -40,7 +40,16 @@ grant usage on schema auth to anon,authenticated;""")
 # Reproduce only the observed anon/authenticated portion in the disposable stub;
 # no production grants or service_role emulation.
 run("alter default privileges for role postgres in schema public grant usage, select, update on sequences to anon, authenticated;")
-for f in sorted((ROOT/"supabase/migrations").glob("*.sql")):
+# Apply the formal migration AFTER baseline fingerprint and legacy fixtures.
+migration_dir=ROOT/"supabase/migrations"
+formal_files=sorted(migration_dir.glob("*_f6_regime_mnop_partition.sql"))
+assert len(formal_files)==1, "exactly one formal F6 migration required"
+formal=formal_files[0]
+candidate=ROOT/"docs/performance/rcp/f6-regime-migration-candidate.sql"
+assert formal.read_bytes()==candidate.read_bytes(), "formal migration differs from validated candidate"
+baseline_files=sorted(f for f in migration_dir.glob("*.sql") if f!=formal)
+assert len(baseline_files)==9 and formal.name>baseline_files[-1].name, "unexpected migration chain"
+for f in baseline_files:
     run(file=f)
     print("Applied baseline",f.name,flush=True)
 
@@ -102,7 +111,8 @@ factor=perf(A,"factor",percent=1.2,revision=0)
 rev=factor["revision"]
 perf(A,"factor",tail=OTHER,percent=-1.1,revision=0)
 perf(C,"factor",percent=2.3,revision=0)
-run(file=ROOT/"docs/performance/rcp/f6-regime-migration-candidate.sql")
+run(file=formal)
+print("FORMAL MIGRATION APPLIED",formal.name,flush=True)
 after=perf(B,"read",**v2)
 check("legacy sample JSON unchanged",after["rows"]==before["rows"])
 check("existing factor and revision preserved",after["factor"]==1.2 and after["revision"]==rev)

@@ -40,6 +40,33 @@ jobs:
           find data-card -name '*.js' -print0 | xargs -0 -n1 node --check
           node --test test/*.test.mjs
           for f in docs/performance/rcp/*.test.mjs; do node "$f"; done
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.4.0'
+      - name: Generate or verify formal F6 migration (offline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration --help
+          supabase migration new --help
+          candidate=docs/performance/rcp/f6-regime-migration-candidate.sql
+          shopt -s nullglob
+          files=(supabase/migrations/*_f6_regime_mnop_partition.sql)
+          if [ "${#files[@]}" -eq 0 ]; then
+            temp_dir="$(mktemp -d)"
+            (cd "$temp_dir" && supabase init && supabase migration new f6_regime_mnop_partition)
+            generated=("$temp_dir"/supabase/migrations/*_f6_regime_mnop_partition.sql)
+            test "${#generated[@]}" -eq 1
+            formal="supabase/migrations/$(basename "${generated[0]}")"
+            cp "$candidate" "$formal"
+          else
+            test "${#files[@]}" -eq 1
+            formal="${files[0]}"
+          fi
+          cmp "$candidate" "$formal"
+          echo "FORMAL_MIGRATION_PATH=$formal"
+          sha256sum "$candidate" "$formal"
       - name: PostgreSQL 17 disposable database regression
         env:
           STARSHIP_DISPOSABLE_DB: '1'
