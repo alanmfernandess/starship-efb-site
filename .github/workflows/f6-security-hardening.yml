@@ -4,6 +4,8 @@ on:
     branches: [research/rcp-prototype]
     paths:
       - '.github/workflows/f6-security-hardening.yml'
+      - 'docs/performance/rcp/f6-legacy-sequence-hardening-candidate.sql'
+      - 'supabase/migrations/*_f6_legacy_sequence_hardening.sql'
 permissions:
   contents: read
 jobs:
@@ -29,7 +31,9 @@ jobs:
           cd "$RUNNER_TEMP/starship-hardening"
           supabase init
           mkdir -p supabase/migrations
-          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
+          for f in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            case "$f" in *_f6_legacy_sequence_hardening.sql) ;; *) cp "$f" supabase/migrations/ ;; esac
+          done
           test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 10
           supabase start > "$RUNNER_TEMP/starship-hardening-start.log" 2>&1 || { echo "Local source start failed"; exit 1; }
       - name: Verify least privilege and legacy/device HTTP contracts
@@ -142,10 +146,29 @@ jobs:
           assert len(sync(A)["rows"])==1 and len(sync(C)["rows"])==1
           snapshot=[sync(A),sync(B),sync(C),perf(A,"read",**v2),perf(C,"read",**v2)]
           check("baseline imported private books and anonymous device credentials",snapshot[0]["book"]==bookA and snapshot[2]["book"]==bookC)
-          # Candidate ACL only, no migration history or hosted connection. Verify actual role denials.
-          psql("begin; revoke all privileges on sequence "+seq+" from public, anon, authenticated; commit;")
+          # Generate formal name using pinned CLI in this disposable stack only.
+          candidate=root/"docs/performance/rcp/f6-legacy-sequence-hardening-candidate.sql"
+          local=pathlib.Path("supabase/migrations")
+          formal_candidates=list((root/"supabase/migrations").glob("*_f6_legacy_sequence_hardening.sql"))
+          assert len(formal_candidates)<=1
+          if formal_candidates:
+              formal=local/formal_candidates[0].name
+              assert candidate.read_bytes()==formal_candidates[0].read_bytes()
+          else:
+              subprocess.run(["supabase","migration","new","--help"],check=True)
+              subprocess.run(["supabase","migration","new","f6_legacy_sequence_hardening"],check=True)
+              generated=list(local.glob("*_f6_legacy_sequence_hardening.sql"))
+              assert len(generated)==1
+              formal=generated[0]
+          assert formal.name.split("_",1)[0]>versions[-1]
+          formal.write_bytes(candidate.read_bytes())
+          import hashlib
+          print("FORMAL HARDENING MIGRATION",formal.name,"SHA256",hashlib.sha256(formal.read_bytes()).hexdigest(),flush=True)
+          subprocess.run(["supabase","migration","up"],check=True)
+          subprocess.run(["supabase","migration","list"],check=True)
+          check("guarded migration recorded exactly once by CLI",history()==versions+[formal.name.split("_",1)[0]])
           check("all direct sequence privileges revoked",all(privileges(role)=="f|f|f" for role in roles))
-          check("service role, RPC definitions and ACL, table and column ACL, RLS and migration history unchanged",privileges("service_role")==service and contract()==before and history()==versions)
+          check("service role, RPC definitions and ACL, table and column ACL and RLS unchanged; one expected migration",privileges("service_role")==service and contract()==before and history()==versions+[formal.name.split("_",1)[0]])
           sequence_before=psql("select last_value||':'||is_called from "+seq)
           for role in roles:
               for statement in ("select last_value from "+seq,"select nextval('"+seq+"')","select setval('"+seq+"',1)"):
