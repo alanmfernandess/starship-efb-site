@@ -26,3 +26,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Actual isolated EFB browser
         run: node docs/performance/rcp/rcp-simulator-browser.mjs
+      - name: Codespaces private-origin contract (simulated)
+        run: node test/rcp-codespaces-forwarding.mjs

@@ -18,8 +18,11 @@ import { createUnitControls, readDecimal } from './units.js';
 import { createLandingView } from './landing-view.js';
 import { formatRunwayCrosswind, importTakeoffWind, runwayWindDirection } from './wind-fields.js';
 
-// This branch is a simulator-only, loopback-only candidate, never a production build.
-if (location.origin !== 'http://127.0.0.1:8765') throw Error('RCP simulator requires the isolated loopback server');
+// This branch is simulator-only. The isolated runner injects the exact Codespaces origin.
+const remoteOrigin=document.querySelector('meta[name="rcp-simulator-origin"]')?.content;
+const localOrigin='http://127.0.0.1:8765';
+const codespacesOrigin=typeof remoteOrigin==='string'&&/^https:\/\/[a-z0-9][a-z0-9-]{0,120}-8765\.app\.github\.dev$/.test(remoteOrigin)&&location.origin===remoteOrigin;
+if(location.origin!==localOrigin&&!codespacesOrigin)throw Error('RCP simulator requires its isolated test server');
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
 const alerts = createAlerts($('efb-alert'));

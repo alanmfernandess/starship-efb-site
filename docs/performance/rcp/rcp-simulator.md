@@ -1,6 +1,12 @@
 # RCP simulator — PROVISIONAL / NOT QUALIFIED
 
-This branch is a loopback-only experimental EFB for Black Square Starship simulation. It must not be merged into main or used for real aircraft.
+This branch is an isolated experimental EFB for Black Square Starship simulation. It must not be merged into main or used for real aircraft.
+
+## Online on GitHub (no local installation)
+
+Open https://codespaces.new/alanmfernandess/starship-efb-site/tree/research/rcp-simulator and create a Codespace on this branch (2 cores suffice). The devcontainer starts Node 22 and the isolated server with SimBrief test enabled. Open the forwarded port 8765 in the Ports tab (Open in Browser); keep it Private. Sign in to GitHub if prompted. Enter the Pilot ID and click SIMBRIEF UPLINK. No production deployment or access to the private book. Stop/delete the Codespace when finished to avoid compute usage; quotas/billing are account-dependent. The forwarding URL belongs to that Codespace, not a permanent Pages deployment.
+
+## Local option
 
 Requires Node.js 22 (22.12+). From a separate checkout of this branch:
 

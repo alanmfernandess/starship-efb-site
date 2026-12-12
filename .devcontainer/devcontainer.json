@@ -1,0 +1,14 @@
+{
+  "name": "Starship EFB — RCP SIM TEST ONLY",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [
+    8765
+  ],
+  "portsAttributes": {
+    "8765": {
+      "label": "Starship RCP Simulator (keep Private)",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start-rcp.sh"
+}
