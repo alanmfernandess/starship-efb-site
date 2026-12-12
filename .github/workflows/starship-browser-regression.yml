@@ -8,6 +8,7 @@ on:
       - 'data-card/**'
       - 'docs/performance/rcp/browser-regression.mjs'
       - 'docs/performance/rcp/f6-gate-b-browser.mjs'
+      - 'docs/performance/rcp/f6-gate-b-storage*.mjs'
 permissions:
   contents: read
 jobs:
@@ -45,3 +46,4 @@ jobs:
           trap 'kill $!' EXIT
           node docs/performance/rcp/browser-regression.mjs
           node docs/performance/rcp/f6-gate-b-browser.mjs
+          node docs/performance/rcp/f6-gate-b-storage-browser.mjs
