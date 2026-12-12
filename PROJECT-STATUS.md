@@ -67,6 +67,13 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - O chat EFB no antigo projeto Alan é uma referência histórica de aprovações. A continuidade atual ocorre no projeto Starship EFB. Consulte mockups aprovados, arquivos de referência e código real, em vez de depender da memória da conversa.
 - Inicie tarefas complexas pelo objetivo, SHA de partida, fontes pertinentes e escopo. Aplique AGENTS.md. Ao terminar, atualize este documento e informe o estado de teste, integração, migração e publicação. Quando a conversa crescer a ponto de comprometer a consistência, consolide o estado e inicie um novo chat no mesmo projeto.
 
+
+## RCP — aquisição e consolidação documental · 11/12/2026
+
+- Aquisição encerrada pelo proprietário; consolidação documental autorizada. Base 3a6c6a04a1fc44b1d3cbd77f24c17da129b0a89c. Sem alteração funcional, migração ou deploy.
+- `docs/performance/rcp/`: 16 tabelas, 628 pontos, 32 combinações (ISA -30 a +37 °C, 11000–14500 lb), 8 grupos vazios, 2 cartas. Hashes e referências disponíveis registrados; imagens não republicadas. 7 discrepâncias IAS/TAS >8 kt, 4 flags adicionais; 11 em quarentena, 617 sem flags (não validados). `rcp-validated.json` bloqueia uso em runtime. Cartas amostradas manualmente, não digitalização metrológica definitiva.
+- Próxima ação: concluir segunda conferência independente, confirmar revisão/paginação/erratas, resolver flags e transições, refinar cartas e validar metodologia. Só então motor RCP e Cruise Optimizer, preservando MNOP e aprovando mockup antes de F2/F6. Não assumir equivalência de PERF FACTOR. Ver `rcp-validation.md` e `rcp-source.md`. Pendências de estabilização anteriores continuam abertas.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.

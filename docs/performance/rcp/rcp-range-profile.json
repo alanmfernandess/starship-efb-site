@@ -1,0 +1,438 @@
+{
+  "status": "PRELIMINARY_NOT_FOR_RUNTIME",
+  "source": {
+    "title": "Range Profile - Recommended Cruise Power",
+    "capture": "2026-12-11 22.50.09",
+    "sha256": "38416ef5b636459780ecad50da26406e229a1518ed314ff67c6141792df4abf7",
+    "originalImagePx": [
+      1998,
+      1282
+    ],
+    "readingImagePx": [
+      1536,
+      985
+    ],
+    "revision": null,
+    "page": null
+  },
+  "conditions": {
+    "rpm": 1600,
+    "isaDeviationC": 0,
+    "windKt": 0,
+    "rampWeightLb": 15010,
+    "fuel": "Jet A",
+    "densityLbPerGal": 6.65,
+    "maxZeroFuelWeightLb": 12600,
+    "minFuelAtRampWeightLb": 2410,
+    "reserveMinutes": 45,
+    "reserveRegime": "Maximum Range Power",
+    "includes": [
+      "start",
+      "taxi",
+      "runup",
+      "cruise climb",
+      "descent"
+    ]
+  },
+  "fuelLoadsLb": [
+    1500,
+    2000,
+    2500,
+    3000,
+    3752
+  ],
+  "fuelLoadsGal": [
+    226,
+    301,
+    376,
+    451,
+    564
+  ],
+  "axes": {
+    "x0Px": 153,
+    "x1600Px": 1485,
+    "y0Px": 901,
+    "y35000Px": 230
+  },
+  "method": "Manual visual intersections; rounded to 5 NM; estimated reading allowance ±15 NM and ±200 ft, not a validated uncertainty budget. TAS annotations only at marked heights.",
+  "rows": [
+    {
+      "pressureAltitudeFt": 0,
+      "curveXPx": [
+        275,
+        369,
+        461,
+        554,
+        694
+      ],
+      "rangeNm": [
+        145,
+        260,
+        370,
+        480,
+        650
+      ],
+      "tasLabelsKt": [
+        242,
+        242,
+        242,
+        242,
+        242
+      ]
+    },
+    {
+      "pressureAltitudeFt": 4000,
+      "curveXPx": [
+        290,
+        389,
+        495,
+        596,
+        753
+      ],
+      "rangeNm": [
+        165,
+        285,
+        410,
+        530,
+        720
+      ],
+      "tasLabelsKt": [
+        256,
+        256,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "pressureAltitudeFt": 5000,
+      "curveXPx": [
+        296,
+        398,
+        504,
+        608,
+        769
+      ],
+      "rangeNm": [
+        170,
+        295,
+        420,
+        545,
+        740
+      ],
+      "tasLabelsKt": null
+    },
+    {
+      "pressureAltitudeFt": 8000,
+      "curveXPx": [
+        311,
+        422,
+        534,
+        648,
+        815
+      ],
+      "rangeNm": [
+        190,
+        325,
+        460,
+        595,
+        795
+      ],
+      "tasLabelsKt": [
+        271,
+        271,
+        271,
+        271,
+        271
+      ]
+    },
+    {
+      "pressureAltitudeFt": 10000,
+      "curveXPx": [
+        320,
+        436,
+        552,
+        664,
+        842
+      ],
+      "rangeNm": [
+        200,
+        340,
+        480,
+        615,
+        830
+      ],
+      "tasLabelsKt": null
+    },
+    {
+      "pressureAltitudeFt": 12000,
+      "curveXPx": [
+        331,
+        450,
+        570,
+        685,
+        870
+      ],
+      "rangeNm": [
+        215,
+        355,
+        500,
+        640,
+        860
+      ],
+      "tasLabelsKt": [
+        289,
+        289,
+        290,
+        290,
+        291
+      ]
+    },
+    {
+      "pressureAltitudeFt": 15000,
+      "curveXPx": [
+        344,
+        475,
+        601,
+        730,
+        921
+      ],
+      "rangeNm": [
+        230,
+        385,
+        540,
+        695,
+        925
+      ],
+      "tasLabelsKt": null
+    },
+    {
+      "pressureAltitudeFt": 16000,
+      "curveXPx": [
+        349,
+        481,
+        613,
+        747,
+        944
+      ],
+      "rangeNm": [
+        235,
+        395,
+        555,
+        715,
+        950
+      ],
+      "tasLabelsKt": [
+        302,
+        302,
+        303,
+        303,
+        304
+      ]
+    },
+    {
+      "pressureAltitudeFt": 20000,
+      "curveXPx": [
+        365,
+        504,
+        642,
+        784,
+        1000
+      ],
+      "rangeNm": [
+        255,
+        420,
+        585,
+        760,
+        1015
+      ],
+      "tasLabelsKt": [
+        314,
+        315,
+        315,
+        316,
+        317
+      ]
+    },
+    {
+      "pressureAltitudeFt": 24000,
+      "curveXPx": [
+        391,
+        541,
+        694,
+        847,
+        1086
+      ],
+      "rangeNm": [
+        285,
+        465,
+        650,
+        835,
+        1120
+      ],
+      "tasLabelsKt": [
+        320,
+        321,
+        321,
+        322,
+        323
+      ]
+    },
+    {
+      "pressureAltitudeFt": 25000,
+      "curveXPx": [
+        398,
+        551,
+        711,
+        861,
+        1110
+      ],
+      "rangeNm": [
+        295,
+        480,
+        670,
+        850,
+        1150
+      ],
+      "tasLabelsKt": null
+    },
+    {
+      "pressureAltitudeFt": 28000,
+      "curveXPx": [
+        412,
+        585,
+        757,
+        937,
+        1206
+      ],
+      "rangeNm": [
+        310,
+        520,
+        725,
+        940,
+        1265
+      ],
+      "tasLabelsKt": [
+        315,
+        315,
+        316,
+        317,
+        318
+      ]
+    },
+    {
+      "pressureAltitudeFt": 29000,
+      "curveXPx": [
+        416,
+        596,
+        777,
+        960,
+        1235
+      ],
+      "rangeNm": [
+        315,
+        530,
+        750,
+        970,
+        1300
+      ],
+      "tasLabelsKt": null
+    },
+    {
+      "pressureAltitudeFt": 30000,
+      "curveXPx": [
+        419,
+        605,
+        794,
+        984,
+        1268
+      ],
+      "rangeNm": [
+        320,
+        545,
+        770,
+        1000,
+        1340
+      ],
+      "tasLabelsKt": null
+    },
+    {
+      "pressureAltitudeFt": 31000,
+      "curveXPx": [
+        425,
+        615,
+        811,
+        1003,
+        1298
+      ],
+      "rangeNm": [
+        325,
+        555,
+        790,
+        1020,
+        1375
+      ],
+      "tasLabelsKt": [
+        309,
+        310,
+        311,
+        312,
+        314
+      ]
+    },
+    {
+      "pressureAltitudeFt": 33000,
+      "curveXPx": [
+        433,
+        634,
+        838,
+        1040,
+        1352
+      ],
+      "rangeNm": [
+        335,
+        580,
+        825,
+        1065,
+        1440
+      ],
+      "tasLabelsKt": [
+        302,
+        304,
+        305,
+        307,
+        309
+      ]
+    },
+    {
+      "pressureAltitudeFt": 35000,
+      "curveXPx": [
+        431,
+        645,
+        863,
+        1081,
+        1411
+      ],
+      "rangeNm": [
+        335,
+        590,
+        855,
+        1115,
+        1510
+      ],
+      "tasLabelsKt": [
+        293,
+        295,
+        297,
+        300,
+        303
+      ]
+    }
+  ],
+  "manufacturerExample": {
+    "pressureAltitudeFt": 29000,
+    "fuelLb": 3200,
+    "rangeNm": 1055
+  },
+  "warning": "1500/2000 lb exceed MZFW at reference ramp weight; no extrapolation. Full mission range, not TOC-TOD."
+}

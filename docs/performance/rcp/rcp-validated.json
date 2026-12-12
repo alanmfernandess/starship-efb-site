@@ -1,0 +1,95 @@
+{
+  "status": "NOT_APPROVED_FOR_CALCULATION",
+  "rawFile": "rcp-raw.json",
+  "rawGitBlob": "0c8f46761d65e5678561d90a38974405c92f3c68",
+  "approvedPoints": [],
+  "structurallyCheckedPoints": 628,
+  "provisionalNonFlaggedPoints": 617,
+  "quarantineKeyFormat": "isaDeviationC/weightLb/pressureAltitudeFt",
+  "quarantined": [
+    {
+      "key": "37/13000/2000",
+      "table": 15,
+      "iasKt": 245,
+      "tasKt": 2642,
+      "predictedTasKt": 267.9,
+      "residualKt": 2374.1,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "0/13000/18000",
+      "table": 7,
+      "iasKt": 241,
+      "tasKt": 131,
+      "predictedTasKt": 314.1,
+      "residualKt": -183.1,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "37/13000/24000",
+      "table": 15,
+      "iasKt": 197,
+      "tasKt": 278,
+      "predictedTasKt": 305.3,
+      "residualKt": -27.3,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "-20/13000/18000",
+      "table": 3,
+      "iasKt": 245,
+      "tasKt": 330,
+      "predictedTasKt": 306.3,
+      "residualKt": 23.7,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "-30/13000/20000",
+      "table": 1,
+      "iasKt": 256,
+      "tasKt": 305,
+      "predictedTasKt": 322,
+      "residualKt": -17,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "-20/11000/29000",
+      "table": 4,
+      "iasKt": 230,
+      "tasKt": 359,
+      "predictedTasKt": 342.7,
+      "residualKt": 16.3,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "10/13000/33000",
+      "table": 9,
+      "iasKt": 179,
+      "tasKt": 298,
+      "predictedTasKt": 309,
+      "residualKt": -11,
+      "reason": "IAS as CAS screen: absolute TAS residual > 8 kt"
+    },
+    {
+      "key": "-30/12000/33000",
+      "reason": "Abrupt torque and TAS drop; review transition"
+    },
+    {
+      "key": "-30/11000/33000",
+      "reason": "Abrupt torque and TAS drop; review transition"
+    },
+    {
+      "key": "0/11000/12000",
+      "reason": "IAS 245 differs from neighboring weight trend"
+    },
+    {
+      "key": "37/13000/4000",
+      "reason": "TAS 277 differs from neighboring weight trend"
+    }
+  ],
+  "policy": [
+    "No approved runtime data until independent audit and methodology approval.",
+    "No automatic corrections or extrapolation; no interpolation through blank or flagged nodes or unresolved transition around 10000 ft.",
+    "No cross-regime PERF FACTOR assumption."
+  ]
+}

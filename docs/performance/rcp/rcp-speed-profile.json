@@ -1,0 +1,187 @@
+{
+  "status": "PRELIMINARY_NOT_FOR_RUNTIME",
+  "source": {
+    "title": "Speed at Recommended Cruise Power",
+    "capture": "2026-12-11 22.52.36",
+    "sha256": "1273b4199640d7980074057cf364ba235474701c29cd914fcf094f71f4282eff",
+    "originalImagePx": [
+      884,
+      1354
+    ],
+    "revision": null,
+    "page": null
+  },
+  "conditions": {
+    "rpm": 1600,
+    "weightLb": 12500,
+    "isaDeviationC": [
+      -30,
+      0,
+      37
+    ]
+  },
+  "axes": {
+    "x240KtPx": 145,
+    "x350KtPx": 846,
+    "y0Px": 1278,
+    "y40000Px": 227
+  },
+  "method": "Manual visual intersections, rounded to 1 kt; estimated allowance ±2 kt and ±200 ft, not validated uncertainty. Two sides of transition at 10000 ft preserved; null outside visible chart or not sampled.",
+  "rows": [
+    {
+      "pressureAltitudeFt": 0,
+      "branch": null,
+      "curveXPx": [
+        null,
+        157,
+        254
+      ],
+      "tasKt": [
+        null,
+        242,
+        257
+      ]
+    },
+    {
+      "pressureAltitudeFt": 5000,
+      "branch": null,
+      "curveXPx": [
+        183,
+        272,
+        354
+      ],
+      "tasKt": [
+        246,
+        260,
+        273
+      ]
+    },
+    {
+      "pressureAltitudeFt": 10000,
+      "branch": "lower-altitude side",
+      "curveXPx": [
+        292,
+        393,
+        411
+      ],
+      "tasKt": [
+        263,
+        279,
+        282
+      ]
+    },
+    {
+      "pressureAltitudeFt": 10000,
+      "branch": "higher-altitude side",
+      "curveXPx": [
+        369,
+        438,
+        411
+      ],
+      "tasKt": [
+        275,
+        286,
+        282
+      ]
+    },
+    {
+      "pressureAltitudeFt": 15000,
+      "branch": null,
+      "curveXPx": [
+        464,
+        540,
+        438
+      ],
+      "tasKt": [
+        290,
+        302,
+        286
+      ]
+    },
+    {
+      "pressureAltitudeFt": 20000,
+      "branch": null,
+      "curveXPx": [
+        566,
+        638,
+        436
+      ],
+      "tasKt": [
+        306,
+        317,
+        286
+      ]
+    },
+    {
+      "pressureAltitudeFt": 25000,
+      "branch": null,
+      "curveXPx": [
+        678,
+        678,
+        395
+      ],
+      "tasKt": [
+        324,
+        324,
+        279
+      ]
+    },
+    {
+      "pressureAltitudeFt": 30000,
+      "branch": null,
+      "curveXPx": [
+        788,
+        644,
+        254
+      ],
+      "tasKt": [
+        341,
+        318,
+        257
+      ]
+    },
+    {
+      "pressureAltitudeFt": 33000,
+      "branch": null,
+      "curveXPx": [
+        758,
+        613,
+        null
+      ],
+      "tasKt": [
+        336,
+        313,
+        null
+      ]
+    },
+    {
+      "pressureAltitudeFt": 35000,
+      "branch": null,
+      "curveXPx": [
+        null,
+        570,
+        null
+      ],
+      "tasKt": [
+        null,
+        307,
+        null
+      ]
+    },
+    {
+      "pressureAltitudeFt": 40000,
+      "branch": null,
+      "curveXPx": [
+        null,
+        254,
+        null
+      ],
+      "tasKt": [
+        null,
+        257,
+        null
+      ]
+    }
+  ],
+  "warning": "Cross-check at 12500 lb only. No extrapolation."
+}
