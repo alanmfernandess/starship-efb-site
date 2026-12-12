@@ -1,5 +1,5 @@
 """Gate A initial real HTTP integration; disposable CI only."""
-import base64, json, os, pathlib, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid, socket
+import base64, re, json, os, pathlib, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid, socket
 root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
@@ -15,9 +15,12 @@ api, db, anon, admin = [cfg[k] for k in ("API_URL","DB_URL","ANON_KEY","SERVICE_
 for url in (api,db):
     assert urllib.parse.urlsplit(url).hostname in ("localhost","127.0.0.1")
 def sql(s, url=db, env=None):
-    p = subprocess.run(["psql","-X",url,"-Atq","-v","ON_ERROR_STOP=1","-f","-"],
+    p = subprocess.run(["psql","-X",url,"-Atq","-v","ON_ERROR_STOP=1","-v","VERBOSITY=verbose","-f","-"],
                        input=s,text=True,capture_output=True,env=env,timeout=15)
-    assert p.returncode == 0, "fixture SQL failed"
+    if p.returncode:
+        m=re.search(r"(?:ERROR|FATAL):\s+([0-9A-Z]{5}):",p.stderr)
+        state=m.group(1) if m else "unknown"
+        raise AssertionError("fixture SQL failed SQLSTATE="+state)
     return p.stdout.strip()
 def http(url, payload=None, headers=None, method="POST", raw=None):
     data = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else None)
@@ -36,14 +39,19 @@ def ok(res):
     assert res[0]==200, "unexpected HTTP status "+str(res[0])
     return res[1]
 check("eleven local migrations",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
-sql((root/"docs/performance/rcp/f6-rpc-quota-admission.sql").read_text())
 password=secrets.token_hex(32)
-sql("alter role starship_gateway_experiment login password '"+password+"' nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 4;")
+# Create the dedicated login directly, relying on safe PostgreSQL role defaults.
+# No ALTER of superuser/replication/bypassrls attributes by the local stack owner.
+ddl=(root/"docs/performance/rcp/f6-rpc-quota-admission.sql").read_text()
+needle="create role starship_gateway_experiment nologin noinherit;"
+assert ddl.count(needle)==1
+sql(ddl.replace(needle,"create role starship_gateway_experiment login noinherit password '"+password+"' connection limit 4;"))
+check("dedicated login created in disposable DDL",True)
 parts=urllib.parse.urlsplit(db)
 login=urllib.parse.urlunsplit((parts.scheme,"starship_gateway_experiment@"+parts.hostname+":"+str(parts.port),parts.path,"",""))
 env={"PATH":os.environ["PATH"],"PGPASSWORD":password,"PGCONNECT_TIMEOUT":"2","GATEWAY_DB_URL":login,"GATEWAY_AUTH_URL":api,"GATEWAY_ANON_KEY":anon}
 check("actual restricted login",sql("select current_user||':'||session_user;",login,env)=="starship_gateway_experiment:starship_gateway_experiment")
-check("no privileged role membership or private table access",sql("""select not rolsuper and not rolcreaterole and not rolcreatedb and not rolbypassrls and not pg_has_role(current_user,'postgres','MEMBER') and not pg_has_role(current_user,'anon','MEMBER') and not pg_has_role(current_user,'authenticated','MEMBER') and not pg_has_role(current_user,'service_role','MEMBER') and not has_table_privilege(current_user,'starship_private.books','SELECT') from pg_roles where rolname=current_user;""",login,env)=="t")
+check("no privileged role membership or private table access",sql("""select not rolsuper and not rolcreaterole and not rolcreatedb and not rolbypassrls and not rolreplication and not rolinherit and rolconnlimit=4 and not pg_has_role(current_user,'postgres','MEMBER') and not pg_has_role(current_user,'anon','MEMBER') and not pg_has_role(current_user,'authenticated','MEMBER') and not pg_has_role(current_user,'service_role','MEMBER') and not has_table_privilege(current_user,'starship_private.books','SELECT') from pg_roles where rolname=current_user;""",login,env)=="t")
 server=subprocess.Popen(["python3",str(root/"docs/performance/rcp/f6-rpc-gateway.py")],env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
 try:
     port=int(server.stdout.readline().strip())
@@ -111,6 +119,27 @@ try:
         for s in connections:s.close()
     time.sleep(.2)
     check("service resumes after incomplete connections",ok(f5(a,"status"))["book"]==book)
+    expire()
+    flight="DEMO-GATE-A"
+    point=dict(utc="23:30",fuel=2500,event=False)
+    off=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="off",point=point))
+    again=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="off",point=point))
+    check("F6 exact write retry and peer read",off==again and ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))==ok(request("performance",a,"phase-read",tail="NDEMO",flight=flight)))
+    expire()
+    factor=ok(request("performance",c,"factor",tail="NDEMO",percent=2.3,revision=0))
+    check("independent synthetic book factor",factor["factor"]==2.3 and ok(f6(a))["factor"]==0)
+    expire()
+    before_reset=ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))
+    reset=ok(f5(a,"master-reset",generation=0))
+    check("F5-only reset preserves F6 points",reset["performanceGeneration"]==0 and ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))==before_reset)
+    full=ok(f5(a,"master-reset-all",generation=1))
+    check("full synthetic reset and book isolation",full["performanceGeneration"]==1 and ok(f6(c))["factor"]==2.3)
+    expire()
+    stale=request("performance",b,"factor",tail="NDEMO",percent=1,revision=0,performanceGeneration=0,regime="MNOP",calibrationProtocol=2)
+    check("stale generation does not write",stale[0]==200 and stale[1].get("performanceReset") is True)
+    expire()
+    ok(f5(a,"master-unlink"))
+    check("revoked peer rejected and other book retained",f6(b)[0]==400 and ok(f6(c))["factor"]==2.3)
     check("no experimental migration registered",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
     print("GATEWAY INITIAL INTEGRATION COMPLETE",flush=True)
 finally:
