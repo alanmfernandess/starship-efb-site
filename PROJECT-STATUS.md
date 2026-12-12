@@ -512,6 +512,16 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Gate A concluído, Gate B aberto, C–E pendentes, RCP bloqueado. Esforço restante A–E 60% (estimativa mantida; não é fração de testes). Próxima etapa restrita a pesquisa; preservar produção e PR Draft.
 
 
+
+## RCP — Gate B: diagnóstico de tentativas HTTP · 12/12/2026
+
+- Base 3f48a1c41489a8d0e7b1db1e809213fd406e17ba; alteração exclusivamente no fixture f6-gate-b-browser.mjs, commit 56e1d37465314f3e7f718dcebe4646b71af0fb03. Diff confirma 1 arquivo, +117/-7. Sem alteração de runtime, Service Worker funcional, workflow, critérios de produção ou dois TODOs de concorrência.
+- Nos trials origin-down, correlacionar uma chamada explícita de sync com contagem de invocações fetch (wrapper temporário, argumentos intactos, restauração em finally), eventos Playwright por aba e ID de requisição, POSTs recebidos pelo gateway mock, identificador local da conexão TCP e ordinal de requisição por socket (inclui OPTIONS). Logs limitados a eventos sintéticos, sem credenciais ou payload integral. Instrumentação pode afetar timing; não confundir observação com eliminação de corrida.
+- A asserção original de exatamente um POST adicional continua obrigatória: registra erro e permite as verificações subsequentes, mas reprova o trial via AggregateError ao final. Todos os POSTs observados no intervalo devem conter ação sync e IDs originais. Validação de retenção adiciona livro/cursor/geração, preserva credencial e geração de performance, sem fallback. Após reconexão original, controles independentes com novo ID sintético verificam 503 (um POST), gateway sem listener (zero POSTs), reconexão explícita (um POST e fila confirmada). A contagem fetch deve ser 1 por sync observado. Sem retry de aplicação ou modificação de headers. O mock não executa lógica real de banco; não prova admissão/execução exatamente uma vez.
+- Matriz original 5x3 e regressões anteriores intactas. Workflows [49011529145](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49011529145) (F6 isolated regression) e [49011529140](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49011529140) (browser regression), ambos head 56e1d37 e in_progress na consulta. Nenhum novo resultado declarado; confirmar logs, sintaxe/execução real, contagem de POSTs e controles. Se um ensaio não alcançar os controles por timeout, não inferir aprovação. Caso necessário separar controles HTTP em ensaio autônomo, preservando a matriz original.
+- Próxima etapa: confirmar resultados e interpretar relação fetch/eventos navegador/conexões; distinguir tentativa de transporte de execução de negócio. Avaliar efeito de conexão reutilizada versus nova se indicado pelo trace. Manter Gate B aberto, Gate A concluído, C–E pendentes, RCP bloqueado e estimativa de esforço restante A–E 60%. Main 1df4ae1, último deploy funcional 56e2114 e PR #6 Draft conforme última verificação; nenhuma operação de produção neste ciclo.
+
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
