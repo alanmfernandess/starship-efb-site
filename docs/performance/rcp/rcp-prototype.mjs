@@ -60,12 +60,13 @@ export function createRcpPrototype(raw,policy){
   const {zeroFuelWeightLb:z,tocFuelLb:f,descentFuelLb:d,minimumArrivalFuelLb:min,legs,maxStepNm=10}=input;
   if(![z,f,d,min,maxStepNm].every(finite)||z<=0||f<=0||d<0||min<0||maxStepNm<.1||maxStepNm>10||!Array.isArray(legs)||!legs.length||legs.length>1000)return bad("INVALID_ROUTE");
   let weight=z+f,levelBurn=0,transitionBurn=0,levelHours=0,transitionHours=0,distance=0,steps=0;
-  let previousAltitude=null;
+  let previousAltitude=input.tocAltitudeFt??null;
+  if(previousAltitude!==null&&(!finite(previousAltitude)||previousAltitude<0||previousAltitude>41000))return bad("INVALID_TOC_ALTITUDE");
   const partial=(reason,index,detail={})=>bad(reason,{legIndex:index,partial:{distanceNm:distance,levelBurnLb:levelBurn,transitionBurnLb:transitionBurn,levelHours,transitionHours,weightLb:weight},...detail});
   for(const [i,leg] of legs.entries()){
    if(!leg||typeof leg!=="object")return partial("INVALID_LEG",i);
    if(leg.kind==="transition"){
-    if(![leg.fuelLb,leg.hours,leg.toAltitudeFt].every(finite)||leg.fuelLb<0||leg.hours<0||leg.toAltitudeFt<0||leg.toAltitudeFt>41000||previousAltitude===null||i===legs.length-1)return partial("INVALID_TRANSITION",i);
+    if(![leg.fuelLb,leg.hours,leg.toAltitudeFt].every(finite)||leg.fuelLb<0||leg.hours<0||leg.toAltitudeFt<0||leg.toAltitudeFt>41000||previousAltitude===null)return partial("INVALID_TRANSITION",i);
     if(weight-leg.fuelLb<=z)return partial("FUEL_EXHAUSTED",i);
     weight-=leg.fuelLb;transitionBurn+=leg.fuelLb;transitionHours+=leg.hours;previousAltitude=leg.toAltitudeFt;continue;
    }

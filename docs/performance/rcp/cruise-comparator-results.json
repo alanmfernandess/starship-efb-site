@@ -1,0 +1,710 @@
+{
+  "base": "b7bfbcce9ad4fdabc8186a290197ec7d73a6b28c",
+  "execution": "Exact source evaluated remotely in JS isolate after removing module import/export syntax only. Node wrapper not executed.",
+  "tests": [
+    {
+      "name": "same OFP fuel/time basis and nominal comparison",
+      "pass": true
+    },
+    {
+      "name": "economy prefers higher projected arrival fuel",
+      "pass": true
+    },
+    {
+      "name": "speed prefers shorter enroute time",
+      "pass": true
+    },
+    {
+      "name": "unknown minimum prevents recommendation",
+      "pass": true
+    },
+    {
+      "name": "both below minimum",
+      "pass": true
+    },
+    {
+      "name": "one meets minimum, other below",
+      "pass": true
+    },
+    {
+      "name": "RCP transition band blocked, MNOP not claimed globally superior",
+      "pass": true
+    },
+    {
+      "name": "RCP quarantine explicitly reported",
+      "pass": true
+    },
+    {
+      "name": "metric OFP conversion exactly once",
+      "pass": true
+    },
+    {
+      "name": "same allowances for internal step climb",
+      "pass": true
+    },
+    {
+      "name": "first and terminal transitions preserved",
+      "pass": true
+    },
+    {
+      "name": "aircraft",
+      "pass": true
+    },
+    {
+      "name": "units",
+      "pass": true
+    },
+    {
+      "name": "mass",
+      "pass": true
+    },
+    {
+      "name": "duplicate TOC",
+      "pass": true
+    },
+    {
+      "name": "missing wind",
+      "pass": true
+    },
+    {
+      "name": "phase time",
+      "pass": true
+    },
+    {
+      "name": "negative fuel delta",
+      "pass": true
+    },
+    {
+      "name": "zero distance with allowance",
+      "pass": true
+    },
+    {
+      "name": "anti-ice both models, no ice accumulation assumption",
+      "pass": true
+    },
+    {
+      "name": "OFP input unchanged and factor not applied",
+      "pass": true
+    },
+    {
+      "name": "no extrapolation both outside domain",
+      "pass": true
+    },
+    {
+      "name": "tie at SL equal source nodes",
+      "pass": true
+    }
+  ],
+  "passed": 23,
+  "failed": 0,
+  "examples": {
+    "economy": {
+      "status": "RESEARCH_COMPARISON",
+      "objective": "economy",
+      "plan": {
+        "arrivalFuelLb": 1400,
+        "enrouteSeconds": 4800,
+        "levelPlanSeconds": 3600,
+        "levelDistanceNm": 300,
+        "levelPlanBurnLb": 950,
+        "transitionSeconds": 0,
+        "transitionBurnLb": 0,
+        "climbFuelLb": 200,
+        "descentFuelLb": 150,
+        "tocFuelLb": 2500,
+        "zeroFuelWeightLb": 11500,
+        "tocWeightLb": 14000
+      },
+      "minimumArrivalFuelLb": 500,
+      "results": [
+        {
+          "regime": "MNOP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1565.1540326638824,
+          "enrouteSeconds": 4455,
+          "levelBurnLb": 784.8459673361185,
+          "levelSeconds": 3255,
+          "vsPlanLb": 165.1540326638824,
+          "vsPlanSeconds": -345,
+          "reserveMarginLb": 1065.1540326638824,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "average": {
+            "gs": 331.7848480305448,
+            "fuelFlow": 868.0000000000001,
+            "tas": 311.7848480305448,
+            "torque": 80.00000000000001,
+            "isa": 0
+          },
+          "levels": [
+            {
+              "altitudeFt": 22000,
+              "minTorque": 80,
+              "maxTorque": 80,
+              "minFuelFlow": 868,
+              "maxFuelFlow": 868,
+              "minTas": 311,
+              "maxTas": 312.5696919346722,
+              "minGs": 331,
+              "maxGs": 332.5696919346722,
+              "minIsa": 0,
+              "maxIsa": 0,
+              "average": {
+                "gs": 331.7848480305448,
+                "fuelFlow": 868.0000000000001,
+                "tas": 311.7848480305448,
+                "torque": 80.00000000000001,
+                "isa": 0
+              }
+            }
+          ]
+        },
+        {
+          "regime": "RCP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1523.2428262439007,
+          "enrouteSeconds": 4350,
+          "levelBurnLb": 826.757173756103,
+          "levelSeconds": 3150,
+          "vsPlanLb": 123.24282624390071,
+          "vsPlanSeconds": -450,
+          "reserveMarginLb": 1023.2428262439007,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "steps": 30
+        }
+      ],
+      "delta": {
+        "rcpMinusMnopFuelLb": -41.91120641998168,
+        "rcpMinusMnopSeconds": -105
+      },
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MAX_ARRIVAL_FUEL",
+        "regimes": [
+          "MNOP"
+        ]
+      },
+      "limitations": [
+        "NOMINAL_MODELS_NO_PERF_FACTOR",
+        "RCP_NOT_APPROVED_FOR_RUNTIME",
+        "OFP_LEVELS_ONLY",
+        "RESERVE_CHECK_NOT_OPERATIONAL_APPROVAL",
+        "NONLEVEL_ALLOWANCES_FROM_OFP"
+      ]
+    },
+    "speed": {
+      "status": "RESEARCH_COMPARISON",
+      "objective": "speed",
+      "plan": {
+        "arrivalFuelLb": 1400,
+        "enrouteSeconds": 4800,
+        "levelPlanSeconds": 3600,
+        "levelDistanceNm": 300,
+        "levelPlanBurnLb": 950,
+        "transitionSeconds": 0,
+        "transitionBurnLb": 0,
+        "climbFuelLb": 200,
+        "descentFuelLb": 150,
+        "tocFuelLb": 2500,
+        "zeroFuelWeightLb": 11500,
+        "tocWeightLb": 14000
+      },
+      "minimumArrivalFuelLb": 500,
+      "results": [
+        {
+          "regime": "MNOP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1565.1540326638824,
+          "enrouteSeconds": 4455,
+          "levelBurnLb": 784.8459673361185,
+          "levelSeconds": 3255,
+          "vsPlanLb": 165.1540326638824,
+          "vsPlanSeconds": -345,
+          "reserveMarginLb": 1065.1540326638824,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "average": {
+            "gs": 331.7848480305448,
+            "fuelFlow": 868.0000000000001,
+            "tas": 311.7848480305448,
+            "torque": 80.00000000000001,
+            "isa": 0
+          },
+          "levels": [
+            {
+              "altitudeFt": 22000,
+              "minTorque": 80,
+              "maxTorque": 80,
+              "minFuelFlow": 868,
+              "maxFuelFlow": 868,
+              "minTas": 311,
+              "maxTas": 312.5696919346722,
+              "minGs": 331,
+              "maxGs": 332.5696919346722,
+              "minIsa": 0,
+              "maxIsa": 0,
+              "average": {
+                "gs": 331.7848480305448,
+                "fuelFlow": 868.0000000000001,
+                "tas": 311.7848480305448,
+                "torque": 80.00000000000001,
+                "isa": 0
+              }
+            }
+          ]
+        },
+        {
+          "regime": "RCP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1523.2428262439007,
+          "enrouteSeconds": 4350,
+          "levelBurnLb": 826.757173756103,
+          "levelSeconds": 3150,
+          "vsPlanLb": 123.24282624390071,
+          "vsPlanSeconds": -450,
+          "reserveMarginLb": 1023.2428262439007,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "steps": 30
+        }
+      ],
+      "delta": {
+        "rcpMinusMnopFuelLb": -41.91120641998168,
+        "rcpMinusMnopSeconds": -105
+      },
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MIN_ENROUTE_TIME",
+        "regimes": [
+          "RCP"
+        ]
+      },
+      "limitations": [
+        "NOMINAL_MODELS_NO_PERF_FACTOR",
+        "RCP_NOT_APPROVED_FOR_RUNTIME",
+        "OFP_LEVELS_ONLY",
+        "RESERVE_CHECK_NOT_OPERATIONAL_APPROVAL",
+        "NONLEVEL_ALLOWANCES_FROM_OFP"
+      ]
+    },
+    "hot": {
+      "status": "RESEARCH_COMPARISON",
+      "objective": "economy",
+      "plan": {
+        "arrivalFuelLb": 1400,
+        "enrouteSeconds": 4800,
+        "levelPlanSeconds": 3600,
+        "levelDistanceNm": 300,
+        "levelPlanBurnLb": 950,
+        "transitionSeconds": 0,
+        "transitionBurnLb": 0,
+        "climbFuelLb": 200,
+        "descentFuelLb": 150,
+        "tocFuelLb": 2500,
+        "zeroFuelWeightLb": 11500,
+        "tocWeightLb": 14000
+      },
+      "minimumArrivalFuelLb": 500,
+      "results": [
+        {
+          "regime": "MNOP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1652.8005159641089,
+          "enrouteSeconds": 4430,
+          "levelBurnLb": 697.1994840358846,
+          "levelSeconds": 3230,
+          "vsPlanLb": 252.80051596410885,
+          "vsPlanSeconds": -370,
+          "reserveMarginLb": 1152.8005159641089,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "average": {
+            "gs": 334.39412681743113,
+            "fuelFlow": 777.1313756058105,
+            "tas": 314.3941268174311,
+            "torque": 70.00000000000003,
+            "isa": 20
+          },
+          "levels": [
+            {
+              "altitudeFt": 26000,
+              "minTorque": 70,
+              "maxTorque": 70,
+              "minFuelFlow": 776.6666666666666,
+              "maxFuelFlow": 777.5962659787145,
+              "minTas": 313,
+              "maxTas": 315.78879793614357,
+              "minGs": 333,
+              "maxGs": 335.78879793614357,
+              "minIsa": 20,
+              "maxIsa": 20,
+              "average": {
+                "gs": 334.39412681743113,
+                "fuelFlow": 777.1313756058105,
+                "tas": 314.3941268174311,
+                "torque": 70.00000000000003,
+                "isa": 20
+              }
+            }
+          ]
+        },
+        {
+          "regime": "RCP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1667.992874851423,
+          "enrouteSeconds": 4540,
+          "levelBurnLb": 682.007125148572,
+          "levelSeconds": 3340,
+          "vsPlanLb": 267.99287485142304,
+          "vsPlanSeconds": -260,
+          "reserveMarginLb": 1167.992874851423,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "steps": 30
+        }
+      ],
+      "delta": {
+        "rcpMinusMnopFuelLb": 15.192358887314185,
+        "rcpMinusMnopSeconds": 110
+      },
+      "recommendation": {
+        "status": "OBJECTIVE_PREFERENCE",
+        "reason": "MAX_ARRIVAL_FUEL",
+        "regimes": [
+          "RCP"
+        ]
+      },
+      "limitations": [
+        "NOMINAL_MODELS_NO_PERF_FACTOR",
+        "RCP_NOT_APPROVED_FOR_RUNTIME",
+        "OFP_LEVELS_ONLY",
+        "RESERVE_CHECK_NOT_OPERATIONAL_APPROVAL",
+        "NONLEVEL_ALLOWANCES_FROM_OFP"
+      ]
+    },
+    "blocked": {
+      "status": "RESEARCH_COMPARISON",
+      "objective": "economy",
+      "plan": {
+        "arrivalFuelLb": 1400,
+        "enrouteSeconds": 4800,
+        "levelPlanSeconds": 3600,
+        "levelDistanceNm": 300,
+        "levelPlanBurnLb": 950,
+        "transitionSeconds": 0,
+        "transitionBurnLb": 0,
+        "climbFuelLb": 200,
+        "descentFuelLb": 150,
+        "tocFuelLb": 2500,
+        "zeroFuelWeightLb": 11500,
+        "tocWeightLb": 14000
+      },
+      "minimumArrivalFuelLb": 500,
+      "results": [
+        {
+          "regime": "MNOP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1372.8096263716889,
+          "enrouteSeconds": 4814,
+          "levelBurnLb": 977.1903736283116,
+          "levelSeconds": 3614,
+          "vsPlanLb": -27.190373628311136,
+          "vsPlanSeconds": 14,
+          "reserveMarginLb": 872.8096263716889,
+          "eligibility": "MEETS_INPUT_MINIMUM",
+          "average": {
+            "gs": 298.8182013263601,
+            "fuelFlow": 973.3408993368196,
+            "tas": 278.81820132636005,
+            "torque": 79.99999999999997,
+            "isa": 0
+          },
+          "levels": [
+            {
+              "altitudeFt": 11000,
+              "minTorque": 80,
+              "maxTorque": 80,
+              "minFuelFlow": 973.0152064175811,
+              "maxFuelFlow": 973.6666666666666,
+              "minTas": 278.1666666666667,
+              "maxTas": 279.4695871648378,
+              "minGs": 298.1666666666667,
+              "maxGs": 299.4695871648378,
+              "minIsa": 0,
+              "maxIsa": 0,
+              "average": {
+                "gs": 298.8182013263601,
+                "fuelFlow": 973.3408993368196,
+                "tas": 278.81820132636005,
+                "torque": 79.99999999999997,
+                "isa": 0
+              }
+            }
+          ]
+        },
+        {
+          "regime": "RCP",
+          "status": "NOT_EVALUATED",
+          "reason": "POWER_TRANSITION_UNRESOLVED",
+          "legIndex": 0,
+          "partial": {
+            "distanceNm": 0,
+            "levelBurnLb": 0,
+            "transitionBurnLb": 0,
+            "levelHours": 0,
+            "transitionHours": 0,
+            "weightLb": 14000
+          },
+          "sample": "start"
+        }
+      ],
+      "delta": null,
+      "recommendation": {
+        "status": "SOLE_ELIGIBLE_ESTIMATE",
+        "reason": "OTHER_NOT_EVALUATED",
+        "regimes": [
+          "MNOP"
+        ]
+      },
+      "limitations": [
+        "NOMINAL_MODELS_NO_PERF_FACTOR",
+        "RCP_NOT_APPROVED_FOR_RUNTIME",
+        "OFP_LEVELS_ONLY",
+        "RESERVE_CHECK_NOT_OPERATIONAL_APPROVAL",
+        "NONLEVEL_ALLOWANCES_FROM_OFP"
+      ]
+    },
+    "unknownMinimum": {
+      "status": "RESEARCH_COMPARISON",
+      "objective": "economy",
+      "plan": {
+        "arrivalFuelLb": 1400,
+        "enrouteSeconds": 4800,
+        "levelPlanSeconds": 3600,
+        "levelDistanceNm": 300,
+        "levelPlanBurnLb": 950,
+        "transitionSeconds": 0,
+        "transitionBurnLb": 0,
+        "climbFuelLb": 200,
+        "descentFuelLb": 150,
+        "tocFuelLb": 2500,
+        "zeroFuelWeightLb": 11500,
+        "tocWeightLb": 14000
+      },
+      "minimumArrivalFuelLb": null,
+      "results": [
+        {
+          "regime": "MNOP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1565.1540326638824,
+          "enrouteSeconds": 4455,
+          "levelBurnLb": 784.8459673361185,
+          "levelSeconds": 3255,
+          "vsPlanLb": 165.1540326638824,
+          "vsPlanSeconds": -345,
+          "reserveMarginLb": null,
+          "eligibility": "MINIMUM_UNKNOWN",
+          "average": {
+            "gs": 331.7848480305448,
+            "fuelFlow": 868.0000000000001,
+            "tas": 311.7848480305448,
+            "torque": 80.00000000000001,
+            "isa": 0
+          },
+          "levels": [
+            {
+              "altitudeFt": 22000,
+              "minTorque": 80,
+              "maxTorque": 80,
+              "minFuelFlow": 868,
+              "maxFuelFlow": 868,
+              "minTas": 311,
+              "maxTas": 312.5696919346722,
+              "minGs": 331,
+              "maxGs": 332.5696919346722,
+              "minIsa": 0,
+              "maxIsa": 0,
+              "average": {
+                "gs": 331.7848480305448,
+                "fuelFlow": 868.0000000000001,
+                "tas": 311.7848480305448,
+                "torque": 80.00000000000001,
+                "isa": 0
+              }
+            }
+          ]
+        },
+        {
+          "regime": "RCP",
+          "status": "RESEARCH_ESTIMATE",
+          "arrivalFuelLb": 1523.2428262439007,
+          "enrouteSeconds": 4350,
+          "levelBurnLb": 826.757173756103,
+          "levelSeconds": 3150,
+          "vsPlanLb": 123.24282624390071,
+          "vsPlanSeconds": -450,
+          "reserveMarginLb": null,
+          "eligibility": "MINIMUM_UNKNOWN",
+          "steps": 30
+        }
+      ],
+      "delta": {
+        "rcpMinusMnopFuelLb": -41.91120641998168,
+        "rcpMinusMnopSeconds": -105
+      },
+      "recommendation": {
+        "status": "NO_RECOMMENDATION",
+        "reason": "MINIMUM_UNKNOWN",
+        "regimes": []
+      },
+      "limitations": [
+        "NOMINAL_MODELS_NO_PERF_FACTOR",
+        "RCP_NOT_APPROVED_FOR_RUNTIME",
+        "OFP_LEVELS_ONLY",
+        "RESERVE_CHECK_NOT_OPERATIONAL_APPROVAL",
+        "NONLEVEL_ALLOWANCES_FROM_OFP"
+      ]
+    }
+  },
+  "prototypeRegression": {
+    "passed": 35,
+    "failed": 0,
+    "tests": [
+      {
+        "name": "all 617 candidate nodes exact; all 11 flagged nodes rejected",
+        "pass": true
+      },
+      {
+        "name": "eight-corner trilinear manual midpoint",
+        "pass": true
+      },
+      {
+        "name": "irregular ISA and weight coefficients",
+        "pass": true
+      },
+      {
+        "name": "low weight",
+        "pass": true
+      },
+      {
+        "name": "high weight",
+        "pass": true
+      },
+      {
+        "name": "cold extrapolation",
+        "pass": true
+      },
+      {
+        "name": "hot extrapolation",
+        "pass": true
+      },
+      {
+        "name": "negative altitude",
+        "pass": true
+      },
+      {
+        "name": "high altitude",
+        "pass": true
+      },
+      {
+        "name": "blank source cell",
+        "pass": true
+      },
+      {
+        "name": "missing interior vertex",
+        "pass": true
+      },
+      {
+        "name": "quarantine interpolation",
+        "pass": true
+      },
+      {
+        "name": "quarantine adjacent altitude",
+        "pass": true
+      },
+      {
+        "name": "transition",
+        "pass": true
+      },
+      {
+        "name": "cold edge",
+        "pass": true
+      },
+      {
+        "name": "NaN",
+        "pass": true
+      },
+      {
+        "name": "numeric strings",
+        "pass": true
+      },
+      {
+        "name": "exact boundary nodes need no rejected neighbors",
+        "pass": true
+      },
+      {
+        "name": "cold FL200 chart cross-check correctly blocked",
+        "pass": true
+      },
+      {
+        "name": "chart cross-check ISA 0",
+        "pass": true
+      },
+      {
+        "name": "chart cross-check ISA 37",
+        "pass": true
+      },
+      {
+        "name": "anti-ice relative torque and fuel, separate TAS penalty and IAS unknown",
+        "pass": true
+      },
+      {
+        "name": "ice with anti-ice off and invalid flags refused",
+        "pass": true
+      },
+      {
+        "name": "wind vector tail/head/cross",
+        "pass": true
+      },
+      {
+        "name": "midpoint integration conservation and reserve",
+        "pass": true
+      },
+      {
+        "name": "step convergence 10 / 5 / 1 NM",
+        "pass": true
+      },
+      {
+        "name": "transition accounting and explicit altitude changes",
+        "pass": true
+      },
+      {
+        "name": "reserve shortfall explicit, no hidden reserve addition",
+        "pass": true
+      },
+      {
+        "name": "route stops at rejected vertex, no global projection",
+        "pass": true
+      },
+      {
+        "name": "fuel exhaustion in descent",
+        "pass": true
+      },
+      {
+        "name": "GS invalid blocks route",
+        "pass": true
+      },
+      {
+        "name": "input immutability",
+        "pass": true
+      },
+      {
+        "name": "invalid dataset policy fails closed",
+        "pass": true
+      },
+      {
+        "name": "constant local fields synthetic exact analytical solution",
+        "pass": true
+      },
+      {
+        "name": "starting weight interpolation touching quarantined vertex fails closed",
+        "pass": true
+      }
+    ]
+  }
+}

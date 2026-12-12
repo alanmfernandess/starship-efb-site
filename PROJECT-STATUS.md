@@ -86,6 +86,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Interpolação trilinear, bloqueios, correções aproximadas de gelo, triângulo de vento e integrador TOC–TOD com entradas explícitas. Caso Speed ISA -30/12500/FL200 corretamente recusado por vértice em quarentena; dois demais casos concordam aproximadamente. Nenhuma recomendação ou adaptação OFP implementada. 0 pontos aprovados para F2.
 - Próximo passo: revisar protótipo, ampliar testes de domínio/trajetória, projetar comparador com MNOP e adaptação OFP, aprovar metodologia final e mockup antes de runtime. Bloqueios documentais e estabilização anterior persistem. Último deploy funcional 56e2114; banco inalterado.
 
+## RCP — comparador experimental MNOP × RCP · 11/12/2026 BRT
+
+- Base b7bfbcce9ad4fdabc8186a290197ec7d73a6b28c, branch research/rcp-prototype, PR #6 draft. Comparador offline e adaptação OFP em `docs/performance/rcp/cruise-comparator.mjs`; MNOP existente importado sem alterações. Protótipo RCP aceita transições iniciais/finais com orçamento do OFP. 23 novos testes + 35 grupos RCP de regressão executados remotamente, 58 aprovados, 0 falhas. Evidência e limitações em `cruise-comparator-results.json` e `cruise-comparator-report.md`; wrappers Node, OFPs reais e regressão integral pendentes.
+- Compara mesma missão nominal, mínimo de chegada explicitamente informado em lb (não inferido de plan_landing), sem PERF FACTOR, sem alteração de OFP. Objetivos economy/speed; empate experimental 1 lb/1 s; sem mínimo, sem recomendação. Único regime elegível não significa superioridade sobre o não avaliado. Estimativas de pesquisa não são autorização operacional. 0 pontos RCP aprovados para F2.
+- Próxima ação: revisar a metodologia, testar OFP real anonimizado e origem do mínimo, definir critérios finais e apresentar mockup CRT F2 para aprovação. Preservar F6 e validar regressão antes de integração e publicação. Pendências anteriores de fontes e estabilização permanecem. Main e último deploy funcional 56e2114 inalterados; sem migração.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
