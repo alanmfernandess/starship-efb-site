@@ -40,6 +40,11 @@
         null,
         242,
         257
+      ],
+      "recalibratedTasKt": [
+        null,
+        242,
+        257
       ]
     },
     {
@@ -51,6 +56,11 @@
         354
       ],
       "tasKt": [
+        246,
+        260,
+        273
+      ],
+      "recalibratedTasKt": [
         246,
         260,
         273
@@ -68,6 +78,11 @@
         263,
         279,
         282
+      ],
+      "recalibratedTasKt": [
+        263,
+        279,
+        282
       ]
     },
     {
@@ -79,6 +94,11 @@
         411
       ],
       "tasKt": [
+        275,
+        286,
+        282
+      ],
+      "recalibratedTasKt": [
         275,
         286,
         282
@@ -96,6 +116,11 @@
         290,
         302,
         286
+      ],
+      "recalibratedTasKt": [
+        290,
+        302,
+        286
       ]
     },
     {
@@ -107,6 +132,11 @@
         436
       ],
       "tasKt": [
+        306,
+        317,
+        286
+      ],
+      "recalibratedTasKt": [
         306,
         317,
         286
@@ -124,6 +154,11 @@
         324,
         324,
         279
+      ],
+      "recalibratedTasKt": [
+        324,
+        324,
+        279
       ]
     },
     {
@@ -135,6 +170,11 @@
         254
       ],
       "tasKt": [
+        341,
+        318,
+        257
+      ],
+      "recalibratedTasKt": [
         341,
         318,
         257
@@ -152,6 +192,11 @@
         336,
         313,
         null
+      ],
+      "recalibratedTasKt": [
+        336,
+        314,
+        null
       ]
     },
     {
@@ -163,6 +208,11 @@
         null
       ],
       "tasKt": [
+        null,
+        307,
+        null
+      ],
+      "recalibratedTasKt": [
         null,
         307,
         null
@@ -180,8 +230,90 @@
         null,
         257,
         null
+      ],
+      "recalibratedTasKt": [
+        null,
+        257,
+        null
       ]
     }
   ],
-  "warning": "Cross-check at 12500 lb only. No extrapolation."
+  "warning": "Cross-check at 12500 lb only. No extrapolation.",
+  "axisCalibration": {
+    "xTicks": [
+      [
+        240,
+        145
+      ],
+      [
+        250,
+        208
+      ],
+      [
+        260,
+        272
+      ],
+      [
+        270,
+        336
+      ],
+      [
+        280,
+        399
+      ],
+      [
+        290,
+        463
+      ],
+      [
+        320,
+        654
+      ],
+      [
+        330,
+        718
+      ],
+      [
+        340,
+        781
+      ],
+      [
+        350,
+        845
+      ]
+    ],
+    "yTicks": [
+      [
+        0,
+        1277
+      ],
+      [
+        5000,
+        1146
+      ],
+      [
+        10000,
+        1015
+      ],
+      [
+        20000,
+        752
+      ],
+      [
+        30000,
+        489
+      ]
+    ],
+    "xFit": {
+      "intercept": -1383.124197002142,
+      "slope": 6.365952890792293,
+      "maxAbsResidualPx": 0.36402569593133194
+    },
+    "yFit": {
+      "intercept": 1277.3189655172414,
+      "slope": -0.026270689655172413,
+      "maxAbsResidualPx": 0.38793103448273314
+    },
+    "method": "Native image grayscale threshold (<110), horizontal/vertical tick projections, ordinary least-squares fit of pixel coordinate against axis unit. Residual is grid calibration error only, not curve reading error. Original curve traces remain preliminary."
+  }
 }

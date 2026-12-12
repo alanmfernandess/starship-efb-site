@@ -74,6 +74,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - `docs/performance/rcp/`: 16 tabelas, 628 pontos, 32 combinações (ISA -30 a +37 °C, 11000–14500 lb), 8 grupos vazios, 2 cartas. Hashes e referências disponíveis registrados; imagens não republicadas. 7 discrepâncias IAS/TAS >8 kt, 4 flags adicionais; 11 em quarentena, 617 sem flags (não validados). `rcp-validated.json` bloqueia uso em runtime. Cartas amostradas manualmente, não digitalização metrológica definitiva.
 - Próxima ação: concluir segunda conferência independente, confirmar revisão/paginação/erratas, resolver flags e transições, refinar cartas e validar metodologia. Só então motor RCP e Cruise Optimizer, preservando MNOP e aprovando mockup antes de F2/F6. Não assumir equivalência de PERF FACTOR. Ver `rcp-validation.md` e `rcp-source.md`. Pendências de estabilização anteriores continuam abertas.
 
+## RCP — segunda leitura e proposta de modelagem · 12/12/2026
+
+- Base 16759fd839f22ccc5b7b75921e2f73f51d249bae. Segunda leitura manual pelo mesmo assistente: 2520 células IOAT/OAT/torque/IAS/TAS + 628 FF por motor, 0 divergências, oito grupos vazios. Nove hashes tabulares e dois de cartas conferidos contra arquivos originais. Dados brutos inalterados. Evidência e rotina de conferência em `docs/performance/rcp/rcp-second-reading.json` e `verify-second-reading.mjs`.
+- 11 nós em quarentena integral, sem errata confirmada; 617 candidatos apenas para protótipo offline; 0 aprovados para runtime. Calibração dos eixos refinada via projeções de pixels e ajuste linear; traçados continuam amostras preliminares. Referência complementar AFM p. 2-3/2-5 explica plausibilidade da mudança de regime de velocidade/potência; screenshot indisponível, edição do POM não confirmada. Proposta conservadora bloqueia intervalo aberto 10000–12000 ft e extrapolação no extremo frio; ver `rcp-model-proposal.md` para regras e casos de teste ainda não executados.
+- Próxima ação: aprovar critérios de exclusão/metodologia e tratamento da fonte incompleta para simulação; desenvolver protótipo offline e validar, sem modificar MNOP ou F2 até aprovação do mockup e testes. Revisão por outro revisor, páginas/edição/erratas, transição e rastreio gráfico definitivo permanecem pendentes. Deploy e banco inalterados; estabilização anterior continua aberta.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
