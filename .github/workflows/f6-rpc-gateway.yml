@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/f6-rpc-gateway.yml'
       - 'docs/performance/rcp/f6-rpc-gateway*'
+      - 'docs/performance/rcp/f6-gate-b-client.mjs'
+      - 'data-card/logbook-sync.js'
       - 'docs/performance/rcp/f6-rpc-quota-admission.sql'
 permissions:
   contents: read
