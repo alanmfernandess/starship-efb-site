@@ -296,6 +296,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Decisões de implementação: cooldown conservador por Data API inteira (não por RPC), fallback fixo de 60 s, mínimo 1 s; não é rate limiter server-side, nem mecanismo de exclusão mútua entre abas. Requisições já iniciadas podem terminar; relógio/armazenamento do cliente podem ser alterados, e abas concorrentes não têm atomicidade garantida. Não confundir proteção cooperativa com proteção contra abuso. Sem cotas server-side escolhidas. Próximo: confirmar CI; avaliar arquitetura de proteção efetivamente não contornável para RPCs, compatibilidade de clientes legados, quota persistente/atômica e respostas 429, sem aplicar produção. Gates de backup privado, quiescência, Safari/iOS e rollout permanecem pendentes.
 - Main 1df4ae1, deploy funcional 56e2114, PR #6 Draft e RCP bloqueado. Evidência anterior integrada bc66df1 (PostgreSQL 59/59, catálogo 13/13 e 178/178, HTTP/Auth 15/15, hardening 16/16, backup 18/18) preservada. Não executar db push/repair ou alterar produção.
 
+
+### Confirmação CI do backoff
+
+- Commit 9199edda1d43ea3c409060c3fdd9e5467f8858b3: [48989195834](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48989195834), job 150679567978, completed/success; Node 73/73 (56 anteriores + 17 novos, todos confirmados nos logs), suítes complementares JS aprovadas, PostgreSQL 59/59, catálogo 13 categorias/178 entradas, rollback e segurança concluídos. [48989195807](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48989195807), job 150679568085, completed/success, Chromium 12/12 grupos. Gate de backoff cliente aprovado no escopo dos ensaios; não é teste de rate limiting real no servidor nem de Safari/iOS.
+- Próximo ciclo: projetar e testar proteção server-side contra abuso, sem implantação em produção; preservar acesso legítimo e analisar transição dos clientes legados, possibilidade de contornar controles, persistência/atomicidade e limites. Etapa 07.11 permanece aberta quanto à proteção server-side. Iniciar novo chat no projeto Starship EFB a partir deste registro, pois o contexto acumulado já exige compactação. Main 1df4ae1, PR #6 Draft, deploy 56e2114, RCP bloqueado; nenhuma alteração live neste ciclo.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
