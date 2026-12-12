@@ -408,6 +408,14 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Estimativa A–E restante ~65%, 1/5 gates formalmente aprovados. Gate B em execução, etapa 07.11 parcial e RCP independente bloqueado. Main/deploy 1df4ae1/56e2114 preservados; nenhuma ação live.
 
 
+
+## RCP — Gate B: Chromium, abas e atualização do shell · 12/12/2026
+
+- CI [49000793166](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49000793166), job 150716814204, SUCCESS, checkout cfe9fb5c356de155b68884f062b987afcf1e7345; Node 90/90, PostgreSQL/complementar e catálogo 13 categorias/178 entradas aprovados. CI [49000793170](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49000793170), job 150716814020, ainda in_progress na última consulta, stack iniciada, teste HTTP em curso. Não declarar equivalência real ainda.
+- Incrementos 259aad716dea9adc831464e7d3dee7b93bf286c8 e 8a01b86fea4e9081e84af17f94990998d7242686: f6-gate-b-browser.mjs e execução no workflow Chromium existente. Harness isolado em staging descartável, usa módulo cliente e service worker reais, localStorage/duas abas reais, transporte HTTP simulado via Playwright. Cenários: cooldown compartilhado, 503 com mensagem enganosa não desvincula nem faz fallback; segunda versão sintética do shell elimina cache antigo sem garantir convergência de aba ativa; reload offline preserva fila/credencial/geração; reconnect com mesmos IDs; expiração de pareamento. Restaura staging ao sair. Nenhuma mudança em UI ou runtime. Testes ainda não executados/conferidos; não equivalem a navegador com backend real, Safari/iOS, nem demonstram segurança de escrita concorrente em duas abas (pendência específica).
+- Próxima ação: confirmar CI HTTP e Chromium; corrigir fixture/contrato se necessário. Verificar concorrência real de abas e, se relevante, lacunas de compatibilidade, sem perda de filas. Somente encerrar B após evidências de todos os critérios. Estimativa A–E restante ~65%, 1/5 gates aprovados; RCP bloqueado, 07.11 parcial. Main/deploy 1df4ae1/56e2114 intocados. Sem migração/produção.
+
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
