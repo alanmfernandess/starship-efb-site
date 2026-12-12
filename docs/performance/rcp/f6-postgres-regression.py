@@ -47,7 +47,7 @@ assert len(formal_files)==1, "exactly one formal F6 migration required"
 formal=formal_files[0]
 candidate=ROOT/"docs/performance/rcp/f6-regime-migration-candidate.sql"
 assert formal.read_bytes()==candidate.read_bytes(), "formal migration differs from validated candidate"
-baseline_files=sorted(f for f in migration_dir.glob("*.sql") if f!=formal)
+baseline_files=sorted(f for f in migration_dir.glob("*.sql") if f!=formal and not f.name.endswith("_f6_legacy_sequence_hardening.sql"))
 assert len(baseline_files)==9 and formal.name>baseline_files[-1].name, "unexpected migration chain"
 for f in baseline_files:
     run(file=f)

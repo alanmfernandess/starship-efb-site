@@ -31,7 +31,7 @@ jobs:
           supabase init
           mkdir -p supabase/migrations
           cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
-          test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 10
+          test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 11
           supabase start > "$RUNNER_TEMP/starship-backup-start.log" 2>&1 || { echo "Local source start failed"; exit 1; }
       - name: Logical backup and restore in independently initialized target
         shell: bash
@@ -115,8 +115,13 @@ jobs:
           assert pathlib.Path.cwd()==source and not target.exists() and not archive.exists()
           formal="20261212042611_f6_regime_mnop_partition.sql"
           expected_versions=sorted(p.name.split("_",1)[0] for p in (source/"supabase/migrations").glob("*.sql"))
-          check("source includes ten local migrations",len(expected_versions)==10 and history()==expected_versions)
+          check("source includes eleven local migrations",len(expected_versions)==11 and history()==expected_versions)
           check("formal bytes match validated candidate",(source/"supabase/migrations"/formal).read_bytes()==(root/"docs/performance/rcp/f6-regime-migration-candidate.sql").read_bytes())
+          hardening="20261212145633_f6_legacy_sequence_hardening.sql"
+          check("hardening bytes match validated candidate",(source/"supabase/migrations"/hardening).read_bytes()==(root/"docs/performance/rcp/f6-legacy-sequence-hardening-candidate.sql").read_bytes())
+          def hardened():
+              return psql("select not has_sequence_privilege('anon','public.starship_logbook_changes_sequence_seq','SELECT,USAGE,UPDATE') and not has_sequence_privilege('authenticated','public.starship_logbook_changes_sequence_seq','SELECT,USAGE,UPDATE')")=="t"
+          assert hardened()
           u1,t1,e1,p1=account()
           u2,t2,e2,p2=account()
           route="/rest/v1/starship_logbook_changes"
@@ -229,6 +234,10 @@ jobs:
           new=change()
           r=device(A,"sync",generation=0,changes=[new],cursor=0)
           check("post-restore identity sequence permits new F5 writes",len(r["rows"])==len(old)+1 and r["rows"][-1]["sequence"]>old[-1]["sequence"] and sync(C)==expected[5])
+          check("restored legacy sequence ACL remains restricted",hardened())
+          nu,nt,_,_=account()
+          legacy_row=add(nt)[0]
+          check("restored hardened legacy identity supports new authenticated INSERT RETURNING",legacy_row["owner_id"]==nu and legacy_row["sequence"]>max(row["sequence"] for token in (nt1,nt2) for row in http(route,token=token)))
           print("RECOVERY METRICS restore_seconds",round(restore_seconds,3),"outage_to_verified_seconds",round(time.monotonic()-outage_start,3),"synthetic_rows_lost",0,flush=True)
           archive.unlink()
           print("BACKUP RESTORE REGRESSION COMPLETE",flush=True)

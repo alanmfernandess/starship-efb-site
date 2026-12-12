@@ -32,7 +32,7 @@ jobs:
           supabase init
           mkdir -p supabase/migrations
           for f in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
-            case "$f" in *_f6_regime_mnop_partition.sql) ;; *) cp "$f" supabase/migrations/ ;; esac
+            case "$f" in *_f6_regime_mnop_partition.sql|*_f6_legacy_sequence_hardening.sql) ;; *) cp "$f" supabase/migrations/ ;; esac
           done
           test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 9
           supabase start --help
