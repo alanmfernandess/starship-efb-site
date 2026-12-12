@@ -80,6 +80,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - 11 nós em quarentena integral, sem errata confirmada; 617 candidatos apenas para protótipo offline; 0 aprovados para runtime. Calibração dos eixos refinada via projeções de pixels e ajuste linear; traçados continuam amostras preliminares. Referência complementar AFM p. 2-3/2-5 explica plausibilidade da mudança de regime de velocidade/potência; screenshot indisponível, edição do POM não confirmada. Proposta conservadora bloqueia intervalo aberto 10000–12000 ft e extrapolação no extremo frio; ver `rcp-model-proposal.md` para regras e casos de teste ainda não executados.
 - Próxima ação: aprovar critérios de exclusão/metodologia e tratamento da fonte incompleta para simulação; desenvolver protótipo offline e validar, sem modificar MNOP ou F2 até aprovação do mockup e testes. Revisão por outro revisor, páginas/edição/erratas, transição e rastreio gráfico definitivo permanecem pendentes. Deploy e banco inalterados; estabilização anterior continua aberta.
 
+## RCP — protótipo offline · 11/12/2026 BRT
+
+- Base 1df4ae1cea063d0d08826d96f08dd31ed6e567bf. Branch de pesquisa `research/rcp-prototype`: implementação isolada em `docs/performance/rcp/` e evidências; não integrada ao runtime. 35 grupos de teste executados em JavaScript remoto, zero falhas, incluindo 617 nós candidatos e 11 rejeições. Wrapper Node e regressão integral local pendentes. Ver `rcp-prototype-report.md`. Não confundir branch ou teste isolado com produção.
+- Interpolação trilinear, bloqueios, correções aproximadas de gelo, triângulo de vento e integrador TOC–TOD com entradas explícitas. Caso Speed ISA -30/12500/FL200 corretamente recusado por vértice em quarentena; dois demais casos concordam aproximadamente. Nenhuma recomendação ou adaptação OFP implementada. 0 pontos aprovados para F2.
+- Próximo passo: revisar protótipo, ampliar testes de domínio/trajetória, projetar comparador com MNOP e adaptação OFP, aprovar metodologia final e mockup antes de runtime. Bloqueios documentais e estabilização anterior persistem. Último deploy funcional 56e2114; banco inalterado.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
