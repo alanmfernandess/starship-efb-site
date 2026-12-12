@@ -3,6 +3,9 @@
 -- All pre-existing rows are routed to the MNOP partition; actual regime is still classified from sample JSON.
 -- RCP rows are impossible until a separate approved migration changes these gates.
 begin;
+-- Per-book writer fence; no public activation path, no RCP enablement.
+alter table starship_private.books
+  add column calibration_v2_required boolean not null default false;
 alter table starship_private.performance_factors
   add column regime text not null default 'MNOP',
   add constraint performance_factors_rcp_gate check (regime='MNOP');
@@ -45,6 +48,7 @@ declare
   v_previous_elapsed integer;
   v_previous_fuel numeric;
   v_generation bigint;
+  v_calibration_v2_required boolean;
   v_regime text := case when p ? 'regime' then p->>'regime' else 'MNOP' end;
   v_protocol text := case when p ? 'calibrationProtocol' then p->>'calibrationProtocol' else '1' end;
   v_saved_sample jsonb;
@@ -59,7 +63,8 @@ begin
       d.secret=sha256(convert_to(p->>'secret','UTF8')) and d.revoked_at is null) then
     raise exception 'DEVICE REVOKED';
   end if;
-  select b.performance_generation into v_generation from starship_private.books b where b.id=v_book;
+  select b.performance_generation,b.calibration_v2_required
+    into v_generation,v_calibration_v2_required from starship_private.books b where b.id=v_book;
   -- Before the first full reset, unchanged older clients remain compatible.
   -- After a full reset, reject all stale writes under the same per-book lock.
   if v_action in ('phase-set','phase-correct','save','factor','factor-master-reset')
@@ -70,6 +75,15 @@ begin
   -- RCP remains locked. Legacy requests are routed to MNOP only.
   if v_protocol is null or v_protocol not in ('1','2') then raise exception 'INVALID CALIBRATION PROTOCOL'; end if;
   if v_regime is distinct from 'MNOP' then raise exception 'RCP NOT QUALIFIED OR INVALID REGIME'; end if;
+  -- Checked under the existing book lock, after device and generation checks.
+  -- A future privileged transition must take this same lock; never infer from F2.
+  if v_calibration_v2_required and v_action in ('save','factor','factor-master-reset') then
+    if v_protocol is distinct from '2' or p->>'regime' is distinct from 'MNOP'
+      or p->>'performanceGeneration' is distinct from v_generation::text then
+      raise exception 'CALIBRATION UPGRADE REQUIRED'; end if;
+    if v_action in ('factor','factor-master-reset') and p->>'revision' is null then
+      raise exception 'REFRESH ACTIVE FACTOR'; end if;
+  end if;
   if v_protocol='2' and v_action in ('read','save','factor','factor-master-reset')
     and p->>'regime' is distinct from 'MNOP' then raise exception 'CONFIRM CALIBRATION REGIME'; end if;
   if v_action = 'aircraft-list' then

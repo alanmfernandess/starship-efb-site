@@ -322,6 +322,45 @@ try:
 finally:
     run(f"grant usage,select,update on sequence {seq} to anon,authenticated")
 
+# R4: exercise the private per-book fence while RCP remains physically blocked.
+# Only disposable synthetic books; no public activation endpoint.
+G,H="5"*64,"6"*64
+bookG=device(G,"create",recovery="7"*64)["book"]
+check("R4 two devices one fenced book",device(H,"recover",recovery="7"*64)["book"]==bookG)
+point(G,"off","23:30",2500)
+point(G,"toc","00:00",2200)
+perf(G,"save",id=id1,sample=legacy)
+initial=perf(G,"factor",percent=1,revision=0)
+check("R4 fence defaults off",run(f"select not calibration_v2_required from starship_private.books where id='{bookG}'::uuid")=="t")
+run(f"begin; select pg_advisory_xact_lock(hashtextextended('{bookG}'::text,0)); update starship_private.books set calibration_v2_required=true where id='{bookG}'::uuid; commit;")
+for action,kw in [
+    ("save",dict(id=id2,sample=legacy)),
+    ("save",dict(id=id1,sample=legacy)),
+    ("factor",dict(percent=2,revision=initial["revision"])),
+    ("factor-master-reset",dict(revision=initial["revision"])),
+]:
+    perf(H,action,error="CALIBRATION UPGRADE REQUIRED",**kw)
+check("R4 legacy writes and retries leave existing rows and revisions intact",perf(G,"read")==initial)
+perf(H,"factor",percent=2,revision=initial["revision"],regime="MNOP",calibrationProtocol=2,error="CALIBRATION UPGRADE REQUIRED")
+perf(H,"factor",percent=2,**v2,error="REFRESH ACTIVE FACTOR")
+perf(H,"factor-master-reset",**v2,error="REFRESH ACTIVE FACTOR")
+accepted=perf(H,"save",id=id2,sample=confirmed,**v2)
+check("R4 explicit v2 save and exact retry preserved",len(accepted["rows"])==2 and perf(G,"save",id=id2,sample=confirmed,**v2)==accepted)
+perf(H,"save",id=id2,sample=dict(confirmed,endFuel=1499),**v2,error="SAMPLE ID CONFLICT")
+new_factor=perf(H,"factor",percent=1.5,revision=initial["revision"],**v2)
+check("R4 v2 factor and reset work under fence",perf(G,"factor-master-reset",revision=new_factor["revision"],**v2)["revision"]>new_factor["revision"])
+perf(G,"read",regime="RCP",calibrationProtocol=2,error="RCP NOT QUALIFIED")
+check("R4 other book remains compatible",perf(C,"read")["factor"]==2.3 and run(f"select not calibration_v2_required from starship_private.books where id='{bookC}'::uuid")=="t")
+check("R4 legacy cannot toggle private fence",run("select not has_column_privilege('anon','starship_private.books','calibration_v2_required','UPDATE') and not has_column_privilege('authenticated','starship_private.books','calibration_v2_required','UPDATE')")=="t")
+point(G,"tod","01:00",1400)
+check("R4 legacy flight points remain shared and readable",len(perf(H,"aircraft-flights")["flights"])==1)
+device(G,"master-reset-all",generation=0)
+check("R4 full synthetic reset preserves fence",run(f"select calibration_v2_required from starship_private.books where id='{bookG}'::uuid")=="t")
+perf(H,"factor",percent=1,revision=0,performanceGeneration=1,error="CALIBRATION UPGRADE REQUIRED")
+# Rehearse rollback only with RCP blocked and fences explicitly deactivated.
+run(f"begin; select pg_advisory_xact_lock(hashtextextended('{bookG}'::text,0)); update starship_private.books set calibration_v2_required=false where id='{bookG}'::uuid; commit;")
+check("R4 rollback precondition no enabled fences",run("select not exists(select 1 from starship_private.books where calibration_v2_required)")=="t")
+
 # Rollback rehearsal with new v2 data, legacy rows, factors and reset tombstones.
 F="3"*64
 bookF=device(F,"create",recovery="4"*64)["book"]
@@ -336,7 +375,7 @@ perf(F,"factor",tail=OTHER,percent=0.5,revision=0,**v2)
 tables=("books","changes","devices","pairings","performance_factors","performance_factor_resets","performance_flights","performance_samples")
 def data_snapshot():
     return {t:run(f"""select coalesce(jsonb_agg(j order by j::text),'[]'::jsonb)
-        from (select to_jsonb(x)-'regime' j from starship_private.{t} x) a""") for t in tables}
+        from (select to_jsonb(x)-'regime'-'calibration_v2_required' j from starship_private.{t} x) a""") for t in tables}
 before_rollback=data_snapshot()
 expected_read=perf(F,"read",**v2)
 rollback_check("precondition: only MNOP physical partition exists",run("""select
@@ -353,6 +392,7 @@ alter table starship_private.performance_factor_resets drop column regime;
 alter table starship_private.performance_factor_resets add primary key (book,tail);
 alter table starship_private.performance_factors drop column regime;
 alter table starship_private.performance_samples drop column regime;
+alter table starship_private.books drop column calibration_v2_required;
 """
 # Exercise an intentional late failure and confirm DDL/data atomicity.
 run("begin; "+inverse+" select 1/0; commit;",error="division by zero")
