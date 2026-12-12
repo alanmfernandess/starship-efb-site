@@ -14,19 +14,53 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
       paired: !!data.book, pairing, waiting: waiting?.challenge, recovery: data.book ? data.setupRecovery : '', owner: data.owner, available: !!config?.key });
   }
 
+  // Keep throttling metadata separate from operational data. Data API routes
+  // share a cooldown because the server may enforce a project-wide quota.
+  // Auth is independent; never automatically replay a rejected operation.
+  const cooldowns = { auth: 0, data: 0 };
+  const cooldownKey = scope => 'starship.efb.rate-limit.v1.' + config.url + '.' + scope;
+  function cooldownUntil(scope) {
+    try {
+      const saved = Number(localStorage.getItem(cooldownKey(scope)));
+      if (Number.isSafeInteger(saved) && saved > cooldowns[scope]) cooldowns[scope] = saved;
+    } catch { /* In-memory protection remains active when storage is unavailable. */ }
+    return cooldowns[scope];
+  }
+  function deferRequests(scope, response) {
+    const now = Date.now();
+    const retry = response.headers?.get('Retry-After')?.trim() ?? '';
+    let delay = 60000; // Conservative fallback when Retry-After is absent or not exposed by CORS.
+    if (/^\d+$/.test(retry)) {
+      const ms = Number(retry) * 1000;
+      if (Number.isSafeInteger(ms) && Number.isSafeInteger(now + ms)) delay = ms;
+    } else if (/GMT$/i.test(retry)) {
+      const at = Date.parse(retry);
+      if (Number.isSafeInteger(at)) delay = Math.max(0, at - now);
+    }
+    const until = Math.max(cooldownUntil(scope), now + Math.max(1000, delay));
+    cooldowns[scope] = until;
+    try { localStorage.setItem(cooldownKey(scope), String(until)); }
+    catch { /* Do not lose queued records or hide the throttling error. */ }
+  }
+
   async function request(path, { token, method = 'GET', body, prefer } = {}) {
     if (!config?.key) throw new Error('SYNC UNAVAILABLE');
+    const scope = path.startsWith('/auth/v1/') ? 'auth' : 'data';
+    if (Date.now() < cooldownUntil(scope)) throw new Error('TRY AGAIN LATER');
     const response = await fetch(config.url + path, {
       method, headers: { apikey: config.key, ...(token && { Authorization: 'Bearer ' + token }),
         ...(body && { 'Content-Type': 'application/json' }), ...(prefer && { Prefer: prefer }) },
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
     });
+    if (response.status === 429) {
+      deferRequests(scope, response);
+      throw new Error('TRY AGAIN LATER');
+    }
     if (!response.ok) {
       if (path.startsWith('/rest/v1/rpc/starship_')) {
         const { message } = await response.json();
         if (/^[A-Z ]{3,48}$/.test(message ?? '')) throw new Error(message);
       }
-      if (response.status === 429) throw new Error('TRY AGAIN LATER');
       if (path === '/auth/v1/otp') throw new Error('SIGN-IN EMAIL UNAVAILABLE');
       throw new Error('REQUEST FAILED');
     }
