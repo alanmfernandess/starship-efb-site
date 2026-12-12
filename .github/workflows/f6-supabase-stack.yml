@@ -1,0 +1,180 @@
+name: F6 disposable Supabase stack
+on:
+  push:
+    branches: [research/rcp-prototype]
+    paths:
+      - '.github/workflows/f6-supabase-stack.yml'
+      - 'supabase/migrations/**'
+permissions:
+  contents: read
+jobs:
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.4.0'
+      - name: Initialize independent local stack with historical Git baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_PASSWORD:-}"
+          test -z "${SUPABASE_PROJECT_ID:-}"
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          mkdir "$RUNNER_TEMP/starship-stack"
+          cd "$RUNNER_TEMP/starship-stack"
+          supabase --version
+          supabase init
+          mkdir -p supabase/migrations
+          for f in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            case "$f" in *_f6_regime_mnop_partition.sql) ;; *) cp "$f" supabase/migrations/ ;; esac
+          done
+          test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 9
+          supabase start --help
+          supabase migration up --help
+          supabase migration list --help
+          supabase status --help
+          supabase stop --help
+          # Do not print ephemeral keys in the job log.
+          supabase start > "$RUNNER_TEMP/starship-stack-start.log" 2>&1 || { echo "Local stack start failed"; exit 1; }
+      - name: Real Auth, JWT, PostgREST and staged migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/starship-stack"
+          python3 - <<'PY'
+          import json, os, pathlib, secrets, shlex, subprocess, urllib.error, urllib.request, urllib.parse, uuid
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          assert os.environ.get("GITHUB_ACTIONS") == "true"
+          assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
+          assert pathlib.Path.cwd().parent == pathlib.Path(os.environ["RUNNER_TEMP"])
+          assert not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_PASSWORD","SUPABASE_PROJECT_ID"))
+          status = subprocess.check_output(["supabase","status","--env","--output-format","text"], text=True)
+          cfg = {}
+          for line in status.splitlines():
+              if "=" in line:
+                  key, value = line.split("=",1)
+                  if key in ("API_URL","DB_URL","ANON_KEY","SERVICE_ROLE_KEY"):
+                      cfg[key] = shlex.split(value)[0]
+          api, db = cfg["API_URL"], cfg["DB_URL"]
+          for address in (api,db):
+              assert urllib.parse.urlsplit(address).hostname in ("127.0.0.1","localhost"), "Nonlocal endpoint"
+          anon, admin = cfg["ANON_KEY"], cfg["SERVICE_ROLE_KEY"]
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def http(path, method="GET", body=None, key=anon, token=None, expected=None, headers=None):
+              assert path.startswith("/") and not path.startswith("//")
+              h = {"apikey":key,"Authorization":"Bearer "+(token or key),"Content-Type":"application/json"}
+              h.update(headers or {})
+              req = urllib.request.Request(api.rstrip("/")+path, data=None if body is None else json.dumps(body).encode(), headers=h, method=method)
+              try:
+                  with opener.open(req, timeout=30) as r:
+                      code, raw = r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  code, raw = e.code, e.read()
+              try: data=json.loads(raw) if raw else None
+              except ValueError: data=None
+              if expected is None:
+                  assert 200 <= code < 300, f"{method} {path.split('?')[0]}: HTTP {code}"
+              elif isinstance(expected,str):
+                  assert 400 <= code < 500 and expected in str(data), f"Expected application rejection {expected}, HTTP {code}"
+              else:
+                  assert code in expected, f"Expected rejection, HTTP {code}"
+              return data
+          def check(label, condition):
+              assert condition, label
+              print("STACK PASS",label,flush=True)
+          def psql(sql):
+              env={k:v for k,v in os.environ.items() if not k.startswith("PG")}
+              return subprocess.check_output(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-c",sql],env=env,text=True).strip()
+          def history():
+              return psql("select version from supabase_migrations.schema_migrations order by version").splitlines()
+          def account():
+              email=uuid.uuid4().hex+"@example.com"
+              password=secrets.token_urlsafe(24)
+              user=http("/auth/v1/admin/users","POST",dict(email=email,password=password,email_confirm=True),key=admin)
+              session=http("/auth/v1/token?grant_type=password","POST",dict(email=email,password=password))
+              assert session["user"]["id"]==user["id"]
+              return user["id"],session["access_token"]
+          # Resolve actual RPC argument names from the local catalog, not from remote configuration.
+          def rpc_arg(name):
+              value=psql("select proargnames[1] from pg_proc where oid=('public."+name+"(jsonb)')::regprocedure")
+              assert value and value.isidentifier()
+              return value
+          def rpc(name,payload,token=None,expected=None):
+              return http("/rest/v1/rpc/"+name,"POST",{rpc_arg(name):payload},token=token,expected=expected)
+          def device(secret,action,token=None,expected=None,**kw):
+              return rpc("starship_logbook_device",dict(secret=secret,action=action,**kw),token,expected)
+          def perf(secret,action,token=None,expected=None,**kw):
+              return rpc("starship_aircraft_performance",dict(secret=secret,action=action,tail="NDEMO",**kw),token,expected)
+          formal="20261212042611_f6_regime_mnop_partition.sql"
+          local=pathlib.Path("supabase/migrations")
+          expected_versions=sorted(p.name.split("_",1)[0] for p in local.glob("*.sql"))
+          check("CLI baseline history has exactly nine local versions",len(expected_versions)==9 and history()==expected_versions)
+          subprocess.run(["supabase","migration","list"],check=True)
+          u1,t1=account()
+          u2,t2=account()
+          check("real Auth login issues distinct JWT identities",u1!=u2 and t1!=t2)
+          route="/rest/v1/starship_logbook_changes"
+          def add(token):
+              key=str(uuid.uuid4())
+              return http(route,"POST",dict(change_id=str(uuid.uuid4()),report_key=key,payload=dict(key=key)),token=token,headers={"Prefer":"return=representation"})
+          check("authenticated legacy insert and identity RETURNING",len(add(t1))==1 and len(add(t2))==1)
+          check("RLS isolates two real JWT owners", [x["owner_id"] for x in http(route,token=t1)]==[u1] and [x["owner_id"] for x in http(route,token=t2)]==[u2])
+          http(route,expected=(401,403))
+          http(route,token="invalid.jwt.signature",expected=(401,403))
+          http("/rest/v1/performance_samples",headers={"Accept-Profile":"starship_private"},expected=(401,403,404,406))
+          check("anonymous legacy table, forged JWT and private schema denied",True)
+          A,B,C,R,S=[secrets.token_hex(32) for _ in range(5)]
+          book=device(A,"create",recovery=R)["book"]
+          check("two HTTP devices share one book; third isolated",device(B,"recover",recovery=R,token=t1)["book"]==book and device(C,"create",recovery=S,token=t2)["book"]!=book)
+          flight="123/KAAA/KBBB/NDEMO"
+          for stage,utc,fuel in [("off","23:30",2500),("toc","00:00",2200)]:
+              perf(A,"phase-set",flight=flight,stage=stage,point=dict(utc=utc,fuel=fuel,event=False))
+          legacy=dict(tail="NDEMO",flight=flight,basis="BEECHCRAFT MNOP · 1600 RPM · EFB V1",profile="BLACK SQUARE STARSHIP",start="00:05",end="00:25",startFuel=2100,endFuel=1800,rpm=1600,stable=True)
+          id1,id2=str(uuid.uuid4()),str(uuid.uuid4())
+          old=perf(A,"save",id=id1,sample=legacy)
+          factor=perf(A,"factor",percent=1.2,revision=0)
+          source=root/"supabase/migrations"/formal
+          assert source.read_bytes()==(root/"docs/performance/rcp/f6-regime-migration-candidate.sql").read_bytes()
+          (local/formal).write_bytes(source.read_bytes())
+          # CLI v3 defaults to the local stack; this temporary directory was never linked.
+          subprocess.run(["supabase","migration","up"],check=True)
+          subprocess.run(["supabase","migration","list"],check=True)
+          check("formal migration recorded once in local CLI history",history()==expected_versions+[formal.split("_",1)[0]])
+          # Notify PostgREST and allow asynchronous schema reload before making assertions.
+          psql("notify pgrst, 'reload schema'")
+          import time
+          time.sleep(2)
+          v2=dict(regime="MNOP",calibrationProtocol=2,performanceGeneration=0)
+          after=perf(B,"read",token=t1,**v2)
+          check("HTTP v1/v2 reads preserve legacy rows and factor",after["rows"]==old["rows"] and after["factor"]==1.2 and after["revision"]==factor["revision"] and perf(A,"read")==after)
+          check("independent book sees no foreign samples",perf(C,"read",token=t2)["rows"]==[])
+          perf(A,"read",expected="RCP NOT QUALIFIED",regime="RCP",calibrationProtocol=2)
+          confirmed=dict(legacy,regime="MNOP",regimeEvidence="MANUAL_STABLE_INTERVAL",start="00:30",end="00:50",startFuel=1750,endFuel=1500)
+          perf(A,"save",expected="CONFIRM ACTUAL STABLE MNOP INTERVAL",id=id2,sample=dict(confirmed,regimeEvidence="F2_SELECTION"),**v2)
+          check("RCP and unconfirmed regime rejected via HTTP",True)
+          new=perf(A,"save",id=id2,sample=confirmed,**v2)
+          check("v2 sample and cross-device retry through real PostgREST",len(new["rows"])==2 and perf(B,"save",token=t1,id=id2,sample=confirmed,**v2)["rows"]==new["rows"])
+          perf(B,"save",token=t1,expected="SAMPLE ID CONFLICT",id=id2,sample=dict(confirmed,endFuel=1499),**v2)
+          check("conflicting retry denied via HTTP",True)
+          device(A,"master-reset-all",generation=0)
+          check("full reset protects generation and preserves other book",perf(B,"factor",token=t1,percent=1,revision=0,**v2)["performanceReset"] is True and perf(B,"read")["rows"]==[] and perf(C,"read")["rows"]==[])
+          device(A,"master-unlink")
+          perf(B,"read",token=t1,expected="DEVICE NOT LINKED")
+          check("revoked device rejected even with valid Auth JWT",True)
+          check("legacy RLS preserved after migration",len(http(route,token=t1))==1 and len(http(route,token=t2))==1)
+          print("STACK HTTP REGRESSION COMPLETE",flush=True)
+          PY
+      - name: Destroy disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/starship-stack/supabase" ]; then
+            cd "$RUNNER_TEMP/starship-stack"
+            supabase stop --no-backup
+          fi
