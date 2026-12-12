@@ -5,21 +5,27 @@ EFB para simulação com o Black Square Starship (não destinado à operação d
 
 ## Indicador principal — conclusão definitiva do RCP · 12/12/2026
 
-**53% concluído / 47% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
+**54% concluído / 46% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
 
 | Entrega | Peso | Pontos concluídos | Evidência e condição de encerramento |
 | --- | ---: | ---: | --- |
 | Qualificação das fontes/dados | 25 | 13 | 628 pontos extraídos, segunda leitura pelo mesmo assistente, 11 em quarentena, 0 aprovados para runtime. Resolver revisão/erratas, rastreabilidade, limites, cartas e metodologia conservadora; qualificação explícita do subconjunto válido, sem extrapolação. |
 | Motor matemático e comparador | 20 | 15 | Protótipo offline, regressões e FL260/FL370; faltam qualificação física/metodológica e validação do motor final dentro do domínio autorizado. |
 | F2 e SimBrief | 15 | 10 | Mockup aprovado, integração experimental com RCP bloqueado, dois OFPs json=1; faltam contrato final, seleção efetiva e testes integrados. |
-| F6 e persistência | 25 | 15 | Contrato/regime, frontend MNOP e migração candidata testada; faltam habilitação segura RCP, isolamento real, compatibilidade de escritores legados, concorrência/persistência e validação integrada. |
+| F6 e persistência | 25 | 16 | Contrato/regime, frontend MNOP, migração candidata e barreira privada contra escritores legados aprovadas em testes sequenciais descartáveis; faltam serialização comprovada da transição, isolamento efetivo RCP, transição de clientes/filas, concorrência/persistência e validação integrada. |
 | Validação final e publicação | 15 | 0 | Nenhum RCP publicado. Exige regressão pertinente no candidato final, teste visual/navegador/dispositivos, backup e rollback, coordenação de migração e publicação autorizada, confirmação do deploy e funcionamento. |
-| Total | 100 | 53 | R1 +3 pontos desde a referência inicial: paginação, domínio, cross-check, identificação A4 e coerência termodinâmica; nenhum nó liberado. |
+| Total | 100 | 54 | R1 +3 desde a referência inicial; R4 +1 pela nova barreira de calibração validada sequencialmente em PostgreSQL descartável. Nenhum nó RCP liberado. |
 
 - Pesos e pontuação propostos pelo assistente como indicador gerencial, sem falsa precisão de duração. Atualizar após evidência de progresso real, justificar cada alteração e reportar sempre percentual concluído/restante do RCP. Não creditar repetição de testes ou quantidade de commits. Não atingir 100% antes da publicação funcional confirmada e validação.
 - Próxima prioridade: revisão objetiva e finita do caminho crítico do RCP antes de continuar a expansão de infraestrutura. Classificar pendências em bloqueio direto da qualificação/integração/implantação versus melhorias gerais separáveis; demonstrar dependências no código, riscos, alternativas e critérios de encerramento. Manter os gates A–E e dois TODOs de concorrência até decisão técnica fundamentada; não dispensar controle necessário, não rebaixar critérios ou habilitar modelo não qualificado. Preservar o trabalho de gateway para eventual plano independente de evolução, sem pressupor que seja dispensável.
 - Base a87be8936c0388210e257d9bd7174cfecf99134b; PR #6 Draft, main 1df4ae1 e último deploy funcional 56e2114 conforme último registro. CI 49019924804 e 49019924863 pendentes de conferência no próximo ciclo. Nenhuma alteração funcional, banco, merge ou deploy neste registro. RCP permanece bloqueado. Recomendada retomada em novo chat pela presente seção e pelo histórico mais recente, evitando repetir verificações estáveis.
 
+
+### R4 — evidência da barreira e ensaio de transição concorrente · 12/12/2026
+
+- Base 6b373dbd6b0054c6410e870fb6e4a24f459ecb13; workflows 49022170737 (job 150786155443), 49022170734 (150786155377) e 49022170731 (150786155520) concluídos success, logs conferidos no SHA. Dez marcadores PASS R4; Node 96 pass/0 fail obrigatório/2 TODOs, catálogo 13 categorias/178 entradas, inversa e recuperação aprovadas. Stack e backup confirmam regressão da migração com barreira desativada por padrão; não constituem teste HTTP da barreira ativada. R4 +1 (16/25), global 54%/46%, por nova capacidade servidor demonstrada, não por repetição de regressão.
+- Adicionados ensaios PostgreSQL descartáveis de dois ordenamentos: transição primeiro (save/factor/reset legados aguardando a mesma identidade advisory lock, rejeitados após commit); escritor primeiro (RPC de fator aceita, transição aguarda e preserva revisão e histórico). Exige observação de locks concedido/pendente em conexões reais via pg_locks e pg_stat_activity, timeout e encerramento de subprocessos; sem sleeps como prova de corrida. Verifica ainda v2 após transição e isolamento de outro livro. CI desses novos testes pendente; nenhum crédito adicional antecipado. Não modifica SQL, frontend, TODOs, gates, produção ou R1.
+- Decisão de teste: transição privilegiada sintética sob mesmo lock, sem criar endpoint nem aprovar ativação/rollout. Ainda necessário validar fila local e clientes antigos, os dois TODOs reais e decidir rota de ingresso. Próxima etapa: confirmar novo CI e então avançar correção de concorrência/persistência no cliente, sem expansão de infraestrutura.
 
 ### R4 — barreira de escritores de calibração, candidato · 12/12/2026
 

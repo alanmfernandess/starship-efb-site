@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parents[3]
 if os.environ.get("STARSHIP_DISPOSABLE_DB") != "1" or os.environ.get("PGPASSWORD") != "local-f6-ci-only":
@@ -360,6 +361,81 @@ perf(H,"factor",percent=1,revision=0,performanceGeneration=1,error="CALIBRATION 
 # Rehearse rollback only with RCP blocked and fences explicitly deactivated.
 run(f"begin; select pg_advisory_xact_lock(hashtextextended('{bookG}'::text,0)); update starship_private.books set calibration_v2_required=false where id='{bookG}'::uuid; commit;")
 check("R4 rollback precondition no enabled fences",run("select not exists(select 1 from starship_private.books where calibration_v2_required)")=="t")
+
+# R4 deterministic transition races: assert actual advisory-lock overlap,
+# not just parallel submission. Both orders use real RPCs and private test DDL state.
+point(G,"off","23:30",2500,performanceGeneration=1)
+point(G,"toc","00:00",2200,performanceGeneration=1)
+perf(G,"save",id=id1,sample=legacy,performanceGeneration=1)
+race_initial=perf(G,"factor",percent=0.5,revision=0,performanceGeneration=1)
+fence_sql=f"select pg_advisory_xact_lock(hashtextextended('{bookG}'::text,0)); update starship_private.books set calibration_v2_required=true where id='{bookG}'::uuid;"
+def tagged_perf_sql(tag,action,**kw):
+    body=json.dumps(dict(secret=H,tail=TAIL,action=action,performanceGeneration=1,**kw),ensure_ascii=False).replace("'","''")
+    return f"set local application_name='{tag}'; set local role anon; select public.starship_aircraft_performance('{body}'::jsonb);"
+
+def await_lock(holder_tag,waiter_tags=()):
+    # Each observation is a fresh PostgreSQL connection and snapshot.
+    # Match lock identity, not merely a generic waiting backend.
+    deadline=time.monotonic()+10
+    names=",".join("'"+tag+"'" for tag in waiter_tags)
+    while time.monotonic()<deadline:
+        holder=f"""select l.* from pg_locks l join pg_stat_activity a on a.pid=l.pid
+          where a.application_name='{holder_tag}' and l.locktype='advisory' and l.granted"""
+        if waiter_tags:
+            observed=run(f"""with h as ({holder})
+                select count(distinct a.application_name) from h join pg_locks l
+                  on l.locktype=h.locktype and l.database is not distinct from h.database
+                  and l.classid=h.classid and l.objid=h.objid and l.objsubid=h.objsubid
+                join pg_stat_activity a on a.pid=l.pid
+                where not l.granted and a.application_name in ({names})""")
+            if observed==str(len(waiter_tags)):
+                return
+        elif run(f"select count(*) from ({holder}) h")=="1":
+            return
+        time.sleep(0.05)
+    raise AssertionError("R4 required overlapping advisory locks not observed: "+holder_tag)
+
+def held_transaction(tag,sql,contenders):
+    proc=subprocess.Popen(BASE,env=ENV,text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    pool=concurrent.futures.ThreadPoolExecutor(max_workers=len(contenders))
+    try:
+        proc.stdin.write(f"begin; set local application_name='{tag}'; "+sql+"\n")
+        proc.stdin.flush()
+        await_lock(tag)
+        futures=[pool.submit(run,statement,error=expected) for _,statement,expected in contenders]
+        await_lock(tag,[name for name,_,_ in contenders])
+        stdout,stderr=proc.communicate(input="commit;\n",timeout=15)
+        if proc.returncode:
+            raise RuntimeError(stderr)
+        return [f.result(timeout=20) for f in futures]
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.communicate(timeout=10)
+        pool.shutdown(wait=True,cancel_futures=True)
+
+# Transition first: each real legacy writer is observed waiting on the book lock,
+# and must see the newly committed fence rather than the old unlocked state.
+legacy_contenders=[
+    ("r4_save_wait",tagged_perf_sql("r4_save_wait","save",id=id2,sample=confirmed),"CALIBRATION UPGRADE REQUIRED"),
+    ("r4_factor_wait",tagged_perf_sql("r4_factor_wait","factor",percent=1.5,revision=race_initial["revision"]),"CALIBRATION UPGRADE REQUIRED"),
+    ("r4_reset_wait",tagged_perf_sql("r4_reset_wait","factor-master-reset",revision=race_initial["revision"]),"CALIBRATION UPGRADE REQUIRED"),
+]
+held_transaction("r4_transition_first",fence_sql,legacy_contenders)
+check("R4 transition first blocks three overlapping legacy writers",perf(G,"read")==race_initial)
+# In the reverse order the writer holds the lock until its RPC commits;
+# the transition may not discard or overwrite that accepted revision.
+run(f"begin; select pg_advisory_xact_lock(hashtextextended('{bookG}'::text,0)); update starship_private.books set calibration_v2_required=false where id='{bookG}'::uuid; commit;")
+held_transaction("r4_writer_first",tagged_perf_sql("r4_writer_first","factor",percent=1.5,revision=race_initial["revision"]),
+    [("r4_transition_wait","set local application_name='r4_transition_wait'; "+fence_sql,None)])
+race_final=perf(G,"read")
+check("R4 writer first commits revision before transition",race_final["factor"]==1.5 and race_final["revision"]>race_initial["revision"] and race_final["rows"]==race_initial["rows"])
+perf(H,"factor-master-reset",revision=race_final["revision"],performanceGeneration=1,error="CALIBRATION UPGRADE REQUIRED")
+check("R4 fence active after writer-first transition",perf(G,"read")==race_final)
+perf(H,"factor",percent=2,revision=race_final["revision"],calibrationProtocol=2,regime="MNOP",performanceGeneration=1)
+check("R4 explicit compatible writer remains available after race",perf(G,"read")["factor"]==2 and perf(C,"read")["factor"]==2.3)
+run(f"begin; select pg_advisory_xact_lock(hashtextextended('{bookG}'::text,0)); update starship_private.books set calibration_v2_required=false where id='{bookG}'::uuid; commit;")
+check("R4 concurrent transition rehearsal leaves rollback precondition",run("select not exists(select 1 from starship_private.books where calibration_v2_required)")=="t")
 
 # Rollback rehearsal with new v2 data, legacy rows, factors and reset tombstones.
 F="3"*64
