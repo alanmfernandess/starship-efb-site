@@ -46,6 +46,58 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
       return data;
     });
   }
+  function requireCoordinatedContext() {
+    if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
+    const current=readCoordinated();
+    if(!sameContext(current,capture(data)))throw contextError();
+    data=current;
+    return capture(current);
+  }
+  // Commit the new epoch and cleared history/queue in ONE durable write.
+  // Only a verified server reset response may enter this function.
+  async function applyCoordinatedReset(expected,result,action='sync') {
+    if(result?.reset!==true||!uint(result.generation)||result.generation<=expected.generation||
+        !uint(result.performanceGeneration)||result.performanceGeneration<expected.performanceGeneration)throw stateError();
+    if(action!=='sync'&&(result.generation!==expected.generation+1||
+       result.performanceGeneration!==expected.performanceGeneration+(action==='master-reset-all'?1:0)))throw stateError();
+    await coordinatedMutation(expected,s=>({...s,generation:result.generation,
+      performanceGeneration:result.performanceGeneration,cursor:0,pending:[],known:[],coordinatedHistory:[]}));
+    if(result.performanceGeneration>expected.performanceGeneration)clearPerformance();
+    clearReports();
+  }
+  // Do not advance the F6 generation from an isolated response: a full reset
+  // also changes F5. Reconcile both epochs via a subsequent F5 sync.
+  async function performanceCoordinated(action,values) {
+    const expected=requireCoordinatedContext();
+    const result=await request('/rest/v1/rpc/starship_aircraft_performance',{
+      method:'POST',body:{p:{...values,action,secret:expected.deviceKey,performanceGeneration:expected.performanceGeneration}}
+    });
+    return navigator.locks.request(key+'.write',{mode:'exclusive'},()=>{
+      const current=readCoordinated();
+      if(!sameContext(current,expected))throw new Error('PERFORMANCE RESET REOPEN F6');
+      if(!result||!uint(result.performanceGeneration))throw stateError();
+      if(result.performanceReset||result.performanceGeneration!==expected.performanceGeneration){
+        // Clear derived F6 cache only for a newer server epoch. No queue or
+        // history change here; sync must reconcile the full reset first.
+        if(result.performanceGeneration>expected.performanceGeneration)clearPerformance();
+        throw new Error('PERFORMANCE RESET REOPEN F6');
+      }
+      data=current;
+      return result;
+    });
+  }
+  async function masterControlCoordinated(action,expected) {
+    if(!['master-reset','master-reset-all'].includes(action))throw new Error('COORDINATED OPERATION NOT AVAILABLE');
+    if(busy)throw new Error('SYNC IN PROGRESS');
+    const context=requireCoordinatedContext();
+    if(!expected||expected.book!==context.book||expected.generation!==context.generation)throw new Error('RESET CONFIRMATION STALE');
+    busy=true;
+    try{
+      const result=await deviceRequest(action,{generation:context.generation});
+      await applyCoordinatedReset(context,result,action);
+      issue='';checked=true;
+    }finally{busy=false;notify();}
+  }
   function save() {
     if(coordinated)throw new Error('COORDINATED OPERATION NOT AVAILABLE');
     localStorage.setItem(key, JSON.stringify(data));
@@ -386,16 +438,16 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     try {
       let rows;
       do {
-        const current=readCoordinated();
-        if(!sameContext(current,capture(data)))throw contextError();
-        data=current;
-        if(typeof globalThis.navigator?.locks?.request!=='function')throw new Error('LOCAL WRITE COORDINATION UNAVAILABLE');
-        const expected=capture(current),cursorFrom=current.cursor;
+        const expected=requireCoordinatedContext();
+        const current=data,cursorFrom=current.cursor;
         const batch=current.pending.slice(0,25);
         const response=await deviceRequest('sync',{changes:batch,cursor:cursorFrom,generation:current.generation});
-        // A reset or a changed performance generation needs a separate typed
-        // mutation; do not clear or acknowledge anything on this candidate path.
-        if(!response||response.reset||response.performanceGeneration!==expected.performanceGeneration)throw contextError();
+        if(response?.reset===true){
+          await applyCoordinatedReset(expected,response);
+          rows=null;
+          continue;
+        }
+        if(!response||response.performanceGeneration!==expected.performanceGeneration)throw contextError();
         rows=response.rows;
         if(!Array.isArray(rows)||rows.length>100||!rows.every((row,i)=>row&&uint(row.sequence)&&
            row.sequence>(i?rows[i-1].sequence:cursorFrom)&&validLogbookReport(row.payload)))throw stateError();
@@ -409,7 +461,7 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
         // Optional view notification after durability; canonical history is in
         // the same committed record, never reconstructed from the legacy key.
         if(rows.length)merge(incoming);
-      } while(rows.length===100||data.pending.length);
+      } while(!rows||rows.length===100||data.pending.length);
       issue='';checked=true;
     } catch(error) {
       issue=error.message;
@@ -511,9 +563,10 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
   }
 
   // Reject unsupported operations BEFORE any side effect or network request.
-  // Only the paired enqueue/sync slice is implemented in coordinated mode.
+  // Paired enqueue/sync, F6 and both reset scopes are implemented here;
+  // identity transition and unlink still require separate typed mutations.
   const gated=fn=>coordinated?()=>{throw new Error('COORDINATED OPERATION NOT AVAILABLE');}:fn;
-  return { enqueue, queuedReports, sync, performance:gated(performance), masterControl:gated(masterControl), resetContext, performanceContext, notify,
+  return { enqueue, queuedReports, sync, performance:coordinated?performanceCoordinated:performance, masterControl:coordinated?masterControlCoordinated:masterControl, resetContext, performanceContext, notify,
     signIn:gated(signIn), signOut:gated(signOut), startBook:gated(startBook), acknowledgeRecovery:gated(acknowledgeRecovery),
     recoverBook:gated(recoverBook), claim:gated(claim), managePairing:gated(managePairing), refreshPairing:gated(refreshPairing),
     ...(coordinated&&{coordinatedHistory:()=>readCoordinated().coordinatedHistory}),
