@@ -54,7 +54,7 @@ jobs:
           assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
           assert pathlib.Path.cwd().parent == pathlib.Path(os.environ["RUNNER_TEMP"])
           assert not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_PASSWORD","SUPABASE_PROJECT_ID"))
-          status = subprocess.check_output(["supabase","status","--env","--output-format","text"], text=True)
+          status = subprocess.check_output(["supabase","status","--output","env"], text=True)
           cfg = {}
           for line in status.splitlines():
               if "=" in line:
