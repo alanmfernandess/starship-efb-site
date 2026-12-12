@@ -5,9 +5,7 @@ import { createLogbookSync } from './logbook-sync.js';
 import { aircraftTails, aircraftSummary, flightRecord } from './aircraft-log.js';
 import { buildFlightReplay } from './flight-replay.js';
 
-export function createLogbook(app, connection, units, clearPerformance = () => {}, research = {}) {
-  // Explicit disposable candidate only; app.js does not supply this option.
-  const coordinated = research.coordinatedPersistence === true;
+export function createLogbook(app, connection, units, clearPerformance = () => {}) {
   const get = id => app.querySelector('#sl-' + id);
   const storageKey = 'starship.efb.failure-logbook.v1';
   const unlinked = { id:'unlinked', tail:'—', route:'—' };
@@ -28,7 +26,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     }
   }
 
-  let records = coordinated ? [] : loadRecords();
+  let records = loadRecords();
   const message = get('message');
   new MutationObserver(() => {
     if (message.dataset.operationError && message.dataset.operationError !== message.textContent) {
@@ -41,7 +39,6 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   let filter = '';
   let syncState = {};
   let reportReceipt;
-  let saving=false;
   let selected;
   let draftFlight;
   let editing = false;
@@ -55,10 +52,9 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   const openOptions = createTerminalOptions(get('catalog'));
   const content = app.querySelector('.log-content');
   const syncConfig = connection.apiKey && connection.endpoint?.startsWith('https:')
-    ? { url:new URL(connection.endpoint).origin, key:connection.apiKey, ...(coordinated&&{coordinatedPersistence:true}) } : null;
+    ? { url:new URL(connection.endpoint).origin, key:connection.apiKey } : null;
   const sync = createLogbookSync(syncConfig, state => {
     syncState = state;
-    if(coordinated)records=state.history??[];
     get('sync-status').dataset.alertCode = state.issue ? state.issue.toUpperCase() : '';
     get('sync-status').textContent = !state.available ? 'SYNC UNAVAILABLE'
       : state.issue ? 'SYNC FAILED · ' + state.issue.toUpperCase()
@@ -66,10 +62,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
       : !(state.signedIn || state.paired) ? 'REMOTE SAVE STARTS WITH FIRST REPORT'
       : state.checked ? 'SYNCED' : 'WAITING FOR SYNC';
     const count = localReports().length;
-    const confirmed=reportReceipt&&(coordinated
-      ? reportReceipt.book===state.book&&reportReceipt.generation===state.generation&&reportReceipt.ids.every(id=>state.acknowledgedIds.includes(id))
-      : reportReceipt.every(id=>!state.pendingIds.includes(id)));
-    if (confirmed) {
+    if (reportReceipt && reportReceipt.every(id => !state.pendingIds.includes(id))) {
       if (get('message').textContent === 'REPORT PENDING · AWAITING DATABASE') {
         get('message').textContent = state.recovery ? 'REPORT SAVED TO DATABASE · SAVE RECOVERY KEY IN SYNC'
           : 'REPORT SAVED TO DATABASE';
@@ -118,7 +111,6 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   }, () => {
     records = [];
     aircraftGeneration++; remoteTails=[]; flightRows=[]; aircraftFactor=null; aircraftTail=undefined; aircraftState='';replayId=null;
-    const invalidated=!!reportReceipt||editing||!!eventDraft;
     reportReceipt = undefined;
     selected = undefined;
     historyTail = undefined;
@@ -129,30 +121,22 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     get('search').value = '';
     setFilter('');
     persist();
-    if(coordinated&&invalidated)get('message').textContent='LOGBOOK RESET · PREVIOUS DRAFT OR RECEIPT INVALIDATED';
     render();
   }, clearPerformance);
-  if(!coordinated)records = mergeLogbookReports(records, sync.queuedReports());
+  records = mergeLogbookReports(records, sync.queuedReports());
 
   function localReports() {
     const known = new Set([...syncState.known, ...sync.queuedReports().map(report => report.key)]);
     return records.filter(report => !known.has(report.key));
   }
 
-  async function syncNow() {
-    if(coordinated){
-      try{await sync.refreshCoordinated();render();await sync.sync(()=>{});render();}
-      catch(error){operationError(error);}
-      return;
-    }
-    return sync.sync(incoming => {
+  function syncNow() { return sync.sync(incoming => {
     records = mergeLogbookReports(records,incoming);
     if (!persist()) throw new Error('LOCAL STORAGE UNAVAILABLE');
     render();
   }); }
 
   function persist() {
-    if(coordinated)return true; // canonical history is already committed with the queue
     try {
       localStorage.setItem(storageKey, JSON.stringify(records));
       return true;
@@ -295,8 +279,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   get('cancel').addEventListener('click', () => { editing = false; render(); get('new').focus(); });
   inputs.symptom.addEventListener('input', () => inputs.symptom.setCustomValidity(''));
   form.addEventListener('submit', event => event.preventDefault());
-  get('save').addEventListener('click', async () => {
-    if(coordinated&&saving)return;
+  get('save').addEventListener('click', () => {
     if (!editingReport && draftFlight.tail==='—') {
       if (flight.tail!=='—') get('message').textContent = 'START NEW REPORT TO USE '+flight.tail;
       else get('message').textContent = 'IMPORT AN OFP WITH AIRCRAFT REGISTRATION';
@@ -331,7 +314,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
       get('message').textContent = 'DATABASE UNAVAILABLE · REPORT NOT SAVED';
       return;
     }
-    try { reportReceipt = coordinated ? await enqueueReceipt([report]) : sync.enqueue([report]); }
+    try { reportReceipt = sync.enqueue([report]); }
     catch {
       get('message').textContent = 'STORAGE UNAVAILABLE · REPORT NOT SAVED';
       return;
@@ -342,7 +325,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     get('search').value = '';
     setFilter('');
     get('message').textContent = 'REPORT PENDING · AWAITING DATABASE';
-    if(!coordinated)records = mergeLogbookReports(records, [report]);
+    records = mergeLogbookReports(records, [report]);
     persist();
     render();
     syncNow();
@@ -354,29 +337,17 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     commit([appendLogEvent({ ...current, status:'RESOLVED' }, 'REPORT CLOSED')]);
   });
 
-  async function enqueueReceipt(changes) {
-    if(saving)throw new Error('LOCAL SAVE IN PROGRESS');
-    saving=true;
-    const context=sync.resetContext();
-    try{
-      const ids=await sync.enqueue(changes);
-      const current=sync.resetContext();
-      if(current.book!==context.book||current.generation!==context.generation)throw new Error('LOCAL SYNC CONTEXT CHANGED');
-      return {ids,...context};
-    }finally{saving=false;}
-  }
-
-  async function commit(changes) {
+  function commit(changes) {
     if (!syncState.available) {
       get('message').textContent = 'DATABASE UNAVAILABLE · CHANGES NOT SAVED';
       return false;
     }
-    try { reportReceipt = coordinated ? await enqueueReceipt(changes) : sync.enqueue(changes); } catch {
+    try { reportReceipt = sync.enqueue(changes); } catch {
       get('message').textContent = 'STORAGE UNAVAILABLE · CHANGES NOT SAVED';
       return false;
     }
     get('message').textContent = 'REPORT PENDING · AWAITING DATABASE';
-    if(!coordinated)records = mergeLogbookReports(records, changes);
+    records = mergeLogbookReports(records, changes);
     persist();
     syncNow();
     render();
@@ -648,8 +619,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   choice('event-phase','EVENT PHASE',numberedOptions(eventPhases),
     value=>{eventPhase=value;get('event-phase').textContent=value;});
   get('event-cancel').addEventListener('click',()=>{eventDraft=null;get('message').textContent='';render();});
-  get('event-save').addEventListener('click',async()=>{
-    if(coordinated&&saving)return;
+  get('event-save').addEventListener('click',()=>{
     if(!eventDraft)return;
     const {target,original}=eventDraft;
     if(!original&&(target.id!==flight.id||target.tail!==flight.tail)){
@@ -666,7 +636,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     const prior=original??entry;
     entry=appendLogEvent({...prior,...entry,originalSymptom:prior.originalSymptom??prior.symptom},
       original?'EVENT UPDATED':'EVENT RECORDED',original?[entry.date,entry.time+'Z',entry.eventCategory,entry.phase,entry.symptom,entry.action].join(' · '):'');
-    if(!await commit([entry]))return;
+    if(!commit([entry]))return;
     eventDraft=null;
     if(original){historyTail=entry.tail;chooseView('events');}
     else chooseView('flight');
@@ -682,11 +652,11 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   }
   get('note-key').addEventListener('click',()=>{get('note-input').value='';switchPage('note-page',true,'note-input');});
   get('note-back').addEventListener('click',()=>switchPage('note-page',false,'note-key'));
-  get('note-save').addEventListener('click',async()=>{
+  get('note-save').addEventListener('click',()=>{
     const report=records.find(item=>item.key===selected);
     const note=get('note-input').value.trim();
     if (!report || !note) {get('message').textContent='ENTER AN OBSERVATION';return;}
-    if (!await commit([appendLogEvent(report,'OBSERVATION',note)])) return;
+    if (!commit([appendLogEvent(report,'OBSERVATION',note)])) return;
     switchPage('note-page',false,'note-key');
   });
 
@@ -808,7 +778,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   get('import').addEventListener('click',()=>syncAction('import',async()=>{
     const local = localReports();
     if(!local.length){get('message').textContent='NO LOCAL REPORTS TO IMPORT';return;}
-    if(coordinated)await enqueueReceipt(local);else sync.enqueue(local);
+    sync.enqueue(local);
     await syncNow();
   }));
   get('signout').addEventListener('click',()=>syncAction('signout',async()=>{
@@ -849,7 +819,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
       if(file.size>5_000_000) throw new Error();
       const backup=JSON.parse(await file.text());
       if(backup.version!==1 || !Array.isArray(backup.reports) || !backup.reports.every(validLogbookReport)) throw new Error();
-      await commit(backup.reports);
+      commit(backup.reports);
     } catch {get('message').textContent='INVALID BACKUP';}
   });
   for (const [panel,back] of [['sync-page','sync-back'],['note-page','note-back'],['export-page','export-back']]) {
@@ -890,12 +860,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     });
   }
   get('search').addEventListener('input', render);
-  window.addEventListener('storage', async event => {
-    if(coordinated){
-      if(event.key!=='starship.efb.logbook.sync.v1'&&event.key!==null)return;
-      try{await sync.refreshCoordinated();render();}catch(error){operationError(error);}
-      return;
-    }
+  window.addEventListener('storage', event => {
     if (event.key !== storageKey) return;
     records = loadRecords();
     render();

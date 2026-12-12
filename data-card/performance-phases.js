@@ -37,14 +37,14 @@ export function phaseSummary(points, reference, weight = value => Math.round(val
     if (!points[start] || !points[end]) continue;
     const section=make('section');
     section.className='perf-flight';
-    section.append(make('h4',ref==='cruise'?'CRUISE':name+' · OFP'));
+    section.append(make('h4',name+' · '+(ref==='cruise'?'MNOP':'OFP')));
     const minutes=elapsedFrom(points[start].utc,points[end].utc);
     const fuel=points[start].fuel-points[end].fuel;
     section.append(make('p','MEASURED · '+minutes+' min · '+weight(fuel)));
     const baseline=reference?.[ref];
     if (baseline) {
       const hasTime=Number.isFinite(baseline.seconds),hasFuel=Number.isFinite(baseline.fuel);
-      section.append(make('p',(ref==='cruise'?'PLANNED REFERENCE · '+(reference.cruiseMode??'MNOP')+' · ':'REFERENCE · ')+(hasTime?Math.round(baseline.seconds/60)+' min':'—')+
+      section.append(make('p','REFERENCE · '+(hasTime?Math.round(baseline.seconds/60)+' min':'—')+
         ' · '+(hasFuel?weight(baseline.fuel):'—')));
       section.append(make('p','DELTA · '+(hasTime?signed(Math.round(minutes-baseline.seconds/60))+' min':'—')+
         ' · '+(hasFuel?signedWeight(fuel-baseline.fuel):'—')));
@@ -62,8 +62,6 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   const rows=[...root.querySelectorAll('[data-flight-point]')];
   const state=get('flight-state');
   let flight, points={}, loaded=false, pending=false, token=0;
-  let storedReference=null;
-  const reference=()=>points.off?(storedReference??flight?.reference):flight?.reference;
   let editing=null;
   let attention;
   let loadError;
@@ -99,7 +97,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       edit.disabled=!loaded||pending||!!editing&&!correcting;
       edit.textContent=correcting?'CANCEL':'EDIT '+stage.toUpperCase();
     });
-    get('flight-summary').replaceChildren(phaseSummary(points,reference(),weight));
+    get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference,weight));
     onChange(points);
   }
 
@@ -133,12 +131,9 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     const error=row.querySelector('[data-phase-error]');
     error.textContent='SAVING TO DATABASE';
     try {
-      const response=await request('phase-set',{ tail:current.tail,flight:current.id,stage,point,reference:reference() ?? {},includeReference:true,
-        ...(current.reference?.cruiseMode==='RCP'?{calibrationProtocol:2}:{}) });
+      const response=await request('phase-set',{ tail:current.tail,flight:current.id,stage,point,reference:current.reference ?? {} });
       if(flight!==current)return;
       points=response.points;
-      if(response.reference)storedReference=response.reference;
-      else if(stage==='off')storedReference=current.reference;
       error.textContent='';
       if (abandon) discard();
       if (stage==='tod') pause();
@@ -225,7 +220,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
 
   async function setFlight(next){
     const serial=++token;
-    flight=next;points={};storedReference=null;loaded=false;pending=false;editing=null;loadError=undefined;
+    flight=next;points={};loaded=false;pending=false;editing=null;loadError=undefined;
     if(dialog.open)dialog.close();
     for(const row of rows){
       row.querySelector('[data-phase-utc]').value='';
@@ -236,9 +231,9 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     notify();
     if(!flight)return;
     try {
-      const data=await request('phase-read',{tail:flight.tail,flight:flight.id,includeReference:true});
+      const data=await request('phase-read',{tail:flight.tail,flight:flight.id});
       if(serial!==token)return;
-      points=data?.points??{};storedReference=data?.reference??null;loaded=true;notify();
+      points=data?.points??{};loaded=true;notify();
     } catch (error) {
       if(serial!==token)return;
       loadError='FLIGHT POINTS UNAVAILABLE · '+error.message.toUpperCase();
@@ -251,9 +246,9 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     if(!loaded){return setFlight(flight);}
     const current=flight, prior=points, serial=++token;
     try{
-      const data=await request('phase-read',{tail:current.tail,flight:current.id,includeReference:true});
+      const data=await request('phase-read',{tail:current.tail,flight:current.id});
       if(flight===current&&serial===token&&points===prior&&!pending&&!editing){
-        points=data?.points??{};storedReference=data?.reference??storedReference;notify();
+        points=data?.points??{};notify();
       }
     }catch(error){
       if(flight===current&&serial===token&&points===prior&&!pending&&!editing){
@@ -263,9 +258,5 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   }
 
   return {setFlight,refreshUnits:notify,points:()=>points,canCollect:()=>loaded&&!!points.toc&&!points.tod,
-    retry:refreshSaved,reference,
-    setPlannedReference(next){if(!flight||!loaded||pending||editing)return false;
-      if(points.off)return true; // Never overwrite the recorded reference.
-      flight.reference=next;notify();return true;
-    }};
+    retry:refreshSaved};
 }
