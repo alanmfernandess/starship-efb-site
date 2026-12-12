@@ -3,7 +3,7 @@
 
 ## Entrada RCP no F2 do EFB normal · 12/12/2026
 
-- Proprietário solicitou implementação. Comando RCP EXPERIMENTAL no cartão F2 normal abre a edição publicada /rcp-test/#cruise em nova aba, iniciando diretamente no F2; MNOP, OFP ativo e F5/F6 normais ficam no contexto original, sem transmissão de Pilot ID ou estado privado. Link de volta ao EFB normal na edição experimental. Mantém qualificação bloqueada e não ativa RCP no cálculo/calibração de produção. Validação desktop/mobile na branch research/rcp-entry antes da publicação; estado ainda não confirmado. Indicador definitivo 57%/43%.
+- Proprietário solicitou implementação. Comando RCP EXPERIMENTAL no cartão F2 normal abre a edição publicada /rcp-test/#cruise em nova aba, iniciando diretamente no F2; MNOP, OFP ativo e F5/F6 normais ficam no contexto original, sem transmissão de Pilot ID ou estado privado. Link de volta ao EFB normal na edição experimental. Mantém qualificação bloqueada e não ativa RCP no cálculo/calibração de produção. Validação desktop e mobile APROVADA: workflow 49029566289/job 150810064711 no SHA 14cf46e6f6945625e0c65f95c8c8d3519ba19e77, seleção RCP efetiva em aba isolada e armazenamento privado/MNOP inalterados no original. Deploy CONFIRMADO: workflow 49029662427/job 150810380199 SUCCESS no mesmo SHA; GET HTTPS confirmou comando na página normal e edição experimental publicada. Nenhuma mudança de equações, migração, Edge Function ou gravação privada. SimBrief real/CORS e teste pelo proprietário permanecem pendentes. Indicador definitivo 57%/43%.
 
 ## Publicação experimental RCP · 12/12/2026
 
