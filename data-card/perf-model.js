@@ -5,6 +5,23 @@ export const PERF_PROFILE = 'BLACK SQUARE STARSHIP';
 export const TOLERANCE = 2;
 export const FACTOR_LIMIT = 5;
 
+// Manual regime evidence is not telemetry or the F2 selection.
+export const MANUAL_REGIME_EVIDENCE = 'MANUAL_STABLE_INTERVAL';
+export function classifyCruiseSample(s) {
+  if (!s || s.basis!==PERF_BASIS || s.profile!==PERF_PROFILE) return 'UNCLASSIFIED';
+  if (!Object.hasOwn(s,'regime')) return 'LEGACY MNOP';
+  return s.regime==='MNOP' && s.regimeEvidence===MANUAL_REGIME_EVIDENCE
+    && s.stable===true && s.rpm===1600 ? 'CONFIRMED MNOP' : 'UNCLASSIFIED';
+}
+export function actualModeError(mode,stable) {
+  if (mode==='RCP') return 'RCP NOT QUALIFIED';
+  if (mode!=='MNOP') return 'SELECT ACTUAL CRUISE MODE';
+  if (stable!==true) return 'CONFIRM SAME REGIME, POWER AND CONDITIONS';
+  return null;
+}
+export function performanceScope(context,tail,regime='MNOP') {
+  return JSON.stringify([context?.book??null,context?.generation??0,tail??null,regime]);
+}
 export function parseClock(value) {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) return NaN;
   const [hours, minutes] = value.split(':').map(Number);
@@ -36,7 +53,7 @@ export function calculateSample(input) {
 export function suggestFactor(samples) {
   const flights = new Map();
   for (const { sample:s, captured_at:at } of samples) {
-    if (s.basis !== PERF_BASIS || s.profile !== PERF_PROFILE || !Number.isFinite(s.torqueDifference)
+    if (classifyCruiseSample(s) === 'UNCLASSIFIED' || !Number.isFinite(s.torqueDifference)
       || Math.abs(s.torqueDifference) > 5 || Math.abs(s.deviation) > FACTOR_LIMIT) continue;
     const flight = flights.get(s.flight) ?? { actual:0, base:0, at };
     flight.actual += s.actual;

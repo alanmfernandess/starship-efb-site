@@ -124,7 +124,7 @@ function renderCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
   const hasRoute = !!cruisePlan;
   const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
-  const factor = hasRoute ? performance.factor(cruisePlan.tail) : 0;
+  const factor = hasRoute ? performance.factor(cruisePlan.tail,'MNOP') : 0;
   const plan = applyCruiseFactor(basePlan,factor);
   renderCruiseComparison(basePlan, antiIce, hasRoute);
   $('cruise-factor').textContent = formatFactor(basePlan && Number.isFinite(basePlan.cruiseBurnLb) ? factor : 0);

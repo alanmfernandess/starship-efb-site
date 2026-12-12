@@ -635,6 +635,12 @@
   </section>
   <section data-perf-screen="start" hidden>
     <h3>START · STABILIZED CRUISE</h3>
+    <p>F2 PLANNED MODE · <output id="perf-planned-mode">—</output></p>
+    <div class="perf-actions" aria-label="Actual cruise mode"><span>ACTUAL CRUISE MODE</span>
+      <button type="button" data-perf-mode="MNOP" aria-pressed="false">MNOP</button>
+      <button type="button" data-perf-mode="RCP" aria-pressed="false" disabled>RCP</button>
+    </div>
+    <p>RCP NOT QUALIFIED</p>
     <div class="perf-fields">
       <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
       <label><span>START FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="startFuel" inputmode="none" data-keyboard="digits"></label>
@@ -650,17 +656,20 @@
       <button type="button" data-perf-ice="off" aria-pressed="true">OFF</button>
       <button type="button" data-perf-ice="on" aria-pressed="false">ON</button>
     </div>
-    <button type="button" data-perf-page="end">ENTER → END</button>
+    <button type="button" data-perf-page="end" id="perf-enter-end" disabled>ENTER → END</button>
   </section>
   <section data-perf-screen="end" hidden>
     <h3>END · SAME CRUISE SEGMENT</h3>
+    <p>ACTUAL MODE · <output id="perf-end-mode">NOT SELECTED</output></p>
+    <p>CONFIRM SAME REGIME, POWER AND CONDITIONS THROUGHOUT THE INTERVAL. IF CHANGED, START A NEW SAMPLE.</p>
     <div class="perf-fields">
       <label>END UTC <input name="end" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
       <label><span>END FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="endFuel" inputmode="none" data-keyboard="digits"></label>
     </div>
     <div class="perf-actions">
       <button type="button" id="perf-stable" aria-pressed="false">CONDITIONS UNCHANGED · NO</button>
-      <button type="button" data-perf-page="review">ENTER → REVIEW</button>
+      <button type="button" id="perf-enter-review" data-perf-page="review" disabled>ENTER → REVIEW</button>
+      <button type="button" id="perf-restart">NEW SAMPLE</button>
     </div>
   </section>
   <section data-perf-screen="review" hidden>
@@ -673,6 +682,10 @@
   </section>
   <section data-perf-screen="history" hidden>
     <h3>CALIBRATION HISTORY</h3>
+    <div class="perf-actions" aria-label="History mode"><span>HISTORY MODE</span>
+      <button type="button" data-history-mode="MNOP" aria-pressed="true">MNOP</button>
+      <button type="button" data-history-mode="RCP" aria-pressed="false">RCP</button>
+    </div>
     <p id="perf-suggestion"></p>
     <div class="perf-actions">
       <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>

@@ -1,4 +1,4 @@
-# F6 PERF — mockup visual e fluxo proposto (aguardando aprovação)
+# F6 PERF — mockup visual e fluxo proposto (aprovação interpretada)
 
 Base 3fd2812168c1c0646dd422c9bf93af3e5164fa5f, PR #6 Draft. Complementa f6-regime-contract.md. Referência de apresentação: mockup interativo no chat Starship EFB, 12/12/2026. Somente simulação Black Square Starship. Dados demonstrativos sintéticos, nenhum acesso ou escrita no EFB/banco. Não é aprovação de runtime RCP, migração ou publicação.
 
@@ -24,4 +24,4 @@ Manter pontos únicos OFF/TOC/TOD/ON, confirmação/correção e vínculo matrí
 
 ## Gates
 
-Aguardando aprovação explícita do proprietário da interface e escopo de reset por matrícula/regime. Após aprovação: implementação isolada de contrato/persistência e clientes compatíveis; verificar legado, idempotência, revisões e concorrência, sincronização, teclado/PWA, browser, resets sintéticos e regressão. Não alterar modelo MNOP, não habilitar RCP, não aplicar migração em produção e não publicar sem autorização. As lacunas de qualificação RCP continuam abertas.
+Alan respondeu «Prossiga.» após a proposta visual e a solicitação de aprovação; interpretado como autorização para implementação isolada da interface e fluxo. Não constitui aprovação de migração, RCP ou publicação. Após aprovação: implementação isolada de contrato/persistência e clientes compatíveis; verificar legado, idempotência, revisões e concorrência, sincronização, teclado/PWA, browser, resets sintéticos e regressão. Não alterar modelo MNOP, não habilitar RCP, não aplicar migração em produção e não publicar sem autorização. As lacunas de qualificação RCP continuam abertas.
