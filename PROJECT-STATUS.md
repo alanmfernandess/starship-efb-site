@@ -195,6 +195,10 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 
 - Base 06c019347fc96095d692fc28ced690d649776465; main 1df4ae1, deploy 56e2114 e PR #6 Draft conferidos. Preparado gate CI de geração via Supabase CLI 3.4.0 e aplicação do arquivo formal em PostgreSQL 17 descartável após reconciliação e fixtures legadas; candidato preservado byte a byte. Estratégia de histórico/rollout em `docs/performance/rcp/f6-formal-migration-plan.md`. Sem alteração live, runtime ou histórico. Etapa 07.8 em andamento: inspecionar evidência do job, versionar nome gerado pela CLI e confirmar regressão sobre arquivo formal commitado. RCP bloqueado.
 
+## RCP — Etapa 07.8: geração CLI e primeiro ensaio aprovados · 12/12/2026
+
+- CI [48930661928](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48930661928), job 150491852029, commit 0d2d398b7710c75a7f06193cac77365e145f67cc: completed/success. CLI 3.4.0 criou `20261212042611_f6_regime_mnop_partition.sql` em diretório temporário não vinculado; SHA-256 do formal 2b8bdd721a9fb5d73947c38844e6b1cf45d5d2206919caffd6f0ef427edf8b84; cmp aprovado. Baseline 13/13 categorias, 178/178 entradas; arquivo formal aplicado após fixtures, regressão Node e PostgreSQL aprovada. Incorporado arquivo formal idêntico ao candidato (blob e7930b2d74f3faee8f924360aa7cc99ffcea2831); falta confirmar CI sobre o arquivo commitado. A consulta live somente leitura confirmou USAGE/SELECT/UPDATE da sequência public.starship_logbook_changes_sequence_seq para anon/authenticated; não comprova acesso HTTP e não houve alteração de ACL. Manter revisão de segurança/rollout e validação da stack Supabase completa pendentes. Main, deploy, PR Draft e histórico live inalterados; RCP bloqueado.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
