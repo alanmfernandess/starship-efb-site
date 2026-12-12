@@ -9,6 +9,7 @@ on:
       - 'docs/performance/rcp/browser-regression.mjs'
       - 'docs/performance/rcp/f6-gate-b-browser.mjs'
       - 'docs/performance/rcp/f6-gate-b-storage*.mjs'
+      - 'docs/performance/rcp/f6-gate-b-atomic-history*.mjs'
 permissions:
   contents: read
 jobs:
@@ -42,10 +43,16 @@ jobs:
           PY
       - name: Chromium independent local queue coordination
         run: node docs/performance/rcp/f6-gate-b-storage-browser.mjs
+      - name: Chromium atomic queue and history
+        if: always() && !cancelled()
+        run: node docs/performance/rcp/f6-gate-b-atomic-history-browser.mjs
       - name: Chromium UI, keyboard and offline shell
         if: always() && !cancelled()
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 --directory _site > /tmp/starship-browser-server.log 2>&1 &
           trap 'kill $!' EXIT
           node docs/performance/rcp/browser-regression.mjs
-          node docs/performance/rcp/f6-gate-b-browser.mjs
+          for trial in 1 2 3; do
+            echo "Gate B independent offline trial $trial/3"
+            node docs/performance/rcp/f6-gate-b-browser.mjs
+          done
