@@ -1,5 +1,5 @@
 """Disposable local stack only. No hosted credentials, no real records."""
-import base64, concurrent.futures, json, os, pathlib, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
+import base64, concurrent.futures, json, os, pathlib, re, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
 root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
 assert os.environ.get("GITHUB_ACTIONS")=="true"
 assert os.environ.get("GITHUB_REF")=="refs/heads/research/rcp-prototype"
@@ -45,13 +45,26 @@ def tx(statement,uid=None,timeout=False):
     script="begin; set local role starship_gateway_experiment; set local \"request.jwt.claim.sub\" = '"+(uid or "")+"'; set local \"request.jwt.claims\" = '"+claims+"'; "
     if timeout: script+="set local statement_timeout='100ms'; select pg_sleep(1); "
     script+="select "+statement+"; commit;"
-    out=subprocess.run(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-f","-"],input=script,text=True,capture_output=True,timeout=20)
+    out=subprocess.run(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-v","VERBOSITY=verbose","-f","-"],input=script,text=True,capture_output=True,timeout=20)
     if out.returncode: return False,out.stderr
     return True,json.loads(out.stdout.strip())
+def diagnostic(error):
+    # Never print raw SQL, CONTEXT, payloads, keys, or server messages.
+    m=re.search(r"ERROR:\s+([0-9A-Z]{5}):",error)
+    state=m.group(1) if m else "unknown"
+    category=next((name for fragment,name in (
+        ("permission denied to set role","role-switch"),
+        ("permission denied for schema","schema-access"),
+        ("permission denied for function","function-access"),
+        ("permission denied for table","table-access"),
+        ("invalid input syntax","invalid-cast"),
+        ("statement timeout","statement-timeout")
+    ) if fragment in error.lower()),"other")
+    return "SQLSTATE="+state+" category="+category
 def admit(endpoint,payload):
     assert endpoint in ("logbook","performance")
     ok,value=tx("starship_private.rpc_admission_experiment("+expr(payload)+",'"+endpoint+"')")
-    assert ok,"admission transaction failed"
+    assert ok,"admission transaction failed: "+diagnostic(value)
     return value
 def business(endpoint,payload,uid=None,timeout=False):
     assert endpoint in ("logbook","performance")
@@ -68,6 +81,9 @@ def gateway(endpoint,payload,token=None):
         assert 1<=decision["retryAfter"]<=60
         return 429,decision
     ok,value=business(endpoint,payload,uid)
+    if not ok:
+        # Only expected synthetic business rejections are allowed here.
+        assert "DEVICE NOT LINKED" in value or "DEVICE REVOKED" in value, "business transaction failed: "+diagnostic(value)
     return (200,value) if ok else (400,{})
 def f5(secret,action,token=None,**kw): return gateway("logbook",dict(secret=secret,action=action,**kw),token)
 def f6(secret,**kw): return gateway("performance",dict(secret=secret,action="read",tail="NDEMO",**kw))
@@ -77,6 +93,10 @@ def ok(res):
 check("eleven local migrations",psql("select count(*) from supabase_migrations.schema_migrations")=="11")
 subprocess.run(["psql","-X",db,"-v","ON_ERROR_STOP=1","-f",str(root/"docs/performance/rcp/f6-rpc-quota-admission.sql")],check=True)
 time.sleep(3)
+check("fixture connection has explicit SET permission",psql("select pg_has_role(current_user,'starship_gateway_experiment','SET')")=="t")
+switched,proof=tx("jsonb_build_object('role',current_user,'uid',nullif(current_setting('request.jwt.claim.sub',true),''))")
+assert switched,"restricted role probe failed: "+diagnostic(proof)
+check("restricted role active with empty anonymous claim",proof=={"role":"starship_gateway_experiment","uid":None})
 a,b,c,d,r1,r2=[secrets.token_hex(32) for _ in range(6)]
 email=uuid.uuid4().hex+"@example.com"; password=secrets.token_urlsafe(24)
 u=http("/auth/v1/admin/users",dict(email=email,password=password,email_confirm=True),key=admin)

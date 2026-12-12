@@ -114,6 +114,9 @@ $$;
 revoke all on function starship_private.rpc_admission_experiment(jsonb,text) from public, anon, authenticated, service_role;
 -- Trusted gateway role, not a client role; fixture uses SET LOCAL ROLE from the local owner.
 create role starship_gateway_experiment nologin noinherit;
+-- PG16+ role creators need not have SET permission on the new role.
+-- Explicit membership only for the disposable local DDL/fixture connection.
+grant starship_gateway_experiment to current_user with set true;
 grant usage on schema starship_private to starship_gateway_experiment;
 grant execute on function starship_private.rpc_admission_experiment(jsonb,text),
   starship_private.starship_logbook_device(jsonb),starship_private.starship_aircraft_performance(jsonb)
