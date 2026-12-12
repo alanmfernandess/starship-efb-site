@@ -50,10 +50,16 @@ async function run(){
   await b.use().recoverBook(recovery);
   assert.equal(b.saved().book,book);
   assert.notEqual(a.saved().deviceKey,b.saved().deviceKey);
-  const reports=(prefix,n)=>Array.from({length:n},(_,i)=>({key:prefix+'-'+i,synthetic:true}));
+  // report_key is UUID in both RPC implementations; payload.key must match.
+  const reports=(prefix,n)=>Array.from({length:n},(_,i)=>({
+    key:'00000000-0000-4000-8000-'+String((prefix==='history'?1000:2000)+i).padStart(12,'0'),
+    synthetic:true
+  }));
   a.use().enqueue(reports('history',101));
   await a.use().sync(a.merge);
-  assert.equal(a.issue,'');assert.equal(a.saved().pending.length,0);assert.equal(a.merged.size,101);
+  assert.equal(a.issue,'','initial history sync');
+  assert.equal(a.saved().pending.length,0,'initial pending count');
+  assert.equal(a.merged.size,101,'initial merged count');
   b.use().enqueue(reports('offline',26));
   const queued=b.saved().pending.map(x=>x.change_id),deviceKey=b.saved().deviceKey;
   let n=calls.length;online=false;
