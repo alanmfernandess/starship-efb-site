@@ -1,0 +1,49 @@
+name: F6 isolated regression
+on:
+  push:
+    branches: [research/rcp-prototype]
+    paths:
+      - '.github/workflows/f6-isolated-regression.yml'
+      - 'data-card/**'
+      - 'test/**'
+      - 'docs/performance/rcp/**'
+      - 'supabase/migrations/**'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-f6-ci-only
+          POSTGRES_DB: starship_f6_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d starship_f6_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node module syntax and repository tests
+        run: |
+          find data-card -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --test test/*.test.mjs
+          for f in docs/performance/rcp/*.test.mjs; do node "$f"; done
+      - name: PostgreSQL 17 disposable database regression
+        env:
+          STARSHIP_DISPOSABLE_DB: '1'
+          PGPASSWORD: local-f6-ci-only
+        run: |
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          python3 docs/performance/rcp/f6-postgres-regression.py
