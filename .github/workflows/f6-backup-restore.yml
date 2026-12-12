@@ -1,0 +1,246 @@
+name: Starship disposable backup restore
+on:
+  push:
+    branches: [research/rcp-prototype]
+    paths:
+      - '.github/workflows/f6-backup-restore.yml'
+      - 'supabase/migrations/**'
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.4.0'
+      - name: Initialize disposable source stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_PASSWORD:-}"
+          test -z "${SUPABASE_PROJECT_ID:-}"
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          mkdir "$RUNNER_TEMP/starship-backup-source"
+          cd "$RUNNER_TEMP/starship-backup-source"
+          supabase init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
+          test "$(find supabase/migrations -name '*.sql' | wc -l)" -eq 10
+          supabase start > "$RUNNER_TEMP/starship-backup-start.log" 2>&1 || { echo "Local source start failed"; exit 1; }
+      - name: Logical backup and restore in independently initialized target
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/starship-backup-source"
+          python3 - <<'PY'
+          import json, os, pathlib, secrets, shlex, subprocess, urllib.error, urllib.request, urllib.parse, uuid
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          assert os.environ.get("GITHUB_ACTIONS") == "true"
+          assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
+          assert pathlib.Path.cwd().parent == pathlib.Path(os.environ["RUNNER_TEMP"])
+          assert not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_PASSWORD","SUPABASE_PROJECT_ID"))
+          def configure():
+              global api, db, anon, admin
+              status = subprocess.check_output(["supabase","status","--output","env"], text=True)
+              cfg = {}
+              for line in status.splitlines():
+                  if "=" in line:
+                      key, value = line.split("=",1)
+                      if key in ("API_URL","DB_URL","ANON_KEY","SERVICE_ROLE_KEY"):
+                          cfg[key] = shlex.split(value)[0]
+              api, db = cfg["API_URL"], cfg["DB_URL"]
+              for address in (api,db):
+                  assert urllib.parse.urlsplit(address).hostname in ("127.0.0.1","localhost"), "Nonlocal endpoint"
+              anon, admin = cfg["ANON_KEY"], cfg["SERVICE_ROLE_KEY"]
+          configure()
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def http(path, method="GET", body=None, key=anon, token=None, expected=None, headers=None):
+              assert path.startswith("/") and not path.startswith("//")
+              h = {"apikey":key,"Authorization":"Bearer "+(token or key),"Content-Type":"application/json"}
+              h.update(headers or {})
+              req = urllib.request.Request(api.rstrip("/")+path, data=None if body is None else json.dumps(body).encode(), headers=h, method=method)
+              try:
+                  with opener.open(req, timeout=30) as r:
+                      code, raw = r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  code, raw = e.code, e.read()
+              try: data=json.loads(raw) if raw else None
+              except ValueError: data=None
+              if expected is None:
+                  assert 200 <= code < 300, f"{method} {path.split('?')[0]}: HTTP {code}"
+              elif isinstance(expected,str):
+                  assert 400 <= code < 500 and expected in str(data), f"Expected application rejection {expected}, HTTP {code}"
+              else:
+                  assert code in expected, f"Expected rejection, HTTP {code}"
+              return data
+          def check(label, condition):
+              assert condition, label
+              print("STACK PASS",label,flush=True)
+          def psql(sql):
+              env={k:v for k,v in os.environ.items() if not k.startswith("PG")}
+              return subprocess.check_output(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-c",sql],env=env,text=True).strip()
+          def history():
+              return psql("select version from supabase_migrations.schema_migrations order by version").splitlines()
+          def account():
+              email=uuid.uuid4().hex+"@example.com"
+              password=secrets.token_urlsafe(24)
+              user=http("/auth/v1/admin/users","POST",dict(email=email,password=password,email_confirm=True),key=admin)
+              session=http("/auth/v1/token?grant_type=password","POST",dict(email=email,password=password))
+              assert session["user"]["id"]==user["id"]
+              return user["id"],session["access_token"],email,password
+          # Resolve actual RPC argument names from the local catalog, not from remote configuration.
+          def rpc_arg(name):
+              value=psql("select proargnames[1] from pg_proc where oid=('public."+name+"(jsonb)')::regprocedure")
+              assert value and value.isidentifier()
+              return value
+          def rpc(name,payload,token=None,expected=None):
+              return http("/rest/v1/rpc/"+name,"POST",{rpc_arg(name):payload},token=token,expected=expected)
+          def device(secret,action,token=None,expected=None,**kw):
+              return rpc("starship_logbook_device",dict(secret=secret,action=action,**kw),token,expected)
+          def perf(secret,action,token=None,expected=None,**kw):
+              return rpc("starship_aircraft_performance",dict(secret=secret,action=action,tail="NDEMO",**kw),token,expected)
+          
+          import hashlib, time, tomllib
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=work/"starship-backup-source"
+          target=work/"starship-backup-target"
+          archive=work/"starship-synthetic.dump"
+          assert pathlib.Path.cwd()==source and not target.exists() and not archive.exists()
+          formal="20261212042611_f6_regime_mnop_partition.sql"
+          expected_versions=sorted(p.name.split("_",1)[0] for p in (source/"supabase/migrations").glob("*.sql"))
+          check("source includes ten local migrations",len(expected_versions)==10 and history()==expected_versions)
+          check("formal bytes match validated candidate",(source/"supabase/migrations"/formal).read_bytes()==(root/"docs/performance/rcp/f6-regime-migration-candidate.sql").read_bytes())
+          u1,t1,e1,p1=account()
+          u2,t2,e2,p2=account()
+          route="/rest/v1/starship_logbook_changes"
+          def change():
+              k=str(uuid.uuid4())
+              return dict(change_id=str(uuid.uuid4()),report_key=k,payload=dict(key=k))
+          def add(token):
+              return http(route,"POST",change(),token=token,headers={"Prefer":"return=representation"})
+          assert len(add(t1))==len(add(t2))==1
+          A,B,C,D,R,S,T=[secrets.token_hex(32) for _ in range(7)]
+          bookA=device(A,"create",recovery=R,legacy=True,token=t1)["book"]
+          bookC=device(C,"create",recovery=S,legacy=True,token=t2)["book"]
+          assert device(B,"recover",recovery=R)["book"]==bookA and bookC!=bookA
+          device(D,"create",recovery=T)
+          device(D,"master-unlink")
+          flight="123/KAAA/KBBB/NDEMO"
+          v2=dict(regime="MNOP",calibrationProtocol=2,performanceGeneration=0)
+          legacy=dict(tail="NDEMO",flight=flight,basis="BEECHCRAFT MNOP · 1600 RPM · EFB V1",profile="BLACK SQUARE STARSHIP",start="00:05",end="00:25",startFuel=2100,endFuel=1800,rpm=1600,stable=True)
+          confirmed=dict(legacy,regime="MNOP",regimeEvidence="MANUAL_STABLE_INTERVAL",start="00:30",end="00:50",startFuel=1750,endFuel=1500)
+          for secret in (A,C):
+              for stage,utc,fuel in [("off","23:30",2500),("toc","00:00",2200)]:
+                  perf(secret,"phase-set",flight=flight,stage=stage,point=dict(utc=utc,fuel=fuel,event=False))
+              perf(secret,"save",id=str(uuid.uuid4()),sample=legacy)
+              perf(secret,"save",id=str(uuid.uuid4()),sample=confirmed,**v2)
+              perf(secret,"factor",percent=1.2 if secret==A else -1.1,revision=0,**v2)
+          rev=perf(A,"read",**v2)["revision"]
+          perf(A,"factor-master-reset",revision=rev,**v2)
+          # A live factor in book C plus a reset tombstone in book A.
+          for secret in (A,C):
+              device(secret,"sync",generation=0,changes=[change()],cursor=0)
+          device(A,"generate")
+          def sync(secret,token=None):
+              return device(secret,"sync",token=token,generation=0,changes=[],cursor=0)
+          def functional():
+              return [perf(A,"read",**v2),perf(B,"read"),perf(C,"read",**v2),sync(A),sync(B),sync(C)]
+          expected=functional()
+          check("two nonempty books with samples and logbook changes",all(len(expected[i]["rows"])==2 for i in (0,1,2,3,4,5)))
+          tables=["starship_private."+n for n in ("books","changes","devices","pairings","performance_factors","performance_factor_resets","performance_flights","performance_samples")]+["public.starship_logbook_changes","auth.users","auth.identities"]
+          def snapshot():
+              # Digest rows, not their contents; no credential material reaches stdout.
+              return {name:psql("select count(*)||':'||md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text),'')) from "+name+" t") for name in tables}
+          def sequences():
+              names=psql("select schemaname||'.'||sequencename from pg_sequences where schemaname='starship_private' or (schemaname='public' and sequencename='starship_logbook_changes_sequence_seq') order by 1").splitlines()
+              assert names
+              return {name:psql("select last_value||':'||is_called from "+name) for name in names}
+          def catalog():
+              env={k:v for k,v in os.environ.items() if not k.startswith("PG")}
+              return subprocess.check_output(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-f",str(root/"docs/performance/rcp/f6-catalog-fingerprint.sql")],env=env,text=True)
+          def cli(*args):
+              subprocess.run(["supabase",*args],check=True,stdout=subprocess.DEVNULL)
+          def dbcontainer():
+              project=tomllib.loads(pathlib.Path("supabase/config.toml").read_text())["project_id"]
+              name="supabase_db_"+project
+              names=subprocess.check_output(["docker","ps","--format","{{.Names}}"],text=True).splitlines()
+              assert name in names and project in ("starship-backup-source","starship-backup-target"),"unexpected DB container"
+              return name
+          def dbexec(*args,**kw):
+              password=urllib.parse.unquote(urllib.parse.urlsplit(db).password or "")
+              assert password
+              return subprocess.run(["docker","exec","-i","-e","PGPASSWORD="+password,dbcontainer(),*args],**kw)
+          before=snapshot()
+          check("all eight app tables and selected Auth data are nonempty",all(int(v.split(":")[0])>0 for v in before.values()))
+          seq_before=sequences()
+          schema_before=catalog()
+          backup_start=time.monotonic()
+          os.umask(0o077)
+          with archive.open("xb") as f:
+              dbexec("pg_dump","-h","127.0.0.1","-U","postgres","-d","postgres","--format=custom","--data-only","--no-owner","--no-privileges","--table=starship_private.*","--table=public.starship_logbook_changes*","--table=auth.users","--table=auth.identities",stdout=f,check=True)
+          backup_seconds=time.monotonic()-backup_start
+          archive_hash=hashlib.sha256(archive.read_bytes()).hexdigest()
+          check("quiescent source snapshot unchanged across backup",snapshot()==before and sequences()==seq_before)
+          print("BACKUP METRICS bytes",archive.stat().st_size,"seconds",round(backup_seconds,3),"sha256",archive_hash,flush=True)
+          # Simulate loss of the source stack. No old volume is used for recovery.
+          outage_start=time.monotonic()
+          cli("stop","--no-backup")
+          check("source DB container no longer running","supabase_db_starship-backup-source" not in subprocess.check_output(["docker","ps","--format","{{.Names}}"],text=True).splitlines())
+          target.mkdir()
+          os.chdir(target)
+          cli("init")
+          (target/"supabase/migrations").mkdir(exist_ok=True)
+          import shutil
+          for f in (source/"supabase/migrations").glob("*.sql"):
+              shutil.copyfile(f,target/"supabase/migrations"/f.name)
+          cli("start")
+          configure()
+          check("fresh independent target has reconstructed migration history and empty app/Auth tables",history()==expected_versions and all(v.startswith("0:") for v in snapshot().values()))
+          check("reconstructed application catalog matches source before restoration",catalog()==schema_before)
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==archive_hash
+          restore_start=time.monotonic()
+          with archive.open("rb") as f:
+              dbexec("pg_restore","-h","127.0.0.1","-U","postgres","-d","postgres","--data-only","--no-owner","--no-privileges","--exit-on-error","--single-transaction",stdin=f,check=True)
+          restore_seconds=time.monotonic()-restore_start
+          check("every backed-up row and sequence restored exactly",snapshot()==before and sequences()==seq_before)
+          check("catalog and local migration history preserved after restore",catalog()==schema_before and history()==expected_versions)
+          def login(email,password,uid):
+              session=http("/auth/v1/token?grant_type=password","POST",dict(email=email,password=password))
+              assert session["user"]["id"]==uid
+              return session["access_token"]
+          nt1,nt2=login(e1,p1,u1),login(e2,p2,u2)
+          check("restored Auth users can log in with original credentials",nt1!=nt2)
+          check("restored legacy RLS isolates nonempty user histories",[x["owner_id"] for x in http(route,token=nt1)]==[u1] and [x["owner_id"] for x in http(route,token=nt2)]==[u2])
+          check("restored device credentials and nonempty F5/F6 HTTP snapshots match",functional()==expected)
+          perf(D,"read",expected="DEVICE NOT LINKED")
+          perf(A,"read",expected="RCP NOT QUALIFIED",regime="RCP",calibrationProtocol=2)
+          http(route,expected=(401,403))
+          http("/rest/v1/performance_samples",headers={"Accept-Profile":"starship_private"},expected=(401,403,404,406))
+          check("revoked devices and unauthorized access remain rejected; RCP stays locked",True)
+          old=sync(A)["rows"]
+          new=change()
+          r=device(A,"sync",generation=0,changes=[new],cursor=0)
+          check("post-restore identity sequence permits new F5 writes",len(r["rows"])==len(old)+1 and r["rows"][-1]["sequence"]>old[-1]["sequence"] and sync(C)==expected[5])
+          print("RECOVERY METRICS restore_seconds",round(restore_seconds,3),"outage_to_verified_seconds",round(time.monotonic()-outage_start,3),"synthetic_rows_lost",0,flush=True)
+          archive.unlink()
+          print("BACKUP RESTORE REGRESSION COMPLETE",flush=True)
+          PY
+      - name: Destroy synthetic source and target and remove archive
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          status=0
+          for d in starship-backup-source starship-backup-target; do
+            if [ -d "$RUNNER_TEMP/$d/supabase" ]; then
+              (cd "$RUNNER_TEMP/$d" && supabase stop --no-backup) || status=1
+            fi
+          done
+          rm -f "$RUNNER_TEMP/starship-synthetic.dump" "$RUNNER_TEMP/starship-backup-start.log"
+          exit "$status"
