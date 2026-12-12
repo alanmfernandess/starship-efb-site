@@ -389,6 +389,16 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Estimativa conservadora A–E restante ~75%, 0/5 gates formalmente encerrados, etapa 07.11 parcial; RCP independente bloqueado. Não avançar implementação B sem conclusão A. Nenhuma mudança funcional neste registro.
 
 
+
+## RCP — Gate A encerrado; Gate B iniciado · 12/12/2026
+
+- CI [48999903119](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48999903119), job 150713877090, SUCCESS, checkout a04c9efafb0c049bdbc1a583ed56006c6f0daf19, 49/49 GATEWAY PASS, INITIAL INTEGRATION COMPLETE e destruição da stack SUCCESS. Cinco verificações adicionais: perda real de CommandComplete(COMMIT) da admissão e do negócio retornam 503 sem replay; admissão persistida, nenhuma execução de negócio após admissão incerta; escrita única após COMMIT de negócio incerto, retry explícito reconcilia. Deadline, ACL, Auth, importação legada, RCP bloqueado e inversão também reaprovados na mesma execução.
+- Gate A formalmente aprovado no escopo descartável definido em f6-rpc-ingress-transition.md; referência funcional validada a04c9ef, Node 73/73 e PostgreSQL/catálogo aprovados no workflow 48999903054. Não prova todas as janelas de cancelamento ou disponibilidade hosted; limites experimentais não autorizados para produção. Sem mudança em main, migrações, grants live ou deploy.
+- Gate B primeiro incremento: 0f1aceb5aa4f4856d853ea1f89e459af040874eb (adaptador em data-card/logbook-sync.js), aa523e68196def591aed0a9582ae98e76b661fa3 (test/logbook-gateway-transport.test.mjs). Opt-in somente por config.deviceRpcGatewayOrigin, ausente na configuração aprovada; default direto intacto. Dois caminhos exatos, origem canônica HTTPS (HTTP somente loopback literal para testes), sem fallback/redirect, sem cookies ou apikey no gateway, Bearer legado quando necessário. Erros infra não são revogação; 400 de negócio preserva filtro ASCII, 429 compartilhado, sucesso gateway exige HTTP 200 e objeto JSON. Auth e tabela legada continuam no Data API. Não muda storage, chaves, gerações, algoritmos, UI nem configuração publicada. Decisões locais de contrato documentadas aqui, sem alteração de arquitetura hosted.
+- Testes novos de transporte são mocks Node, ainda aguardam execução/CI; não declarar equivalência real entre stacks ou E2E. Próximo: confirmar CI no SHA dos testes, validar ambos transportes com fixtures equivalentes em stacks descartáveis, navegador/PWA, múltiplos dispositivos/abas, expiração de pareamento, correção F6 e confirmações/reset; depois Gate C. Limites de carga e tamanho continuam pendentes de C. RCP independente bloqueado.
+- Estimativa A–E restante ~70%, 1/5 gates formalmente aprovados, etapa 07.11 parcial; sem autorização para implantação/cutover. Main 1df4ae1, deploy funcional 56e2114 e PR #6 Draft preservados como referências.
+
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
