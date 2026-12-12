@@ -40,6 +40,29 @@ for f in sorted((ROOT/"supabase/migrations").glob("*.sql")):
     run(file=f)
     print("Applied baseline",f.name,flush=True)
 
+# Compare the reconstructed schema BEFORE installing the RCP research candidate.
+# Fingerprints cover object definitions and selected effective privileges, not data.
+audit_dir=ROOT/"docs/performance/rcp"
+expected={row["kind"]:row for row in json.loads((audit_dir/"f6-live-catalog-20261212.json").read_text())["categories"]}
+actual={}
+for line in run(file=audit_dir/"f6-catalog-fingerprint.sql").splitlines():
+    kind,count,fingerprint,objects=line.split("|",3)
+    actual[kind]={"kind":kind,"count":int(count),"fingerprint":fingerprint,"objects":json.loads(objects)}
+mismatches=[]
+for kind in sorted(set(expected)|set(actual)):
+    e,a=expected.get(kind,{}),actual.get(kind,{})
+    if e==a:
+        print("CATALOG MATCH",kind,a["count"],a["fingerprint"],flush=True)
+    else:
+        eo,ao=e.get("objects",{}),a.get("objects",{})
+        keys=[k for k in sorted(set(eo)|set(ao)) if eo.get(k)!=ao.get(k)]
+        print("CATALOG DIFFERENCE",kind,"expected",e.get("count"),"actual",a.get("count"),"objects",json.dumps(keys),flush=True)
+        for k in keys: print("CATALOG OBJECT",k,eo.get(k),ao.get(k),flush=True)
+        mismatches.append(kind)
+if mismatches:
+    raise AssertionError("Production baseline catalog mismatch: "+", ".join(mismatches))
+print("CATALOG RECONCILIATION COMPLETE",len(actual),"categories",sum(x["count"] for x in actual.values()),"object/category entries",flush=True)
+
 A,B,C = "a"*64,"b"*64,"c"*64
 REC_A,REC_B = "d"*64,"e"*64
 TAIL,OTHER="NDEMO","NTEST"
