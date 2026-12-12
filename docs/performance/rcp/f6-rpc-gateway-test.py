@@ -1,6 +1,8 @@
 """Gate A initial real HTTP integration; disposable CI only."""
 import base64, re, json, os, pathlib, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid, socket
 from f6_rpc_commit_fault import CommitFaultProxy
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
@@ -90,6 +92,17 @@ try:
         return sql("select admitted from starship_private.rpc_quota_experiment where scope='"+scope+"';")
     def expire():
         sql("update starship_private.rpc_quota_experiment set started_at=clock_timestamp()-interval '61 seconds';update starship_private.rpc_book_quota_experiment set started_at=clock_timestamp()-interval '61 seconds';")
+    def duplicate_delivery(endpoint, payload):
+        # Two independent HTTP connections carry byte-identical requests.
+        # Barrier synchronizes submission, not database execution order.
+        raw=json.dumps({"p":payload},separators=(",",":")).encode()
+        barrier=Barrier(2,timeout=5)
+        def send():
+            barrier.wait()
+            return http(base+"/rpc/"+endpoint,headers={"Origin":origin},raw=raw)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tasks=[pool.submit(send) for _ in range(2)]
+            return [task.result(timeout=15) for task in tasks]
     a,b,c,r1,r2=[secrets.token_hex(32) for _ in range(5)]
     pre=http(base+"/rpc/logbook",headers={"Origin":origin},method="OPTIONS")
     check("real CORS preflight no-store and retry header exposure",pre[0]==204 and pre[2]["Access-Control-Allow-Origin"]==origin and pre[2]["Cache-Control"]=="no-store" and pre[2]["Access-Control-Expose-Headers"]=="Retry-After")
@@ -119,6 +132,16 @@ try:
     first=ok(f5(a,"sync",cursor=0,changes=[fresh_change],generation=0))
     retry=ok(f5(a,"sync",cursor=0,changes=[fresh_change],generation=0))
     check("F5 sync exact retry does not duplicate history",len(first["rows"])==2 and retry["rows"]==first["rows"] and ok(f5(c,"sync",cursor=0,changes=[],generation=0))["rows"]==[])
+    expire()
+    repeated_change=dict(change_id=str(uuid.uuid4()),report_key=str(uuid.uuid4()))
+    repeated_change["payload"]=dict(key=repeated_change["report_key"])
+    deliveries=duplicate_delivery("logbook",dict(secret=a,action="sync",cursor=0,changes=[repeated_change],generation=0))
+    replay_rows=[ok(delivery)["rows"] for delivery in deliveries]
+    check("two concurrent identical F5 HTTP deliveries each admitted",count("aggregate-logbook")=="2")
+    check("duplicate F5 HTTP deliveries persist one change and same response",
+          replay_rows[0]==replay_rows[1] and len(replay_rows[0])==3 and
+          sum(row["payload"]==repeated_change["payload"] for row in replay_rows[0])==1 and
+          ok(f5(b,"sync",cursor=0,changes=[],generation=0))["rows"]==replay_rows[0])
     check("read contract via real HTTP",ok(f6(a))==ok(f6(b,regime="MNOP",calibrationProtocol=2)))
     time.sleep(3)
     for bearer in (anon,token,admin):
@@ -214,6 +237,15 @@ try:
     readback=ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))
     retried=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="toc",point=toc))
     check("explicit idempotent retry after lost response",readback==retried and retried["points"]["toc"]==toc)
+    expire()
+    replay_flight="789/KAAA/KBBB/NDEMO"
+    deliveries=duplicate_delivery("performance",dict(secret=a,action="phase-set",tail="NDEMO",flight=replay_flight,stage="off",point=point,performanceGeneration=0))
+    results=[ok(delivery) for delivery in deliveries]
+    check("two identical F6 HTTP deliveries each admitted",count("aggregate-performance")=="2")
+    check("duplicate F6 point deliveries preserve a single flight and consistent read",
+          results[0]==results[1] and results[0]["points"]["off"]==point and
+          sql("select count(*) from starship_private.performance_flights where book='"+str(uuid.UUID(book))+"' and flight='"+replay_flight+"';")=="1" and
+          ok(request("performance",b,"phase-read",tail="NDEMO",flight=replay_flight))==results[0])
     # Real wire fault: suppress only PostgreSQL CommandComplete(COMMIT) on the
     # selected connection. Gateway itself has no fault switch or extra privileges.
     fault_flight="456/KAAA/KBBB/NDEMO"
@@ -249,6 +281,20 @@ try:
     check("F5-only reset preserves F6 points",reset["performanceGeneration"]==0 and ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))==before_reset)
     full=ok(f5(a,"master-reset-all",generation=1))
     check("full synthetic reset and book isolation",full["performanceGeneration"]==1 and ok(f6(c))["factor"]==2.3)
+    expire()
+    # A stale retransmission of the already committed reset must not erase
+    # a change created after that reset or increment generations again.
+    after_reset=dict(change_id=str(uuid.uuid4()),report_key=str(uuid.uuid4()))
+    after_reset["payload"]=dict(key=after_reset["report_key"])
+    current=ok(f5(a,"sync",cursor=0,changes=[after_reset],generation=full["generation"]))
+    stale_reset=f5(a,"master-reset-all",generation=1)
+    check("replayed full reset rejected after independent admission",
+          stale_reset[0]==400 and stale_reset[1]=={"message":"RESET CONFIRMATION STALE"} and count("aggregate-logbook")=="2")
+    retained=ok(f5(b,"sync",cursor=0,changes=[],generation=full["generation"]))
+    check("stale reset replay preserves new history and both generations",
+          retained["rows"]==current["rows"] and len(retained["rows"])==1 and
+          retained["rows"][0]["payload"]==after_reset["payload"] and
+          retained["generation"]==full["generation"] and retained["performanceGeneration"]==full["performanceGeneration"])
     expire()
     stale=request("performance",b,"factor",tail="NDEMO",percent=1,revision=0,performanceGeneration=0,regime="MNOP",calibrationProtocol=2)
     check("stale generation does not write",stale[0]==200 and stale[1].get("performanceReset") is True)
