@@ -1,11 +1,13 @@
 """Loopback-only research gateway. Not a hosted service or production configuration."""
-import base64, http.server, json, os, re, socket, subprocess, threading, urllib.error, urllib.parse, urllib.request, uuid
+import base64, http.server, json, os, re, socket, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 
 ROUTES = {"/rpc/logbook": ("logbook", "starship_logbook_device"),
           "/rpc/performance": ("performance", "starship_aircraft_performance")}
 ORIGIN = "https://starship-disposable.invalid"
 MAX_BYTES = 65536  # synthetic only; gate C must determine compatible limits
 MAX_ACTIVE = 4
+MAX_REQUEST_SECONDS = 10  # research only, below existing client timeout
+MAX_INGRESS_SECONDS = 3
 DB = os.environ["GATEWAY_DB_URL"]
 AUTH = os.environ["GATEWAY_AUTH_URL"]
 ANON = os.environ["GATEWAY_ANON_KEY"]
@@ -47,7 +49,13 @@ def expr(value):
     encoded = base64.b64encode(json.dumps(value, ensure_ascii=True, separators=(",", ":")).encode()).decode()
     return "convert_from(decode('" + encoded + "','base64'),'UTF8')::jsonb"
 
-def tx(sql, uid=None):
+def remaining(deadline, cap):
+    value = min(cap, deadline - time.monotonic())
+    if value <= 0:
+        raise TimeoutError("deadline")
+    return value
+
+def tx(sql, uid=None, *, deadline):
     claims = json.dumps({"sub": uid, "role": "authenticated"} if uid else {"role": "anon"})
     script = ("begin; set local statement_timeout='1500ms'; "
               "set local lock_timeout='1200ms'; "
@@ -58,7 +66,7 @@ def tx(sql, uid=None):
     try:
         p = subprocess.run(["psql", "-X", DB, "-Atq", "-v", "ON_ERROR_STOP=1",
                             "-v", "VERBOSITY=verbose", "-f", "-"],
-                           input=script, text=True, capture_output=True, timeout=4)
+                           input=script, text=True, capture_output=True, timeout=remaining(deadline, 4))
         if p.returncode:
             # Never expose stderr, SQL, CONTEXT or arbitrary database messages.
             m = re.search(r"ERROR:\s+P0001:\s+([A-Z ]{3,48})\s*$", p.stderr, re.M)
@@ -72,7 +80,7 @@ def tx(sql, uid=None):
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return 503, {"message": "REQUEST FAILED"}
 
-def verify(header):
+def verify(header, *, deadline):
     if header is None:
         return 200, None
     if not re.fullmatch(r"Bearer [A-Za-z0-9_.-]{1,8192}", header):
@@ -80,7 +88,7 @@ def verify(header):
     req = urllib.request.Request(AUTH + "/auth/v1/user",
         headers={"apikey": ANON, "Authorization": header})
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=2) as r:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=remaining(deadline, 2)) as r:
             return 200, str(uuid.UUID(json.load(r)["id"]))
     except urllib.error.HTTPError as e:
         return (401 if e.code in (400, 401, 403, 422) else 503), None
@@ -98,8 +106,24 @@ def unique_object(pairs):
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
     def setup(self):
+        self.deadline = time.monotonic() + MAX_REQUEST_SECONDS
         self.request.settimeout(2)
         super().setup()
+        self.total_timer = threading.Timer(MAX_REQUEST_SECONDS, self.abort_socket)
+        self.ingress_timer = threading.Timer(MAX_INGRESS_SECONDS, self.abort_socket)
+        for timer in (self.total_timer, self.ingress_timer):
+            timer.daemon = True
+            timer.start()
+    def abort_socket(self):
+        # Interrupt a slow drip across multiple otherwise successful reads.
+        try:
+            self.request.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+    def finish(self):
+        self.ingress_timer.cancel()
+        self.total_timer.cancel()
+        super().finish()
     def log_message(self, *_):
         pass
     def send_error(self, code, message=None, explain=None):
@@ -113,7 +137,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Connection", "close")
             self.send_header("Vary", "Origin")
-            if self.headers.get("Origin") == ORIGIN:
+            if getattr(self, "headers", {}).get("Origin") == ORIGIN:
                 self.send_header("Access-Control-Allow-Origin", ORIGIN)
                 self.send_header("Access-Control-Expose-Headers", "Retry-After")
                 self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
@@ -170,12 +194,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(400, {"message": "INVALID REQUEST"})
         if len(self.headers.get_all("Authorization", [])) > 1:
             return self.reply(400, {"message": "INVALID REQUEST"})
-        status, uid = verify(self.headers.get("Authorization"))
+        self.ingress_timer.cancel()
+        status, uid = verify(self.headers.get("Authorization"), deadline=self.deadline)
         if status != 200:
             return self.reply(status, {"message": "REQUEST FAILED"})
         endpoint, name = route
         payload = expr(p)
-        status, admission = tx("starship_private.rpc_admission_experiment(" + payload + ",'" + endpoint + "')")
+        status, admission = tx("starship_private.rpc_admission_experiment(" + payload + ",'" + endpoint + "')", deadline=self.deadline)
         if status != 200:
             return self.reply(503, {"message": "REQUEST FAILED"})
         if admission.get("allowed") is False:
@@ -186,7 +211,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if admission.get("allowed") is not True:
             return self.reply(503, {"message": "REQUEST FAILED"})
         # Admission COMMIT already confirmed. Never retry the business transaction.
-        status, result = tx("starship_private." + name + "(" + payload + ")", uid)
+        status, result = tx("starship_private." + name + "(" + payload + ")", uid, deadline=self.deadline)
         self.reply(status, result)
 
 class Server(http.server.ThreadingHTTPServer):

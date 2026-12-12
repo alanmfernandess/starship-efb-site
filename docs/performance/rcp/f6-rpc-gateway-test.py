@@ -39,6 +39,16 @@ def ok(res):
     assert res[0]==200, "unexpected HTTP status "+str(res[0])
     return res[1]
 check("eleven local migrations",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
+# Snapshot only application catalog and original RPC grants before experimental DDL.
+fingerprint_sql=(root/"docs/performance/rcp/f6-catalog-fingerprint.sql").read_text()
+baseline_catalog=sql(fingerprint_sql)
+grant_restore=sql("""select string_agg(format('grant execute on function public.%I(jsonb) to %s%s;',p.proname,
+ case when a.grantee=0 then 'PUBLIC' else quote_ident(pg_get_userbyid(a.grantee)) end,
+ case when a.is_grantable then ' with grant option' else '' end), E'\n' order by p.proname,a.grantee)
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+ where n.nspname='public' and p.proname in ('starship_logbook_device','starship_aircraft_performance') and a.privilege_type='EXECUTE';""")
+assert grant_restore
 password=secrets.token_hex(32)
 # Create the dedicated login directly, relying on safe PostgreSQL role defaults.
 # No ALTER of superuser/replication/bypassrls attributes by the local stack owner.
@@ -162,6 +172,24 @@ try:
         for s in connections:s.close()
     time.sleep(.2)
     check("service resumes after incomplete connections",ok(f5(a,"status"))["book"]==book)
+    # Drip body bytes faster than the per-read timeout, but beyond absolute ingress deadline.
+    before=count("aggregate-logbook")
+    started=time.monotonic()
+    with socket.create_connection(("127.0.0.1",port),timeout=2) as slow:
+        slow.sendall(b"POST /rpc/logbook HTTP/1.0\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n")
+        for _ in range(8):
+            try:
+                slow.sendall(b"x")
+            except OSError:
+                break
+            time.sleep(.45)
+        try:
+            slow.settimeout(.5)
+            reply=slow.recv(1)
+        except (ConnectionResetError,BrokenPipeError):
+            reply=b""
+        check("absolute ingress deadline interrupts slow drip without admission",reply==b"" and time.monotonic()-started<5 and count("aggregate-logbook")==before)
+    check("server recovers after absolute ingress deadline",ok(f5(a,"status"))["book"]==book)
     expire()
     flight="123/KAAA/KBBB/NDEMO"
     point=dict(utc="23:30",fuel=2500,event=False)
@@ -213,6 +241,32 @@ try:
     expired=f5(secrets.token_hex(32),"create",short,legacy=True,recovery=secrets.token_hex(32))
     check("genuinely expired signed JWT denied without admission",expired[0]==401 and count("unlinked-access")==before)
     check("no experimental migration registered",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
+    # Restore original routes/grants ONLY in this disposable stack. Snapshot records before inverse.
+    server.terminate()
+    server.wait(timeout=5)
+    snapshot_sql="""select jsonb_build_array(
+      (select coalesce(jsonb_agg(to_jsonb(t) order by t.id),'[]') from starship_private.books t),
+      (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]') from starship_private.devices t),
+      (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]') from starship_private.performance_flights t),
+      (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]') from starship_private.performance_factors t),
+      (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]') from public.starship_logbook_changes t));"""
+    before_rollback=sql(snapshot_sql)
+    sql("""begin;
+      drop function starship_private.rpc_admission_experiment(jsonb,text);
+      drop table starship_private.rpc_book_quota_experiment;
+      drop table starship_private.rpc_quota_experiment;
+      revoke execute on function starship_private.starship_logbook_device(jsonb),starship_private.starship_aircraft_performance(jsonb) from starship_gateway_experiment;
+      alter function starship_private.starship_logbook_device(jsonb) set schema public;
+      alter function starship_private.starship_aircraft_performance(jsonb) set schema public;
+      revoke usage on schema starship_private from starship_gateway_experiment;
+      drop role starship_gateway_experiment;
+      """+grant_restore+""" notify pgrst,'reload schema'; commit;""")
+    check("disposable inverse restores exact application catalog fingerprint",sql(fingerprint_sql)==baseline_catalog)
+    check("disposable inverse preserves synthetic records",sql(snapshot_sql)==before_rollback)
+    time.sleep(3)
+    old=http(api+"/rest/v1/rpc/starship_aircraft_performance",{"p":dict(secret=c,action="read",tail="NDEMO")},{"apikey":anon,"Authorization":"Bearer "+anon})
+    check("disposable inverse restores original RPC behavior",old[0]==200 and old[1]["factor"]==2.3)
+    check("rollback leaves migration history unchanged",sql("select count(*) from supabase_migrations.schema_migrations;")=="11")
     print("GATEWAY INITIAL INTEGRATION COMPLETE",flush=True)
 finally:
     server.terminate()

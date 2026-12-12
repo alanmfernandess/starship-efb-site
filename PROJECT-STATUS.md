@@ -368,6 +368,11 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - CI [48999145159](https://github.com/alanmfernandess/starship-efb-site/actions/runs/48999145159), job 150711406896, SUCCESS: Node 73/73, catálogo 13/13 e 178/178, regressão PostgreSQL concluída. Preservada evidência dos 29/29 testes HTTP em 91ef320. Nova execução ainda necessária; não declarar ACL ampliada, importação, expiração ou perda de resposta aprovadas. Commit incerto, deadline total e rollback ainda pendentes. Sem mudanças no runtime, migrations, frontend ou produção.
 - Estimativa A–E restante ~80%, 0/5 gates formalmente aprovados; RCP independente bloqueado. Main/deploy preservados, PR #6 Draft.
 
+## RCP — Gate A: prazo absoluto e ensaio de inversão · 12/12/2026
+
+- Base e6d5020f0f85442be67f85927dea3af655bdbe12. CI 48999385628 ainda em execução na última consulta (job 150712204798). Mantida evidência prévia de 29/29. Novo incremento experimental: deadline total de 10 s e de ingresso de 3 s (watchdog encerra socket inclusive slow drip; Auth/psql recebem orçamento remanescente); nenhuma garantia de interrupção instantânea de commit, sem replay. Teste HTTP de drip e recuperação; inversão descartável explícita de funções, quotas, role e grants originais, compara fingerprint do catálogo, subconjunto de registros sintéticos, comportamento da rota e histórico de migrations. Sem alterar migrations ou frontend. Limites exclusivamente de pesquisa, ainda não medidos.
+- CI precisa confirmar tudo, inclusive resultados do TTL/ACL/importação/perda HTTP do incremento anterior. Commit incerto no canal PostgreSQL ainda requer injeção de falha própria (não equivalente à perda HTTP). O ensaio de inversão é apenas local, não autorização nem prova de rollback live. Estimativa A–E restante ~80% até evidências; 0/5 gates. RCP independente bloqueado; produção intocada.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
