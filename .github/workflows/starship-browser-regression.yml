@@ -28,3 +28,6 @@ jobs:
         run: node docs/performance/rcp/rcp-simulator-browser.mjs
       - name: Codespaces private-origin contract (simulated)
         run: node test/rcp-codespaces-forwarding.mjs
+
+      - name: Static Pages browser acceptance
+        run: node docs/performance/rcp/rcp-pages-browser.mjs
