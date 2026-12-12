@@ -399,6 +399,15 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Estimativa A–E restante ~70%, 1/5 gates formalmente aprovados, etapa 07.11 parcial; sem autorização para implantação/cutover. Main 1df4ae1, deploy funcional 56e2114 e PR #6 Draft preservados como referências.
 
 
+
+## RCP — Gate B: regressão Node aprovada; comparação real em CI · 12/12/2026
+
+- CI [49000490199](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49000490199), job 150715799833, SUCCESS, checkout aa523e68196def591aed0a9582ae98e76b661fa3. Node 90/90, 17/17 novos testes do adaptador, catálogo 13 categorias/178 entradas, PostgreSQL e regressão complementar concluídos.
+- Incrementos abf2a9098897826e55af39469feaa554ad0b3981 e cfe9fb5c356de155b68884f062b987afcf1e7345: novo cenário f6-gate-b-client.mjs usa o createLogbookSync real e fetch HTTP nativo; localStorage/navigator simulados. Orquestração em f6-rpc-gateway-test.py executa o cenário primeiro pelo gateway, depois pela RPC direta após inversão descartável já existente, sem abrir bypass paralelo. Livros novos equivalentes (identidades/seq. absolutas não comparadas); 101 registros iniciais, 26 pendentes, 127 registros por peer, paginação/batches, recarga offline e preservação de IDs, correção F6 por segundo dispositivo, reset F5, confirmação obsoleta rejeitada, reset completo e propagação de gerações. Compara resultados semânticos determinísticos; não imprime chaves/payloads privados. Nenhuma alteração ao runtime neste incremento. CI precisa confirmar execução real; não atribuir aprovação ao código do ensaio.
+- Próximo: verificar workflow do commit cfe9fb5 e corrigir eventuais falhas de fixture/contrato, depois testes Chromium real, abas concorrentes, PWA/cache/atualização e expiração de pareamento. Ainda não equivale a teste de browser, Safari/iOS ou prova de cutover. O runner usa Node disponível, flag experimental-default-type=module; verificar versão/compatibilidade se CI falhar. Limites sintéticos de A não são capacidade de produção; Gate C pendente.
+- Estimativa A–E restante ~65%, 1/5 gates formalmente aprovados. Gate B em execução, etapa 07.11 parcial e RCP independente bloqueado. Main/deploy 1df4ae1/56e2114 preservados; nenhuma ação live.
+
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
