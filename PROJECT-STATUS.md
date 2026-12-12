@@ -92,6 +92,12 @@ Próximo ciclo: estabilização, não expansão automática de funcionalidades.
 - Compara mesma missão nominal, mínimo de chegada explicitamente informado em lb (não inferido de plan_landing), sem PERF FACTOR, sem alteração de OFP. Objetivos economy/speed; empate experimental 1 lb/1 s; sem mínimo, sem recomendação. Único regime elegível não significa superioridade sobre o não avaliado. Estimativas de pesquisa não são autorização operacional. 0 pontos RCP aprovados para F2.
 - Próxima ação: revisar a metodologia, testar OFP real anonimizado e origem do mínimo, definir critérios finais e apresentar mockup CRT F2 para aprovação. Preservar F6 e validar regressão antes de integração e publicação. Pendências anteriores de fontes e estabilização permanecem. Main e último deploy funcional 56e2114 inalterados; sem migração.
 
+## RCP — mockup F2 e contrato de uplink · 11/12/2026 BRT
+
+- Base e1984f810bc75463e3a466d00c71998e91984152; proposta visual em `docs/performance/rcp/f2-crz-mockup.md` aguarda aprovação. Mantém F2 CRT, MNOP padrão, comparação nominal separada do PERF FACTOR e seleção manual; RCP continua não aprovado para runtime. F6 não deve misturar amostras. Nenhuma alteração visual funcional.
+- Edge Function simbrief-uplink v17 ACTIVE consultada em modo leitura: mínimo = min_takeoff - enroute_burn, com consistência de extra_optional/plan_takeoff e tolerância 5 lb. GitHub cruise.js diverge no alvo vsPlanLb e não possui minimumArrivalFuelLb; tabela MNOP idêntica. 8/8 casos sintéticos executados sobre fonte implantada recuperada (sem chamada live), evidência em `uplink-minimum-evidence.json`. Sem OFP real anonimizado localizado; validação E2E pendente. Reconciliar fontes antes de integração, não inferir mínimo de plan_landing. Sem alteração Supabase/deploy.
+- Próxima ação: aprovação mockup e política de seleção; obter OFP JSON anonimizado, validar metodologia e dados RCP, completar agregações, contrato e isolamento F6, regressão e autorização de publicação. Main e último deploy 56e2114 inalterados.
+
 ## Histórico técnico preservado
 
 As seções seguintes registram o estado e os testes na data de cada intervenção. Para situação de publicação e pendências atuais, prevalecem as seções acima.
