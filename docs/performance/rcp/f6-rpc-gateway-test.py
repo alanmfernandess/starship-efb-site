@@ -1,5 +1,6 @@
 """Gate A initial real HTTP integration; disposable CI only."""
 import base64, re, json, os, pathlib, secrets, shlex, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid, socket
+from f6_rpc_commit_fault import CommitFaultProxy
 root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 assert os.environ.get("GITHUB_REF") == "refs/heads/research/rcp-prototype"
@@ -213,6 +214,32 @@ try:
     readback=ok(request("performance",b,"phase-read",tail="NDEMO",flight=flight))
     retried=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="toc",point=toc))
     check("explicit idempotent retry after lost response",readback==retried and retried["points"]["toc"]==toc)
+    # Real wire fault: suppress only PostgreSQL CommandComplete(COMMIT) on the
+    # selected connection. Gateway itself has no fault switch or extra privileges.
+    fault_flight="456/KAAA/KBBB/NDEMO"
+    mutation={"p":dict(secret=a,action="phase-set",tail="NDEMO",flight=fault_flight,stage="off",point=point)}
+    observed=lambda: sql("select count(*) from starship_private.performance_flights where book='"+str(uuid.UUID(book))+"' and flight='"+fault_flight+"';")
+    def commit_fault(ordinal):
+        with CommitFaultProxy(login,ordinal) as relay:
+            fault_env={**env,"GATEWAY_DB_URL":relay.url}
+            fault_server=subprocess.Popen(["python3",str(root/"docs/performance/rcp/f6-rpc-gateway.py")],env=fault_env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+            try:
+                fault_port=int(fault_server.stdout.readline().strip())
+                result=http("http://127.0.0.1:"+str(fault_port)+"/rpc/performance",mutation)
+                # One committed admission, no transparent replay; fault must actually fire.
+                check("wire fault "+str(ordinal)+" returns 503 without automatic retry",result[0]==503 and result[1]=={"message":"REQUEST FAILED"} and relay.dropped==1 and relay.connections==ordinal and relay.commits==ordinal and count("aggregate-performance")=="1")
+            finally:
+                fault_server.terminate()
+                fault_server.wait(timeout=5)
+                fault_server.stdout.close()
+    expire()
+    commit_fault(1)
+    check("unconfirmed admission commit prevents business execution",observed()=="0")
+    expire()
+    commit_fault(2)
+    check("unconfirmed business commit persists exactly one write",observed()=="1")
+    readback=ok(request("performance",b,"phase-read",tail="NDEMO",flight=fault_flight))
+    check("explicit retry reconciles uncertain business commit",readback==ok(request("performance",a,"phase-set",tail="NDEMO",flight=fault_flight,stage="off",point=point)) and readback["points"]["off"]==point)
     expire()
     factor=ok(request("performance",c,"factor",tail="NDEMO",percent=2.3,revision=0))
     check("independent synthetic book factor",factor["factor"]==2.3 and ok(f6(a))["factor"]==0)
