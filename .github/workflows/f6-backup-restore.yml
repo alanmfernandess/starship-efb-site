@@ -60,7 +60,8 @@ jobs:
               anon, admin = cfg["ANON_KEY"], cfg["SERVICE_ROLE_KEY"]
           configure()
           opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-          def http(path, method="GET", body=None, key=anon, token=None, expected=None, headers=None):
+          def http(path, method="GET", body=None, key=None, token=None, expected=None, headers=None):
+              key = anon if key is None else key
               assert path.startswith("/") and not path.startswith("//")
               h = {"apikey":key,"Authorization":"Bearer "+(token or key),"Content-Type":"application/json"}
               h.update(headers or {})
@@ -106,7 +107,7 @@ jobs:
           def perf(secret,action,token=None,expected=None,**kw):
               return rpc("starship_aircraft_performance",dict(secret=secret,action=action,tail="NDEMO",**kw),token,expected)
           
-          import hashlib, time, tomllib
+          import hashlib, time
           work=pathlib.Path(os.environ["RUNNER_TEMP"])
           source=work/"starship-backup-source"
           target=work/"starship-backup-target"
@@ -167,7 +168,8 @@ jobs:
           def cli(*args):
               subprocess.run(["supabase",*args],check=True,stdout=subprocess.DEVNULL)
           def dbcontainer():
-              project=tomllib.loads(pathlib.Path("supabase/config.toml").read_text())["project_id"]
+              project=pathlib.Path.cwd().name
+              assert pathlib.Path.cwd() in (source,target), "unexpected stack directory"
               name="supabase_db_"+project
               names=subprocess.check_output(["docker","ps","--format","{{.Names}}"],text=True).splitlines()
               assert name in names and project in ("starship-backup-source","starship-backup-target"),"unexpected DB container"
