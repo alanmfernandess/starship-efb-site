@@ -2,6 +2,25 @@
 
 EFB para simulação com o Black Square Starship (não destinado à operação de aeronaves reais). As regras permanentes de desenvolvimento ficam em `AGENTS.md`. Este documento descreve o estado técnico, as evidências e as pendências. Consulte primeiro a seção de estado atual; o histórico abaixo preserva as referências de cada etapa.
 
+
+## Indicador principal — conclusão definitiva do RCP · 12/12/2026
+
+**50% concluído / 50% restante (estimativa de maturidade técnica, não de horas).** Objetivo: RCP qualificado para simulação, integrado F2/F6/SimBrief, validado e publicado com funcionamento confirmado. O proprietário solicitou um marcador do objetivo final, após 14 conversas de desenvolvimento; não confundir com o plano de infraestrutura A–E (estimativa anterior 40% concluído / 60% restante).
+
+| Entrega | Peso | Pontos concluídos | Evidência e condição de encerramento |
+| --- | ---: | ---: | --- |
+| Qualificação das fontes/dados | 25 | 10 | 628 pontos extraídos, segunda leitura pelo mesmo assistente, 11 em quarentena, 0 aprovados para runtime. Resolver revisão/erratas, rastreabilidade, limites, cartas e metodologia conservadora; qualificação explícita do subconjunto válido, sem extrapolação. |
+| Motor matemático e comparador | 20 | 15 | Protótipo offline, regressões e FL260/FL370; faltam qualificação física/metodológica e validação do motor final dentro do domínio autorizado. |
+| F2 e SimBrief | 15 | 10 | Mockup aprovado, integração experimental com RCP bloqueado, dois OFPs json=1; faltam contrato final, seleção efetiva e testes integrados. |
+| F6 e persistência | 25 | 15 | Contrato/regime, frontend MNOP e migração candidata testada; faltam habilitação segura RCP, isolamento real, compatibilidade de escritores legados, concorrência/persistência e validação integrada. |
+| Validação final e publicação | 15 | 0 | Nenhum RCP publicado. Exige regressão pertinente no candidato final, teste visual/navegador/dispositivos, backup e rollback, coordenação de migração e publicação autorizada, confirmação do deploy e funcionamento. |
+| Total | 100 | 50 | Estimativa inicial de referência; não confundir com porcentagem de testes aprovados. |
+
+- Pesos e pontuação propostos pelo assistente como indicador gerencial, sem falsa precisão de duração. Atualizar após evidência de progresso real, justificar cada alteração e reportar sempre percentual concluído/restante do RCP. Não creditar repetição de testes ou quantidade de commits. Não atingir 100% antes da publicação funcional confirmada e validação.
+- Próxima prioridade: revisão objetiva e finita do caminho crítico do RCP antes de continuar a expansão de infraestrutura. Classificar pendências em bloqueio direto da qualificação/integração/implantação versus melhorias gerais separáveis; demonstrar dependências no código, riscos, alternativas e critérios de encerramento. Manter os gates A–E e dois TODOs de concorrência até decisão técnica fundamentada; não dispensar controle necessário, não rebaixar critérios ou habilitar modelo não qualificado. Preservar o trabalho de gateway para eventual plano independente de evolução, sem pressupor que seja dispensável.
+- Base a87be8936c0388210e257d9bd7174cfecf99134b; PR #6 Draft, main 1df4ae1 e último deploy funcional 56e2114 conforme último registro. CI 49019924804 e 49019924863 pendentes de conferência no próximo ciclo. Nenhuma alteração funcional, banco, merge ou deploy neste registro. RCP permanece bloqueado. Recomendada retomada em novo chat pela presente seção e pelo histórico mais recente, evitando repetir verificações estáveis.
+
+
 ## Estado atual verificado · 11/12/2026
 
 - Repositório oficial da publicação: `alanmfernandess/starship-efb-site`, branch `main`, aplicação em `data-card/`.
