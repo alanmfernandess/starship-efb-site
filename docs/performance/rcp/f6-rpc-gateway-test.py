@@ -90,9 +90,26 @@ try:
     check("direct HTTP bypass denied for all three API roles",True)
     expire()
     rejected=f6(a,regime="RCP",calibrationProtocol=2)
-    check("RCP blocked and independent admission persisted",rejected[0]==400 and rejected[1]=={"message":"RCP NOT QUALIFIED"} and count("aggregate-performance")=="1")
+    print("RCP rejection status="+str(rejected[0])+" expected_message="+str(rejected[1]=={"message":"RCP NOT QUALIFIED OR INVALID REGIME"})+" admitted="+count("aggregate-performance"),flush=True)
+    check("RCP blocked and independent admission persisted",rejected[0]==400 and rejected[1]=={"message":"RCP NOT QUALIFIED OR INVALID REGIME"} and count("aggregate-performance")=="1")
     invalid=f6(a,offset="invalid")
     check("unexpected SQL error safely hidden and admission persisted",invalid[0]==503 and invalid[1]=={"message":"REQUEST FAILED"} and count("aggregate-performance")=="2")
+    # Hold the same advisory lock used *inside* the real business RPC.
+    # Admission uses independent quota locks, so the second transaction must time out.
+    holder=subprocess.Popen(["psql","-X",db,"-Atq","-v","ON_ERROR_STOP=1","-f","-"],
+                            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+    try:
+        holder.stdin.write("begin; select pg_advisory_xact_lock(hashtextextended('"+str(uuid.UUID(book))+"'::text,0)); select 'LOCKED'; select pg_sleep(8); rollback;\n")
+        holder.stdin.flush()
+        # The first SELECT returns a blank line. Read until a fixed marker only.
+        assert holder.stdout.readline().strip()==""
+        assert holder.stdout.readline().strip()=="LOCKED"
+        timed=f6(a)
+        check("lock timeout inside actual business RPC preserves admission",timed[0]==503 and timed[1]=={"message":"REQUEST FAILED"} and count("aggregate-performance")=="3")
+    finally:
+        holder.stdin.close()
+        holder.wait(timeout=12)
+        holder.stdout.close()
     expire()
     for _ in range(8): ok(f6(a))
     limited=f6(a)
@@ -120,7 +137,7 @@ try:
     time.sleep(.2)
     check("service resumes after incomplete connections",ok(f5(a,"status"))["book"]==book)
     expire()
-    flight="DEMO-GATE-A"
+    flight="123/KAAA/KBBB/NDEMO"
     point=dict(utc="23:30",fuel=2500,event=False)
     off=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="off",point=point))
     again=ok(request("performance",a,"phase-set",tail="NDEMO",flight=flight,stage="off",point=point))
