@@ -43,18 +43,56 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     catch { /* Do not lose queued records or hide the throttling error. */ }
   }
 
+  // Gate B research: explicit configuration only; no runtime discovery or fallback.
+  const gatewayOrigin = config?.deviceRpcGatewayOrigin;
+  const gatewayRoutes = Object.freeze({
+    '/rest/v1/rpc/starship_logbook_device': '/rpc/logbook',
+    '/rest/v1/rpc/starship_aircraft_performance': '/rpc/performance',
+  });
+  function gatewayTarget(path, method) {
+    if (gatewayOrigin === undefined || !Object.hasOwn(gatewayRoutes, path)) return null;
+    if (method !== 'POST' || typeof gatewayOrigin !== 'string') throw new Error('REQUEST FAILED');
+    let url;
+    try { url = new URL(gatewayOrigin); }
+    catch { throw new Error('REQUEST FAILED'); }
+    // A canonical origin only: no credentials, path, query, fragment or redirects.
+    // Plain HTTP is restricted to literal loopback for disposable integration tests.
+    if (url.origin !== gatewayOrigin || url.username || url.password ||
+        !(url.protocol === 'https:' ||
+          (url.protocol === 'http:' && ['127.0.0.1', '[::1]'].includes(url.hostname)))) {
+      throw new Error('REQUEST FAILED');
+    }
+    return url.origin + gatewayRoutes[path];
+  }
+
   async function request(path, { token, method = 'GET', body, prefer } = {}) {
     if (!config?.key) throw new Error('SYNC UNAVAILABLE');
     const scope = path.startsWith('/auth/v1/') ? 'auth' : 'data';
     if (Date.now() < cooldownUntil(scope)) throw new Error('TRY AGAIN LATER');
-    const response = await fetch(config.url + path, {
-      method, headers: { apikey: config.key, ...(token && { Authorization: 'Bearer ' + token }),
+    const gateway = gatewayTarget(path, method);
+    const response = await fetch(gateway ?? config.url + path, {
+      method, headers: { ...(!gateway && { apikey: config.key }), ...(token && { Authorization: 'Bearer ' + token }),
         ...(body && { 'Content-Type': 'application/json' }), ...(prefer && { Prefer: prefer }) },
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
+      ...(gateway && { redirect: 'error', credentials: 'omit', cache: 'no-store' }),
     });
     if (response.status === 429) {
       deferRequests(scope, response);
       throw new Error('TRY AGAIN LATER');
+    }
+    // Gateway infrastructure errors must never be interpreted as device revocation
+    // or pairing expiry. Only its documented business rejection is actionable.
+    if (gateway) {
+      if (response.status === 400) {
+        let message;
+        try { ({ message } = await response.json()); } catch {}
+        if (/^[A-Z ]{3,48}$/.test(message ?? '')) throw new Error(message);
+      }
+      if (response.status !== 200 || !response.ok) throw new Error('REQUEST FAILED');
+      let result;
+      try { result = JSON.parse(await response.text()); } catch { throw new Error('REQUEST FAILED'); }
+      if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('REQUEST FAILED');
+      return result;
     }
     if (!response.ok) {
       if (path.startsWith('/rest/v1/rpc/starship_')) {
