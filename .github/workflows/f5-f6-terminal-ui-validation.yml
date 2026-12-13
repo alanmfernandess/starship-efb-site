@@ -2,6 +2,7 @@ name: F5 and F6 terminal UI candidate (no deploy)
 on:
   push:
     branches: [feature/f5-f6-terminal-ui]
+    paths-ignore: ['**.md']
 permissions:
   contents: read
 jobs:

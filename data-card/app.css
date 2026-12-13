@@ -1006,10 +1006,10 @@ select {
 
 /* F5 STATUS / F6 PERF: terminal standard, isolated from all other modules and the approved AMM pilot. */
 #logbook-view,#performance-view{--record-control:var(--target);--record-gap:8px;min-width:0;}
-#logbook-view{padding-inline:1ch;}
+#logbook-view:not(:has(#sl-maintenance-page:not([hidden]))){padding-inline:1ch;}
 #logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:.875em;line-height:1.35;}
 #performance-view{padding:12px 1ch;}
-#logbook-view :is(h2,h3,h4),#performance-view :is(h2,h3,h4){font:inherit;color:var(--beam);}
+#logbook-view :is(h2,h3,h4):not(#sl-maintenance-content *),#performance-view :is(h2,h3,h4){font:inherit;color:var(--beam);}
 #logbook-view :is(.log-title,.log-flight,.log-footer,.log-detail>header){gap:var(--record-gap);}
 #logbook-view .log-flight{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;}
 #logbook-view .log-content{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding-block:12px;}

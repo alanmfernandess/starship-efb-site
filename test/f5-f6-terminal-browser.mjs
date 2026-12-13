@@ -28,6 +28,8 @@ try {
   await page.route('**/functions/v1/simbrief-uplink',route=>route.fulfill({json:payload}));
   await page.route('**/rest/v1/rpc/starship_aircraft_performance',async route=>{
     const p=route.request().postDataJSON().p;
+    if(p.action==='aircraft-list')return route.fulfill({json:{tails:['N2000T','PS-MBB'],performanceGeneration:0}});
+    if(p.action==='aircraft-flights')return route.fulfill({json:{factor:factors.MNOP,flights:[],performanceGeneration:0}});
     if(p.action==='phase-read')return route.fulfill({json:{points,performanceGeneration:0}});
     if(p.action==='read')return route.fulfill({json:response(p.regime??'MNOP')});
     if(p.action==='save'){assert.equal(p.recordingF5,false);assert.equal(p.recordingF6,true);saved.push({id:p.id,captured_at:new Date().toISOString(),sample:p.sample});return route.fulfill({json:response(p.regime)});}
@@ -100,7 +102,7 @@ try {
   await page.locator('#sl-log-event').click();await recordGeometry('#logbook-view');
   await page.locator('#sl-event-category').click();await page.locator('#sl-catalog').waitFor();await recordGeometry('#logbook-view');
   await page.locator('#sl-catalog-back').click();await page.locator('#sl-event-cancel').click();
-  await page.locator('#sl-aircraft').click();await recordGeometry('#logbook-view');
+  await page.locator('#sl-aircraft').click();await page.waitForFunction(()=>document.querySelector('#sl-aircraft-message').textContent==='FLIGHT RECORDS LOADED');await recordGeometry('#logbook-view');
   await page.locator('#sl-aircraft-back').click();
   await page.locator('#sl-export').click();await recordGeometry('#logbook-view');await page.locator('#sl-export-back').click();
   await page.locator('#sl-sync').click();await recordGeometry('#logbook-view');
