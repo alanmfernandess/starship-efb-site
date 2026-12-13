@@ -921,3 +921,47 @@ select {
  #cruise-view .cruise-levels td:first-child{text-align:left;border-top:1px solid var(--rule);}
  #cruise-view .cruise-levels td:not(:first-child)::before{text-align:left;}
 }
+
+/* F3 LDG: approved terminal geometry, limited to landing. */
+#landing-view,#oei-arrival-review{--ldg-control-height:var(--target);--ldg-gap:8px;font-size:.875em;line-height:1.35;min-width:0;}
+#landing-view{grid-template:'primary details' auto 'inputs inputs' auto / repeat(2,minmax(0,1fr));gap:var(--ldg-gap) 16px;padding-inline:1ch;}
+#landing-view .column{gap:var(--ldg-gap);}
+:is(#landing-view,#oei-arrival-review) :is(h2,h3){font-size:1em;}
+#landing-view .landing-card .card-body{display:grid;grid-template-columns:minmax(0,1fr);}
+#landing-view :is(.card-row,.metric){min-height:32px;padding:5px 4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--ldg-gap);}
+#landing-view :is(.card-row,.metric) dd{white-space:normal;overflow-wrap:anywhere;}
+#landing-view :is(.card-row,.metric) dd small{font-size:.875em;}
+#landing-view .panel>h2,#landing-view .card-heading{border-bottom:1px solid var(--rule);}
+:is(#landing-view,#oei-arrival-review) .field-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ldg-gap);}
+:is(#landing-view,#oei-arrival-review) .field{grid-template-rows:minmax(2.7em,auto) var(--ldg-control-height);align-items:end;gap:4px;}
+:is(#landing-view,#oei-arrival-review) .field :is(input,.terminal-select,output){grid-row:2;grid-column:1/-1;width:100%;height:var(--ldg-control-height);min-height:var(--ldg-control-height);border:1px solid var(--rule);border-radius:0;padding:4px 6px;font:inherit;line-height:1.15;box-sizing:border-box;}
+:is(#landing-view,#oei-arrival-review) .field output{display:grid;align-content:center;text-align:right;}
+#landing-view .terminal-select{white-space:normal;overflow-wrap:anywhere;text-align:left;}
+#landing-view .control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ldg-gap);}
+:is(#landing-view,#oei-arrival-review) .control legend{margin-bottom:4px;}
+:is(#landing-view,#oei-arrival-review) .switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ldg-gap);}
+:is(#landing-view,#oei-arrival-review) .switches label{min-width:0;}
+:is(#landing-view,#oei-arrival-review) .switches input+span{width:100%;height:var(--ldg-control-height);min-height:var(--ldg-control-height);min-width:0;text-align:center;padding:4px 6px;line-height:1.15;overflow-wrap:anywhere;}
+.app :is(#landing-view,#oei-arrival-review) .auto-setting{width:100%;height:var(--ldg-control-height);min-height:var(--ldg-control-height);justify-content:center;text-align:center;line-height:1.15;padding:4px 6px;white-space:normal;overflow-wrap:anywhere;}
+#landing-view .landing-climb .disclosure-body{padding-inline:0;}
+#landing-view .landing-climb .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+.app #oei-arrival-review .approach-speed-readouts>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--ldg-gap);min-height:32px;padding:5px 4px;}
+.app #oei-arrival-review .approach-speed-readouts dd{text-align:right;min-width:0;overflow-wrap:anywhere;}
+.app #oei-arrival-review :is(#oei-chart-speed,#oei-estimated-vs){font-size:1em;line-height:1.35;}
+.app #oei-arrival-review .approach-readout{justify-items:stretch;min-width:0;}
+.app #oei-arrival-review #oei-arrival-value-slot{justify-content:end;}
+.app #oei-arrival-review #approach-gain{text-align:right;}
+.app #oei-arrival-review #auto-arrival{margin-block:8px;}
+.app #oei-arrival-review #oei-arrival-content h3{margin-bottom:4px;}
+@media(max-width:840px){
+ #landing-view{grid-template:'primary' 'inputs' 'details' / minmax(0,1fr);}
+ :is(#landing-view,#oei-arrival-review) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:470px){
+ #landing-view,#oei-arrival-review{font-size:.8em;}
+ .app #oei-arrival-review #approach-ruler-layout{grid-template-columns:minmax(0,1fr);}
+ .app #oei-arrival-review .approach-readout{border-inline-start:0;padding-inline-start:0;}
+}
+@media(max-width:350px){
+ #landing-view .control-grid{grid-template-columns:minmax(0,1fr);}
+}
