@@ -1107,3 +1107,10 @@ select {
   #takeoff-view [aria-labelledby="nadp-title"] .switches { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #performance-view nav.perf-actions { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Wider equal-width groups for full technical labels at METAR size. */
+#landing-view .field-grid:has(#ldg-surface) {grid-template-columns:repeat(2,minmax(0,1fr));}
+#logbook-view .log-index nav {grid-template-columns:minmax(0,1fr);}
+@media(max-width:520px) {
+  #landing-view .field-grid:has(#ldg-surface) {grid-template-columns:minmax(0,1fr);}
+}
