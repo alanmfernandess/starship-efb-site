@@ -521,25 +521,25 @@ select {
 .app .approach-tick::before { content:""; border-top:1px solid var(--rule); width:1ch; }
 .app :is(#approach-available-line,#takeoff-available-line) { position:absolute; left:-.3ch; width:1.45ch; border-top:3px solid var(--beam); box-shadow:0 0 7px var(--text); z-index:1; }
 .app .approach-readout { display:grid; align-content:center; justify-items:start; gap:.4ch; padding-inline-start:1ch; border-inline-start:1px solid var(--rule); }
-.app #oei-arrival-value-slot { font-size:clamp(25px,5vw,39px); line-height:1.2; }
+.app #oei-arrival-value-slot { font-size:var(--cell); line-height:1.2; }
 .app .auto-setting { display:flex; align-items:center; gap:1ch; min-height:44px; }
 .app .auto-source { display:block; color:var(--text); }
 .app .auto-source[data-estimated] { color:var(--qualified); }
 .app .approach-speed-readouts { display:grid; gap:7px; margin:0 0 5px; width:100%; }
 .app .approach-speed-readouts div { border-bottom:1px solid var(--rule); padding-bottom:6px; }
 .app .approach-speed-readouts dd { margin:0; }
-.app #oei-chart-speed { font-size:clamp(26px,5vw,42px); line-height:1.05; }
-.app #oei-estimated-vs { font-size:clamp(21px,3.4vw,28px); line-height:1.05; }
-.app #oei-arrival-value-slot { font-size:inherit; line-height:inherit; }
+.app #oei-chart-speed { font-size:var(--cell); line-height:1.05; }
+.app #oei-estimated-vs { font-size:var(--cell); line-height:1.05; }
+.app #oei-arrival-value-slot { font-size:var(--cell); line-height:inherit; }
 .app :is(#approach-ruler,#takeoff-ruler) { height:205px; }
 .app #trajectory-detail.takeoff-ruler-layout { grid-template-columns:minmax(115px,1fr) minmax(0,1.15fr); gap:1.5ch; margin-block:9px 12px; }
 .app #trajectory-detail .approach-readout { display:grid; text-align:start; justify-content:stretch; }
 .app #trajectory-step-value { justify-content:start; }
-.app #takeoff-reference-speed { font-size:clamp(24px,5vw,38px); line-height:1.1; }
+.app #takeoff-reference-speed { font-size:var(--cell); line-height:1.1; }
 .app #takeoff-net-gain:empty { display:none; }
 .app .trajectory-plot svg { display:block; }
 .app .oei-review-head > span { margin-inline-start:auto; }
-.app #takeoff-vs-row output { font-size:clamp(21px,3.4vw,28px); line-height:1.05; }
+.app #takeoff-vs-row output { font-size:var(--cell); line-height:1.05; }
 
 /* Shared phosphor identity, startup and logbook. */
 .starship-mark { background: var(--beam); mask: url("./assets/starship-mark.png") center / contain no-repeat; aspect-ratio: 1114 / 372; }
@@ -548,7 +548,7 @@ select {
 .phase-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .app > footer [data-utc-clock] { margin-inline-start: auto; color: var(--beam); white-space: nowrap; }
 #module-redraw-status:empty { display: none; }
-#module-redraw-status { font-size: max(11px, .75em); }
+#module-redraw-status { font-size:var(--cell); }
 #startup { position: fixed; inset: 0; z-index: 50; display: grid; justify-items: center; overflow-y: auto;
   padding: max(14px, env(safe-area-inset-top)) max(2ch, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left));
   background: radial-gradient(ellipse at 47% 45%,var(--field),var(--tube) 85%); }
@@ -572,7 +572,7 @@ select {
 .startup-footer [data-utc-clock] { margin-inline-start:auto; }
 .startup-progress { height:4px; margin:8px 0 12px; background:color-mix(in srgb,var(--beam) 20%, var(--tube)); }
 .startup-progress span { display:block; height:100%; width:0; background:var(--beam); box-shadow:0 0 7px var(--beam); }
-@media (max-width:470px) { .phase-control { font-size:.83em; } }
+@media (max-width:470px) { .phase-control { font-size:var(--cell); } }
 @media (max-height: 350px) and (max-width: 610px) {
   .app > footer { position: sticky; bottom: 0; z-index: 3; background: var(--tube); }
 }
@@ -587,11 +587,11 @@ select {
 #logbook-view :is(button,summary,select){cursor:pointer}
 #logbook-view :is(button[aria-pressed="true"],button[aria-current="true"],.primary){color:var(--tube);background:var(--beam)}
 #logbook-view :focus-visible{outline:2px solid var(--warm);outline-offset:2px}
-#logbook-view label{display:grid;gap:4px;min-width:0;font-size:.875em}
+#logbook-view label{display:grid;gap:4px;min-width:0;font-size:var(--cell)}
 #logbook-view :is(.log-title,.log-flight,.log-footer,.log-detail>header){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rule)}
 #logbook-view .cursor-block{display:inline-block;width:.7ch;height:.72em;background:var(--beam);box-shadow:0 0 8px var(--rule)}
 #logbook-view .log-title{border-bottom-style:dashed}
-#logbook-view small{display:block;font-size:.8em}
+#logbook-view small{display:block;font-size:var(--cell)}
 #logbook-view .log-content{display:grid;grid-template-columns:minmax(0, 2fr) minmax(0,3fr);gap:18px;padding:14px 0}
 #logbook-view .log-index{display:grid;align-content:start;gap:8px;min-width:0}
 #logbook-view nav,#logbook-view .log-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -601,13 +601,13 @@ select {
 #logbook-view .log-detail{min-width:0;border-left:1px solid var(--rule);padding-left:18px}
 #logbook-view .log-detail>header{padding-top:0}
 #logbook-view :is(dl,.log-fields){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 0}
-#logbook-view dt{font-size:.8em}
+#logbook-view dt{font-size:var(--cell)}
 #logbook-view dd{color:var(--beam)}
 #logbook-view .log-wide{grid-column:1/-1}
 #logbook-view #sl-notes p,#logbook-view #sl-resolution:not(:empty){margin:0 0 10px;white-space:pre-wrap}
 #logbook-view :is(summary,.log-actions){margin-top:8px}
 #logbook-view :is(#sl-status,#sl-message){color:var(--warm)}
-#logbook-view .log-footer{border-top:1px solid var(--rule);border-bottom:0;font-size:.8em}
+#logbook-view .log-footer{border-top:1px solid var(--rule);border-bottom:0;font-size:var(--cell)}
 @media(max-width:650px){#logbook-view .log-content{display:flex;flex-direction:column;gap:14px}#logbook-view .log-detail{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0}#logbook-view #sl-editor{order:-1}}
 
 /* 3270 option panels and F5 function-key line. */
@@ -796,9 +796,9 @@ select {
 #recording-dialog{max-height:calc(100dvh - 24px);overflow:auto}
 
 /* F5 maintenance terminal UI pilot only. Existing CRT variables and font. */
-#sl-maintenance-content{--amm-control-height:var(--target);--amm-gap:8px;display:grid;gap:var(--amm-gap);min-width:0;font-size:.875em;line-height:1.35;}
-#sl-maintenance-content h3{font-size:1em;margin-top:8px;}
-#sl-maintenance-content small{font-size:.875em;}
+#sl-maintenance-content{--amm-control-height:var(--target);--amm-gap:8px;display:grid;gap:var(--amm-gap);min-width:0;font-size:var(--cell);line-height:1.35;}
+#sl-maintenance-content h3{font-size:var(--cell);margin-top:8px;}
+#sl-maintenance-content small{font-size:var(--cell);}
 #logbook-view #sl-maintenance-content :is(button,input){height:var(--amm-control-height);min-height:var(--amm-control-height);font:inherit;line-height:1.15;padding:4px 6px;box-sizing:border-box;border-radius:0;}
 #sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions,.amm-choice-buttons){display:grid;gap:var(--amm-gap);grid-template-columns:repeat(2,minmax(0,1fr));margin:0;}
 #sl-maintenance-content .amm-choice-buttons{grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -828,24 +828,24 @@ select {
 #sl-maintenance-content .amm-history :is(th,td):last-child{text-align:right;}
 #sl-maintenance-content .amm-history td[colspan]{text-align:left;width:auto;}
 @media(max-width:650px){
- #sl-maintenance-content{font-size:.8em;}
+ #sl-maintenance-content{font-size:var(--cell);}
  #sl-maintenance-content .amm-fields{grid-template-columns:minmax(0,1fr);}
  #logbook-view #sl-maintenance-content .amm-field{grid-template-rows:auto var(--amm-control-height);}
  #sl-maintenance-content .amm-table :is(th,td){padding:5px 3px;}
- #sl-maintenance-content .amm-calendar-record{font-size:.95em;}
+ #sl-maintenance-content .amm-calendar-record{font-size:var(--cell);}
  #sl-maintenance-content .amm-calendar-record :is(th,td):last-child{width:36%;}
  #sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(2),#sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(3){width:24%;}
 }
 
 /* F1 TO: approved F5 terminal geometry, scoped to departure only. */
-#takeoff-view,#oei-departure-review{--to-control-height:var(--target);--to-gap:8px;font-size:.875em;line-height:1.35;min-width:0;}
+#takeoff-view,#oei-departure-review{--to-control-height:var(--target);--to-gap:8px;font-size:var(--cell);line-height:1.35;min-width:0;}
 #takeoff-view{grid-template:'primary details' auto 'inputs inputs' auto / repeat(2,minmax(0,1fr));gap:var(--to-gap) 16px;padding-inline:1ch;}
 #takeoff-view .column{gap:var(--to-gap);}
-#takeoff-view :is(h2,h3),#oei-departure-review :is(h2,h3){font-size:1em;}
+#takeoff-view :is(h2,h3),#oei-departure-review :is(h2,h3){font-size:var(--cell);}
 #takeoff-view .takeoff-card .card-body{display:grid;grid-template-columns:minmax(0,1fr);}
 #takeoff-view :is(.card-row,.metric){min-height:32px;padding:5px 4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;}
 #takeoff-view :is(.card-row,.metric) dd{white-space:normal;overflow-wrap:anywhere;}
-#takeoff-view :is(.card-row,.metric) dd small{font-size:.875em;}
+#takeoff-view :is(.card-row,.metric) dd small{font-size:var(--cell);}
 #takeoff-view .card-speed output{color:var(--beam);}
 #takeoff-view .panel>h2,#takeoff-view .card-heading{border-bottom:1px solid var(--rule);}
 :is(#takeoff-view,#oei-departure-review) .field-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--to-gap);}
@@ -863,7 +863,7 @@ select {
 .app #oei-departure-review .approach-speed-readouts>div,#takeoff-view .approach-speed-readouts>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;min-height:32px;padding:5px 4px;}
 .app #oei-departure-review .approach-speed-readouts dd,#takeoff-view .approach-speed-readouts dd{text-align:right;min-width:0;overflow-wrap:anywhere;}
 .app #oei-departure-review #trajectory-step-value{justify-content:end;flex-wrap:wrap;}
-.app #oei-departure-review :is(#takeoff-reference-speed,#takeoff-estimated-vs){font-size:1em;line-height:1.35;}
+.app #oei-departure-review :is(#takeoff-reference-speed,#takeoff-estimated-vs){font-size:var(--cell);line-height:1.35;}
 .app #oei-departure-review .oei-comparison>div,.app #oei-departure-review #obstacle-gradients>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid var(--rule);}
 .app #oei-departure-review .oei-comparison output{text-align:right;}
 @media(max-width:840px){
@@ -871,7 +871,7 @@ select {
  :is(#takeoff-view,#oei-departure-review) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(max-width:470px){
- #takeoff-view,#oei-departure-review{font-size:.8em;}
+ #takeoff-view,#oei-departure-review{font-size:var(--cell);}
  #takeoff-view .control-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
  .app #oei-departure-review #trajectory-detail.takeoff-ruler-layout{grid-template-columns:minmax(0,1fr);}
  .app #oei-departure-review #trajectory-detail .approach-readout{border-inline-start:0;padding-inline-start:0;}
@@ -881,15 +881,15 @@ select {
 }
 
 /* F2 CRZ: approved terminal geometry, limited to cruise. */
-#cruise-view{--crz-control-height:var(--target);--crz-gap:8px;font-size:.875em;line-height:1.35;min-width:0;padding-inline:1ch;gap:var(--crz-gap);}
-#cruise-view :is(h2,h3){font-size:1em;}
+#cruise-view{--crz-control-height:var(--target);--crz-gap:8px;font-size:var(--cell);line-height:1.35;min-width:0;padding-inline:1ch;gap:var(--crz-gap);}
+#cruise-view :is(h2,h3){font-size:var(--cell);}
 #cruise-view .column{gap:var(--crz-gap);}
 #cruise-view :is(.card-heading,.panel>h2){border-bottom:1px solid var(--rule);align-items:center;gap:var(--crz-gap);}
 #cruise-view .card-heading{flex-wrap:wrap;}
 #cruise-view .cruise-card .card-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
 #cruise-view .card-row{min-height:32px;padding:5px 4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--crz-gap);}
 #cruise-view .card-row dd{white-space:normal;overflow-wrap:anywhere;}
-#cruise-view .card-row dd small{font-size:.875em;}
+#cruise-view .card-row dd small{font-size:var(--cell);}
 #cruise-view .cruise-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:start;gap:var(--crz-gap) 16px;}
 #cruise-view .cruise-meta .column{gap:4px;min-width:0;}
 #cruise-view .cruise-meta .control{margin:0;}
@@ -911,7 +911,7 @@ select {
  #cruise-view .cruise-card .card-body{grid-template-columns:minmax(0,1fr);gap:0;}
 }
 @media(max-width:470px){
- #cruise-view{font-size:.8em;}
+ #cruise-view{font-size:var(--cell);}
  #cruise-view .cruise-meta{grid-template-columns:minmax(0,1fr);}
  #cruise-view :is(.rcp-regime,.switches){width:100%;}
  #cruise-view :is(th,td){padding:5px 3px;}
@@ -923,14 +923,14 @@ select {
 }
 
 /* F3 LDG: approved terminal geometry, limited to landing. */
-#landing-view,#oei-arrival-review{--ldg-control-height:var(--target);--ldg-gap:8px;font-size:.875em;line-height:1.35;min-width:0;}
+#landing-view,#oei-arrival-review{--ldg-control-height:var(--target);--ldg-gap:8px;font-size:var(--cell);line-height:1.35;min-width:0;}
 #landing-view{grid-template:'primary details' auto 'inputs inputs' auto / repeat(2,minmax(0,1fr));gap:var(--ldg-gap) 16px;padding-inline:1ch;}
 #landing-view .column{gap:var(--ldg-gap);}
-:is(#landing-view,#oei-arrival-review) :is(h2,h3){font-size:1em;}
+:is(#landing-view,#oei-arrival-review) :is(h2,h3){font-size:var(--cell);}
 #landing-view .landing-card .card-body{display:grid;grid-template-columns:minmax(0,1fr);}
 #landing-view :is(.card-row,.metric){min-height:32px;padding:5px 4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--ldg-gap);}
 #landing-view :is(.card-row,.metric) dd{white-space:normal;overflow-wrap:anywhere;}
-#landing-view :is(.card-row,.metric) dd small{font-size:.875em;}
+#landing-view :is(.card-row,.metric) dd small{font-size:var(--cell);}
 #landing-view .panel>h2,#landing-view .card-heading{border-bottom:1px solid var(--rule);}
 :is(#landing-view,#oei-arrival-review) .field-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ldg-gap);}
 :is(#landing-view,#oei-arrival-review) .field{grid-template-rows:minmax(2.7em,auto) var(--ldg-control-height);align-items:end;gap:4px;}
@@ -948,7 +948,7 @@ select {
 #landing-view .landing-climb .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 .app #oei-arrival-review .approach-speed-readouts>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--ldg-gap);min-height:32px;padding:5px 4px;}
 .app #oei-arrival-review .approach-speed-readouts dd{text-align:right;min-width:0;overflow-wrap:anywhere;}
-.app #oei-arrival-review :is(#oei-chart-speed,#oei-estimated-vs){font-size:1em;line-height:1.35;}
+.app #oei-arrival-review :is(#oei-chart-speed,#oei-estimated-vs){font-size:var(--cell);line-height:1.35;}
 .app #oei-arrival-review .approach-readout{justify-items:stretch;min-width:0;}
 .app #oei-arrival-review #oei-arrival-value-slot{justify-content:end;}
 .app #oei-arrival-review #approach-gain{text-align:right;}
@@ -959,7 +959,7 @@ select {
  :is(#landing-view,#oei-arrival-review) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(max-width:470px){
- #landing-view,#oei-arrival-review{font-size:.8em;}
+ #landing-view,#oei-arrival-review{font-size:var(--cell);}
  .app #oei-arrival-review #approach-ruler-layout{grid-template-columns:minmax(0,1fr);}
  .app #oei-arrival-review .approach-readout{border-inline-start:0;padding-inline-start:0;}
 }
@@ -968,8 +968,8 @@ select {
 }
 
 /* F4 MMEL: approved terminal geometry; preserve complete source titles and remarks. */
-#mmel-view{--mmel-control-height:var(--target);--mmel-gap:8px;font-size:.875em;line-height:1.35;min-width:0;padding:12px 1ch 16px;}
-#mmel-view :is(h2,h3){font-size:1em;}
+#mmel-view{--mmel-control-height:var(--target);--mmel-gap:8px;font-size:var(--cell);line-height:1.35;min-width:0;padding:12px 1ch 16px;}
+#mmel-view :is(h2,h3){font-size:var(--cell);}
 #mmel-view .mmel-bar{padding-bottom:var(--mmel-gap);margin-bottom:var(--mmel-gap);}
 #mmel-view .mmel-layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;}
 #mmel-view :is(#mmel-index,#mmel-detail,#mmel-copy){min-width:0;overflow-wrap:anywhere;}
@@ -978,7 +978,7 @@ select {
 #mmel-view :is(#mmel-list,.mmel-subitems) li{min-width:0;margin:0;}
 #mmel-view :is(#mmel-list,.mmel-subitems) button{display:grid;grid-template-columns:minmax(0,8.5ch) minmax(0,1fr);align-items:center;gap:var(--mmel-gap);width:100%;height:100%;min-height:var(--mmel-control-height);padding:6px 8px;margin:0;line-height:1.35;text-align:left;white-space:normal;overflow-wrap:anywhere;}
 #mmel-view :is(#mmel-list,.mmel-subitems) button>span{min-width:0;}
-#mmel-view :is(#mmel-list,.mmel-subitems) button small{font-size:.875em;}
+#mmel-view :is(#mmel-list,.mmel-subitems) button small{font-size:var(--cell);}
 #mmel-view :is(#mmel-list,.mmel-subitems) button[aria-current="true"]{color:var(--tube);background:var(--beam);border-color:var(--beam);text-shadow:none;}
 #mmel-view .mmel-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:var(--mmel-gap);}
 #mmel-view #mmel-count{text-align:center;}
@@ -1000,14 +1000,14 @@ select {
  #mmel-view #mmel-back{margin-bottom:var(--mmel-gap);}
 }
 @media(max-width:470px){
- #mmel-view{font-size:.8em;}
+ #mmel-view{font-size:var(--cell);}
  #mmel-view :is(#mmel-list,.mmel-subitems) button{grid-template-columns:minmax(0,7.5ch) minmax(0,1fr);padding:6px 4px;}
 }
 
 /* F5 STATUS / F6 PERF: terminal standard, isolated from all other modules and the approved AMM pilot. */
 #logbook-view,#performance-view{--record-control:var(--target);--record-gap:8px;min-width:0;}
 #logbook-view:not(:has(#sl-maintenance-page:not([hidden]))){padding-inline:1ch;}
-#logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:.875em;line-height:1.35;}
+#logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:var(--cell);line-height:1.35;}
 #performance-view{padding:12px 1ch;}
 #logbook-view :is(h2,h3,h4):not(#sl-maintenance-content *),#performance-view :is(h2,h3,h4){font:inherit;color:var(--beam);}
 #logbook-view :is(.log-title,.log-flight,.log-footer,.log-detail>header){gap:var(--record-gap);}
@@ -1051,7 +1051,7 @@ select {
 #performance-view .perf-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
 #performance-view .perf-actions>span{grid-column:1/-1;}
 #performance-view [data-perf-screen="end"] .perf-actions{grid-template-columns:minmax(0,1fr);}
-@media(max-width:470px){#performance-view #perf-stable{font-size:.875em;padding-inline:3px;}}
+@media(max-width:470px){#performance-view #perf-stable{font-size:var(--cell);padding-inline:3px;}}
 #performance-view nav.perf-actions{grid-template-columns:repeat(5,minmax(0,1fr));}
 #performance-view button{width:100%;height:var(--record-control);min-height:var(--record-control);padding:4px 6px;font:inherit;line-height:1.15;white-space:normal;overflow-wrap:anywhere;border-radius:0;}
 #performance-view .perf-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);align-items:end;}
@@ -1075,7 +1075,7 @@ select {
  #performance-view nav.perf-actions{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 @media(max-width:470px){
- #logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:.8em;}
+ #logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:var(--cell);}
  #logbook-view .log-fields,#performance-view .perf-fields{grid-template-columns:minmax(0,1fr);}
  #logbook-view :is(.log-fields label,.sl-short-field),#performance-view .perf-fields label,#performance-view #perf-flight-points label{grid-template-rows:auto var(--record-control);}
  #logbook-view .log-fields label:has(textarea){grid-template-rows:auto 88px;}
@@ -1087,4 +1087,22 @@ select {
  #logbook-view .log-flight .log-actions{grid-template-columns:minmax(0,1fr);}
  #logbook-view #sl-pair-join{grid-template-columns:minmax(0,1fr);}
  #performance-view [data-perf-screen="history"] .perf-actions:not([aria-label]){grid-template-columns:minmax(0,1fr);}
+}
+
+/* Uniform typography: METAR and every text-bearing UI use the viewport's --cell. */
+:where(body, body *, body *::before, body *::after) { font-size: var(--cell); }
+/* Two lines fit the approved 44px control height, even at 20px. */
+.app :is(button, .switches input+span) { overflow-wrap:anywhere; }
+.app .phase-control { white-space:normal; line-height:1; padding-block:1px; }
+@media(max-width:650px) {
+  #logbook-view :is(button,input):not(#sl-maintenance-content *), #performance-view button,
+  #logbook-view #sl-maintenance-content button, #mmel-view :is(#mmel-prev,#mmel-next,#mmel-back,#mmel-landing),
+  :is(#takeoff-view,#landing-view,#oei-departure-review,#oei-arrival-review) .switches input+span,
+  .app :is(#landing-view,#oei-arrival-review) .auto-setting, #landing-view .terminal-select {
+    line-height:1; padding-block:1px;
+  }
+}
+@media(max-width:350px) {
+  #takeoff-view [aria-labelledby="nadp-title"] .switches { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #performance-view nav.perf-actions { grid-template-columns:minmax(0,1fr); }
 }
