@@ -1,5 +1,14 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## RCP — publicação autorizada · 12/12/2026
+
+- Proprietário autorizou a implementação definitiva/publicação e refinamento posterior. Branch candidata `37e66f7701bafb4fed91a04e4825b70f406d3bbc` integrada à main por fast-forward, preservando o histórico. CI [49044468562](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49044468562) SUCCESS: 85/85 testes Node, regressão dos arquivos protegidos, Chromium 1100×930 e 390×844 aprovados. 
+- Supabase `simbrief-uplink` v18 ACTIVE, JWT obrigatório preservado, 11 arquivos da versão implantada conferidos byte a byte contra a candidata. Bundle SHA256 `30311e0c1f293203c2233c8e05964dd919a252de8b50c4648246c592c6340a45`. Nenhuma migração, tabela, dado persistido ou permissão alterada. v17 é referência de rollback; endpoint continua retrocompatível.
+- Pages [49045025008](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49045025008) falhou no checkout da dependência Velocity XL (`Repository not found`); não publicou nem removeu o site anterior. Origem e commit pinado indisponíveis também pela API. Recuperada a publicação bem-sucedida [49036956688](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49036956688), artifact 16642688621, ZIP SHA256 `cbb076f996046736e5c028d32a4b5c6738dfeb6986a4cc4a9781db7c5ea327fa` confirmado. Extraídos somente os 35 arquivos públicos Velocity XL já publicados, sem modificar conteúdo. Snapshot Git `f92448f96dab7fc34a111340a7b94c1a6dc940ee`, SHA256 `11b475e0407ed7ad537fde4f8765cbc4fd02a26e490de3333ac5223e67e10ebc`, arquivo `publication/velocity-xl-efb-9c35cefa772b.tar.gz`. Workflow passa a verificar e restaurar essa versão local imutável; nenhum código ou repositório de origem Velocity XL alterado. Não depende de artifact expirável nem de ampliar permissões. Atualizações futuras do Velocity XL requerem atualização deliberada do snapshot a partir de versão autorizada.
+- Publicação frontend RCP ainda depende da confirmação SUCCESS do novo Pages. Validar com OFP real (SimBrief), comparar previsões com o Black Square Starship em voos e testar PWA em dispositivo real; o RCP continua nominal, sem extrapolação ou fator MNOP. A proteção de coleta F6 é local por OFP, não sincronizada entre dispositivos. Não confundir testes sintéticos com calibração de voo. GET independente indisponível no ambiente (DNS). O MNOP, suas tabelas e calibração continuam protegidos.
+
+
+
 ## RCP — integração funcional candidata · 12/12/2026
 
 - Proprietário aprovou explicitamente o mockup F2 e o critério de recomendação. Base main `5d96a4d2e94d0c8e49f3a75997ed90ba48ea2860`; base de pesquisa `8d3678c27b5325ca449d5f8b4242cf1dd71abba1`. Branch `feature/rcp-validated-offline`; nenhuma autorização de publicação nesta etapa.
