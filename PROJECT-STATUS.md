@@ -2,7 +2,7 @@
 
 ## Limpeza de avisos genéricos de simulação — candidata · 13/12/2026
 
-- Proprietário solicitou remover mensagens como SIMULATION ONLY · NOT AIRWORTHINESS RELEASE de toda a interface Starship. Base `34ec856cb4d3fa8a2b05792014aa5c90a5282fba`, produção anterior `72ccbc1`. Removidos aviso repetitivo F5, badge SIM e texto da tela inicial Starship legada; texto F3 da altura estimada e informação de início de calendário F5 simplificados sem suprimir suas condições técnicas. Preservados alertas operacionais, rótulos de registros virtuais, histórico, cálculos, regras, dados e documentação de uso exclusivo no simulador. Nenhuma alteração de SQL, Edge Functions, licença ou snapshot Velocity XL. Candidata não publicada sem autorização expressa.
+- Proprietário solicitou remover mensagens como SIMULATION ONLY · NOT AIRWORTHINESS RELEASE de toda a interface Starship. Base `34ec856cb4d3fa8a2b05792014aa5c90a5282fba`, produção anterior `72ccbc1`. Removidos aviso repetitivo F5, badge SIM e texto da tela inicial Starship legada; texto F3 da altura estimada e informação de início de calendário F5 simplificados sem suprimir suas condições técnicas. Preservados alertas operacionais, rótulos de registros virtuais, histórico, cálculos, regras, dados e documentação de uso exclusivo no simulador. Nenhuma alteração de SQL, Edge Functions, licença ou snapshot Velocity XL. Commit funcional `07f2366475a950e35961747def275af1dd81c74f`; [CI 49142359206](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49142359206) job 151170002895 SUCCESS, sintaxe JS e 126/126 Node. Teste visual de navegador não executado neste ciclo. Candidata não publicada sem autorização expressa.
 
 ## F5 MAINTENANCE — padronização visual · 13/12/2026
 
