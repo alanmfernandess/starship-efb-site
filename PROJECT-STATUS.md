@@ -1,6 +1,22 @@
 # Starship EFB — continuidade do desenvolvimento
 
-## RCP — publicação autorizada · 12/12/2026
+## Estado atual verificado — MNOP e RCP concluídos · 12/12/2026
+
+**Implantação concluída:** ambos os regimes são oficiais no F2 CRZ, em produção, exclusivamente para simulação do Black Square Starship. O proprietário autorizou a publicação definitiva e o refinamento posterior conforme necessário. Esta seção prevalece sobre os registros históricos de cancelamento, pesquisa, integração candidata e pendências de implantação. Não há nova implementação ou publicação pendente dos dois regimes neste ciclo.
+
+- Repositório oficial `alanmfernandess/starship-efb-site`, branch `main`; [EFB publicado](https://alanmfernandess.github.io/starship-efb-site/data-card/). Commit funcional publicado `771b0f1320e6fe9017b443b4e3dd5ff42f26cb2c`, [Pages 49045373859](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49045373859) e job 150861367043, completed / SUCCESS, reconfirmados. Base documental desta revisão `562373123f5929d9934699323e8aa4ffc461a438`, cuja única diferença em relação ao commit publicado é PROJECT-STATUS.md. A atualização documental não muda o runtime nem exige redeploy.
+- Supabase `simbrief-uplink` v18 ACTIVE, JWT obrigatório, bundle SHA256 `30311e0c1f293203c2233c8e05964dd919a252de8b50c4648246c592c6340a45`, reconfirmado. Sem migrações, alterações de permissões, tabelas ou dados persistidos neste ciclo. Última migração anteriormente confirmada: `20261211221650 f5_full_data_reset`. v17 e commit funcional MNOP `05b55378dcc21cc10d5d72793fdebe6ab4138a18` são referências anteriores de rollback.
+- MNOP: modelo, tabelas, calibração e projeção original preservados. RCP: estimador nominal independente de missão, integração com massa variável e condições por trecho, mesmo OFP e fases não niveladas conforme OFP. Comparação por trip fuel, tempo, combustível na chegada e margem do mínimo OFP. Recomendação condicionada à validade de ambas as projeções, limites e reserva explícita, menor trip fuel, tempo como desempate; abstém-se se fator MNOP mudar a decisão ou não houver conclusão válida. Seleção manual independente, MNOP padrão no novo uplink. RCP não recebe PERF FACTOR MNOP.
+- Limites RCP: 1600 RPM, sem anti-ice ou acúmulo de gelo validado, sem extrapolação, 11 nós em quarentena e intervalo aberto 10.000–12.000 ft bloqueado. Dados originais em `research/rcp/`, função em `supabase/functions/simbrief-uplink/`, F2 em `data-card/rcp-view.js`. F3/F6 mantêm referência MNOP; proteção de coleta F6 por OFP é local ao dispositivo, não sincronizada. FLIGHT POINTS e histórico preservados. Não registrar amostras RCP como MNOP.
+- Evidências de aceitação: [CI 49044468562](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49044468562), 85/85 testes Node, verificação de módulos protegidos e Chromium sintético desktop 1100×930 e mobile 390×844 aprovados; RMSE de leitura TAS 0,88 kt, máximo 1,82 kt em 13 amostras comparáveis de 16. Caso sintético FL290/ISA0/500 NM niveladas/vento calmo: RCP economiza 28,8806 lb de trip fuel e acrescenta 173 s ante MNOP nominal. Esses resultados não são uma medida de precisão no simulador.
+- Velocity XL preservado: 35/35 arquivos públicos idênticos à publicação anterior, snapshot verificado `publication/velocity-xl-efb-9c35cefa772b.tar.gz`; preservar versão e integridade. Publicação confirmada por workflow e artefato; GET independente não verificado por limitação de DNS do ambiente.
+
+### Próximo ciclo — refinamento operacional MNOP/RCP
+
+Validar o uplink com OFP real do SimBrief (perfil STAR), voos representativos no simulador e PWA/cache em dispositivos reais. Comparar TAS, torque, fuel flow, tempo e combustível de chegada observados com as projeções, registrando regime realmente voado, massa/altitude/ISA/vento e condições; distinguir desvios do modelo de efeitos de operação e de planejamento. Quantificar incerteza e investigar discrepâncias antes de propor ajustes. Manter MNOP e seus fatores protegidos; refinamento RCP somente com evidência, autorização e testes, sem reabrir a implementação concluída. Pendências históricas de F1–F6 não são automaticamente encerradas pela entrega RCP. Nenhuma publicação adicional sem autorização específica.
+
+
+## RCP — publicação autorizada · 12/12/2026 (registro da implantação)
 
 - Proprietário autorizou a implementação definitiva/publicação e refinamento posterior. Branch candidata `37e66f7701bafb4fed91a04e4825b70f406d3bbc` integrada à main por fast-forward, preservando o histórico. CI [49044468562](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49044468562) SUCCESS: 85/85 testes Node, regressão dos arquivos protegidos, Chromium 1100×930 e 390×844 aprovados. 
 - Supabase `simbrief-uplink` v18 ACTIVE, JWT obrigatório preservado, 11 arquivos da versão implantada conferidos byte a byte contra a candidata. Bundle SHA256 `30311e0c1f293203c2233c8e05964dd919a252de8b50c4648246c592c6340a45`. Nenhuma migração, tabela, dado persistido ou permissão alterada. v17 é referência de rollback; endpoint continua retrocompatível.
@@ -9,7 +25,7 @@
 
 
 
-## RCP — integração funcional candidata · 12/12/2026
+## RCP — integração funcional candidata · 12/12/2026 (histórico)
 
 - Proprietário aprovou explicitamente o mockup F2 e o critério de recomendação. Base main `5d96a4d2e94d0c8e49f3a75997ed90ba48ea2860`; base de pesquisa `8d3678c27b5325ca449d5f8b4242cf1dd71abba1`. Branch `feature/rcp-validated-offline`; nenhuma autorização de publicação nesta etapa.
 - F2: seleção MNOP/RCP independente da recomendação, comparação de tempo, trip fuel, chegada e margem do mínimo OFP; RCP nominal/preliminar, sem PERF FACTOR. Render MNOP original preservado; seletor e comparação aditivos. RCP sem suporte em anti-ice e células bloqueadas, sem extrapolação. Novo uplink volta a MNOP; recomendação nunca altera seleção. Mesmo OFP, mesmas permissões fixas das fases não niveladas; detalhes por nível próprios do RCP. F3 e referências F6 continuam MNOP.
@@ -21,7 +37,7 @@
 
 
 
-## RCP — retomada expressamente autorizada · 12/12/2026
+## RCP — retomada expressamente autorizada · 12/12/2026 (histórico)
 
 - A ordem de cancelamento abaixo foi revogada pelo proprietário para este novo ciclo. Preservar o histórico anterior e não reutilizar seu código. Base main `5d96a4d2e94d0c8e49f3a75997ed90ba48ea2860`; versão funcional publicada `05b55378dcc21cc10d5d72793fdebe6ab4138a18` (Pages 49036956688 completed/success). Comparação com `56e2114eb34f741385c848e40eca647bb520429c`: somente AGENTS.md e PROJECT-STATUS.md diferem. GET independente da página bloqueado neste ambiente.
 - Branch `feature/rcp-validated-offline`: pesquisa isolada em `research/rcp/` sem importação por runtime. Pacote do proprietário reconstruído byte a byte (rcp-raw.json SHA256 `669a7e575073d91fa91bbc3075abdd452b6dd85fdc321b4a8286f5cc7d4d6bde`). 16 tabelas, 628 pontos, 617 reproduzidos, 11 em quarentena, 317/441 centros disponíveis, RMSE 0,88 kt, máximo 1,82 kt. 24/24 testes Node 22.16.0 (8 originais + 16 novos). Dados, testes e motor originais preservados; imagens originais não republicadas. Não qualificado para runtime.
@@ -31,7 +47,7 @@
 
 
 
-## Encerramento definitivo do RCP · 12/12/2026
+## Encerramento do ciclo anterior do RCP · 12/12/2026 (revogado; histórico)
 
 - Ordem expressa do proprietário: remover definitivamente RCP sem alterar NADA do MNOP implantado. Projeto RCP cancelado, sem pendências de implementação ou indicador de progresso. Não retomar nem aplicar migrações/código de pesquisa. A referência de código funcional MNOP anterior à publicação experimental é 56e2114eb34f741385c848e40eca647bb520429c (Pages 48887608848 SUCCESS); comparativo com main b53652332ddfa5068ee20da64584198cde2e5b76 identificou exclusivamente documentação e arquivos RCP adicionados/modificados. Restauração integral da árvore funcional original, preservando AGENTS.md e histórico documental; removidos link F2, CSS RCP, publicação /rcp-test/, workflow, script, teste e arquivos de pesquisa RCP da árvore ativa. Nenhuma alteração de banco ou Edge Function. O histórico Git permanece para auditoria, sem reescrita.
 - Publicação da remoção: commit funcional `05b55378dcc21cc10d5d72793fdebe6ab4138a18`; workflow [49036956688](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49036956688), job 150833980368, completed / success, todas as etapas de preparação, upload e deploy aprovadas. Comparação GitHub com 56e2114 confirma que apenas AGENTS.md e PROJECT-STATUS.md diferem. GET independente da página normal e de /rcp-test/ indisponível neste ambiente (DNS/ferramenta); não foi verificado HTTP 404 ou cache do dispositivo. PR #6 encerrado sem merge. Três branches RCP retiradas do desenvolvimento ativo com árvore idêntica à main funcional limpa e sem reescrita: rcp-entry dcfab9b, rcp-simulator 204ac97, rcp-prototype 9d35b8a. Histórico preservado, nenhum arquivo RCP ativo nessas pontas. Nenhuma ação sobre registros F5/F6.
@@ -39,7 +55,7 @@
 
 EFB para simulação com o Black Square Starship (não destinado à operação de aeronaves reais). As regras permanentes de desenvolvimento ficam em `AGENTS.md`. Este documento descreve o estado técnico, as evidências e as pendências. Consulte primeiro a seção de estado atual; o histórico abaixo preserva as referências de cada etapa.
 
-## Estado atual verificado · 11/12/2026
+## Estado verificado · 11/12/2026 (histórico anterior à publicação MNOP/RCP)
 
 - Repositório oficial da publicação: `alanmfernandess/starship-efb-site`, branch `main`, aplicação em `data-card/`.
 - URL: https://alanmfernandess.github.io/starship-efb-site/data-card/
@@ -63,7 +79,7 @@ EFB para simulação com o Black Square Starship (não destinado à operação d
 | Módulo | Escopo de referência |
 | --- | --- |
 | F1 TO | Desempenho de decolagem, análise de pista, torque estático, OEI e NADP. Os valores de torque dependem de OAT, altitude-pressão e anti-ice. |
-| F2 CRZ | Projeção MNOP de cruzeiro e combustível, tempo estimado e PERF FACTOR. Distinguir sugestão MNOP, dados do OFP e medições do simulador. |
+| F2 CRZ | Projeções MNOP e RCP independentes, estimativa de combustível/tempo, comparação e recomendação com seleção manual. PERF FACTOR exclusivo do MNOP; RCP nominal dentro do domínio validado das cartas. Distinguir estimativas, OFP e medições do simulador. |
 | F3 LDG | Desempenho de pouso, OEI Approach Climb e Two Engines Climb Checks. Identificar condições de entrada e alcance de cada cálculo. |
 | F4 MMEL | Consulta ao MMEL com referência documental e identificação da aeronave no OFP. |
 | F5 TECHNICAL LOGBOOK | Panes, eventos operacionais, histórico, pendências, diretório por matrícula, registros de voo, status agregado, FLIGHT REPLAY, sincronização, exportação/backup e dois escopos de MASTER RESET. |
@@ -77,7 +93,7 @@ EFB para simulação com o Black Square Starship (não destinado à operação d
 - Em 7=SYNC, MASTER RESET F5 elimina panes/eventos de todo o livro privado, preservando F6. FULL F5/F6 DATA RESET elimina também pontos/amostras/fatores/revisões de reset de fator de todas as matrículas desse livro. Ambos preservam dispositivos vinculados, configurações e OFP ativo. MASTER UNLINK desvincula dispositivos e preserva dados persistidos. O reset completo incrementa `performance_generation` além de `log_generation`; a proteção contra gerações antigas não exclui backups externos nem impede uma importação manual deliberada. Atualize os dispositivos antes de usar o reset completo.
 - Interfaces de referência: `data-card/logbook.js`, `logbook-model.js`, `logbook-sync.js`, `aircraft-log.js`, `flight-replay.js`, `performance-view.js`, `performance-phases.js`, `perf-model.js`. RPCs: `public.starship_logbook_device(jsonb)` e `public.starship_aircraft_performance(jsonb)`. Migrações versionadas em `supabase/migrations/`. O nome do arquivo no Git não precisa coincidir com o timestamp registrado pelo servidor.
 
-## Validação e pendências atuais
+## Validação e pendências históricas F1–F6 (complementares ao estado atual acima)
 
 Os resultados abaixo são evidências históricas de cada entrega, não uma suíte integral executada sobre o HEAD atual. Os testes sintéticos de RPC foram revertidos; não foram executados resets reais do proprietário.
 
@@ -181,7 +197,7 @@ As seções seguintes registram o estado e os testes na data de cada intervenç�
 - Migração testada em subtransação revertida no Supabase: dois livros, três dispositivos, duas matrículas, reset simples preservando F6, reset completo apagando todas as categorias de dados somente no livro de teste, dispositivos preservados, cinco ações de escrita F6 obsoletas bloqueadas, cliente antigo e fila F5 antiga bloqueados, confirmação antiga rejeitada e gravação nova permitida. DDL de teste e registros sintéticos revertidos; nenhuma exclusão real. Confirmação da interface captura a geração/livro na abertura; rascunho local persistido passa a incluir o contexto de geração F6. Migração aplicada em produção (20261211221650 f5_full_data_reset). Teste integrado repetido na RPC de produção com dois livros, três dispositivos e duas matrículas: ambos os escopos, isolamento, preservação dos dispositivos, bloqueio de fila F5 e de cinco escritas F6 obsoletas, cliente antigo, confirmação obsoleta e novas gravações aprovados; fixtures revertidas. Publicação confirmada no commit 56e2114 (workflow 48887608848). Pendentes: regressão completa no workspace local e conferência visual/teclado em navegador conectado (container sem resolução DNS para o GitHub). Ações explícitas de importação de backup e novos registros não são bloqueadas; reset não equivale a excluir backups externos.
 
 
-## Histórico arquivado — RCP cancelado (não retomar)
+## Histórico arquivado — ciclo RCP cancelado (não reutilizar a implementação antiga; novo RCP publicado)
 
 ### Entrada RCP no F2 do EFB normal · 12/12/2026
 
