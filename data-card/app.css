@@ -1110,7 +1110,14 @@ select {
 
 /* Wider equal-width groups for full technical labels at METAR size. */
 #landing-view .field-grid:has(#ldg-surface) {grid-template-columns:repeat(2,minmax(0,1fr));}
-#logbook-view .log-index nav {grid-template-columns:minmax(0,1fr);}
+#logbook-view .log-index nav:not(#sl-maintenance-page *) {grid-template-columns:minmax(0,1fr);}
 @media(max-width:520px) {
   #landing-view .field-grid:has(#ldg-surface) {grid-template-columns:minmax(0,1fr);}
+}
+
+/* Match the specificity of the established fixed-height control rules. */
+#logbook-view :is(button,input:not([type=hidden]):not([type=file])):not(#sl-maintenance-content *):not(#sl-list button):not(#sl-catalog-lines button),
+:is(#landing-view,#oei-arrival-review) .field :is(input,.terminal-select,output),
+#logbook-view #sl-maintenance-content :is(button,input) {
+  line-height:1; padding-block:1px;
 }
