@@ -1,0 +1,17 @@
+name: Dual-regime candidate validation (no deploy)
+on:
+  push:
+    branches: [feature/dual-regime-calibration]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/dual-regime/*.test.mjs test/*.test.mjs research/rcp/*.test.mjs

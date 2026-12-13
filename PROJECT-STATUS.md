@@ -1,5 +1,10 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## Candidata isolada — Dual-Regime Performance Calibration · 12/12/2026
+
+- Autorizada implementação pelo proprietário. Base `929b472673347191cff395a15c1aadc035386891`; branch `feature/dual-regime-calibration`. Motor de amostra RCP e sugestão independente em `research/dual-regime/`, testes automatizados adicionados, preservando integralmente o MNOP e o runtime publicado. RCP ON apenas observacional; sem aplicar fator ao F2. CI a verificar. Integração UI, persistência e testes ponta a ponta pendentes; ver README. Nenhuma migração, integração main ou publicação autorizada nesta etapa.
+
+
 ## Estado atual — refinamento RCP ANTI-ICE ON publicado · 12/12/2026
 
 - Proprietário forneceu imagem intitulada RECOMMENDED CRUISE POWER, notas 1–3, e autorizou habilitar ANTI-ICE ON. Nota 2: engine torque aproximadamente −20%, TAS −35 kt, fuel flow −10%; nota 3: −40 kt adicionais somente com acúmulo normal de gelo, não aplicado nem autorizado nesta intervenção. Página/revisão não visíveis no recorte. Correções relativas ao ponto nominal RCP de cada avaliação da integração (torque em %, fluxo total lb/h, TAS em kt); massa, vento, tempo, combustível e reservas recalculados. Não alterar cartas, MNOP, F1–F6, UI, Velocity XL, banco, fator ou fases não niveladas. RCP com acúmulo de gelo permanece indisponível. Compatibilidade aditiva do uplink preservada; reimportar OFP após eventual deploy para atualizar sidecar.
