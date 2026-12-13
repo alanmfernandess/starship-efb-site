@@ -44,13 +44,13 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/db-bootstrap.sql
           for f in supabase/migrations/*.sql; do
-            if [[ "$f" == *"_dual_regime_calibration.sql" ]]; then continue; fi
+            if [[ "$f" == *"_dual_regime_calibration.sql" || "$f" == *"_f5_aircraft_maintenance.sql" ]]; then continue; fi
             psql -v ON_ERROR_STOP=1 -f "$f"
           done
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/db-legacy-seed.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213020117_dual_regime_calibration.sql
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/persistence.test.sql
-          psql -v ON_ERROR_STOP=1 -f research/maintenance/maintenance-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213031716_f5_aircraft_maintenance.sql
           psql -v ON_ERROR_STOP=1 -f research/maintenance/persistence.test.sql
   browser:
     runs-on: ubuntu-24.04
