@@ -2,7 +2,7 @@
 
 ## Candidata isolada — Dual-Regime Performance Calibration · 12/12/2026
 
-- Autorizada implementação pelo proprietário. Base `929b472673347191cff395a15c1aadc035386891`; branch `feature/dual-regime-calibration`. Motor de amostra RCP e sugestão independente em `research/dual-regime/`, testes automatizados adicionados, preservando integralmente o MNOP e o runtime publicado. RCP ON apenas observacional; sem aplicar fator ao F2. CI a verificar. Candidata F6 contém confirmação explícita do regime, histórico/fatores separados e guardas de API; SQL de revisão não aplicado. Testes de banco, navegador e ponta a ponta e integração do fator RCP no F2 ainda pendentes; ver README. Nenhuma migração, integração main ou publicação autorizada nesta etapa.
+- Autorizada implementação pelo proprietário. Base `929b472673347191cff395a15c1aadc035386891`; branch `feature/dual-regime-calibration`. Motor de amostra RCP e sugestão independente em `research/dual-regime/`, testes automatizados adicionados, preservando integralmente o MNOP e o runtime publicado. RCP ON apenas observacional; sem aplicar fator ao F2. CI a verificar. Candidata F6 contém confirmação explícita do regime, histórico/fatores separados e guardas de API; SQL de revisão não aplicado. CI aab3ad7: PostgreSQL descartável e suíte Node aprovados (49053238541); F2 candidato reintegra RCP OFF com fator independente por meio de entrada numérica mínima; ver README. Novos testes F2 e testes de navegador/ponta a ponta ainda a confirmar. Nenhuma migração, integração main ou publicação autorizada nesta etapa.
 
 
 ## Estado atual — refinamento RCP ANTI-ICE ON publicado · 12/12/2026

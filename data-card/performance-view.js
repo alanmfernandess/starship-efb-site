@@ -346,7 +346,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   get('stable').addEventListener('click',()=>{ if (!pendingSample) { stable=!stable; updateToggles(); } });
   get('save').addEventListener('click',save);
   get('new').hidden = false;
-  get('new').addEventListener('click',()=>{ if (!busy && !sampleInhibited()) { draft(); committed=false; status(''); show('start'); } });
+  get('new').addEventListener('click',()=>{ if (!busy && !sampleInhibited()) { if(pendingSample&&!saved){status('PENDING SAMPLE · SAVE BEFORE NEW SAMPLE',true);return;} draft(); committed=false; status(''); show('start'); } });
   get('apply').addEventListener('click',()=>setFactor(suggestion?.factor));
   get('reset').addEventListener('click',()=>setFactor(0));
 
@@ -417,5 +417,5 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if (!draftFlight) draft();
     show(page);
   }
-  return { setFlight,open,resetAll,markRcpSelection,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
+  return { setFlight,open,resetAll,markRcpSelection,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
 }

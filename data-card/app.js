@@ -93,7 +93,7 @@ function flightDuration(seconds) {
 
 function renderCruise() {
   const context = renderMnopCruise();
-  rcpView.render({ route:cruisePlan, ...context });
+  rcpView.render({ route:cruisePlan, ...context, rcpFactor:performance.calibrationReady()?performance.factor(cruisePlan?.tail,'RCP'):undefined });
 }
 
 function renderMnopCruise() {

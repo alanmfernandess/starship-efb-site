@@ -1,12 +1,21 @@
 import { compareCruiseBasis } from './rcp-mission.js';
+import { calibratedRcp } from './rcp-calibrated-projection.js';
 const available = p => p?.status === 'PROTOTYPE_ONLY';
 const reason = value => typeof value === 'string' ? value.replaceAll('_',' ') : 'DATA UNAVAILABLE';
-export function cruiseComparison(route, basePlan, plan, antiIce) {
+export function cruiseComparison(route, basePlan, plan, antiIce, rcpFactor) {
   const side = route?.rcp;
   const valid = side?.schema === 'RCP_OFFLINE_V1';
-  const rcp = valid ? side[antiIce] : {status:'UNAVAILABLE',reason:route?'RCP UPLINK UNAVAILABLE':'IMPORT STARSHIP OFP'};
+  const nominal = valid ? side[antiIce] : {status:'UNAVAILABLE',reason:route?'RCP UPLINK UNAVAILABLE':'IMPORT STARSHIP OFP'};
+  const rcp = valid ? calibratedRcp(side,rcpFactor,antiIce) : nominal;
   const basis = valid ? side.basis : null;
-  const comparison = route ? compareCruiseBasis(basis,basePlan,rcp,plan) : null;
+  let comparison = route ? compareCruiseBasis(basis,basePlan,rcp,plan) : null;
+  if(route&&antiIce==='off'&&rcpFactor&&available(rcp)){
+    const before=compareCruiseBasis(basis,basePlan,nominal,basePlan);
+    const current=compareCruiseBasis(basis,plan,rcp,plan);
+    comparison=before?.recommended!==current?.recommended
+      ? {...current,status:'NO_RECOMMENDATION',recommended:undefined,reason:'PERF_FACTOR_CHANGES_DECISION'}
+      : current;
+  }
   return {rcp,basis,comparison};
 }
 export function createRcpView({$,units,format,plannedLevel,flightDuration,onSelectRcp,refresh}) {
@@ -28,7 +37,7 @@ export function createRcpView({$,units,format,plannedLevel,flightDuration,onSele
   };
   $('select-mnop').addEventListener('click',()=>select('MNOP'));
   $('select-rcp').addEventListener('click',()=>select('RCP'));
-  function render({route:current,basePlan,plan,factor,antiIce}) {
+  function render({route:current,basePlan,plan,factor,antiIce,rcpFactor}) {
     route=current;
     const nextKey=route?.key??null;
     if(key!==nextKey){key=nextKey;selected='MNOP';put('rcp-selection-note','');}
@@ -42,7 +51,7 @@ export function createRcpView({$,units,format,plannedLevel,flightDuration,onSele
     $('rcp-cruise-meta').hidden=!active;
     if(active)$('cruise-detail').hidden=true;
     put('rcp-selected',selected);
-    const {rcp,basis,comparison}=cruiseComparison(route,basePlan,plan,antiIce);
+    const {rcp,basis,comparison}=cruiseComparison(route,basePlan,plan,antiIce,rcpFactor);
     const p=available(rcp)?rcp:null;
     const avg=p?.average;
     put('rcp-level',Number.isFinite(p?.primaryLevelFt)?plannedLevel(p.primaryLevelFt):'—');
@@ -51,7 +60,7 @@ export function createRcpView({$,units,format,plannedLevel,flightDuration,onSele
     put('rcp-isa',Number.isFinite(avg?.isa)?(avg.isa>=.5?'+':'')+format(avg.isa):'—');
     put('rcp-torque',torque(avg?.torque));
     put('rcp-flow',weight(avg?.fuelFlow,0,'ceil'));
-    put('rcp-factor','N/A');
+    put('rcp-factor',antiIce==='off'&&Number.isFinite(rcpFactor)&&p?format(rcpFactor,1)+'%':'N/A');
     put('rcp-arrival',weight(p?.arrivalFuelLb,0,'floor'));
     put('rcp-margin-label',Number.isFinite(p?.minimumArrivalFuelLb)?'VS OFP MIN':'VS PLAN');
     put('rcp-margin',Number.isFinite(p?.vsPlanLb)?(units.display(p.vsPlanLb,'weight')>=1?'+':'')+weight(p.vsPlanLb,0,'floor'):'—');
@@ -78,7 +87,7 @@ export function createRcpView({$,units,format,plannedLevel,flightDuration,onSele
       put('compare-'+name+'-arrival',mass(proj?.arrivalFuelLb));
       put('compare-'+name+'-margin',signed(Number.isFinite(basis?.minimum)&&Number.isFinite(proj?.arrivalFuelLb)?proj.arrivalFuelLb-basis.minimum:NaN));
     }
-    put('rcp-comparison-basis','SAME OFP · MNOP FACTOR '+format(factor,1)+'% · RCP NOMINAL / PRELIMINARY');
+    put('rcp-comparison-basis','SAME OFP · MNOP FACTOR '+format(factor,1)+'% · RCP '+(antiIce==='off'&&Number.isFinite(rcpFactor)&&p?'FACTOR '+format(rcpFactor,1)+'%':'NOMINAL / PRELIMINARY'));
     put('rcp-recommendation',!route?'IMPORT STARSHIP OFP':comparison?.recommended?'RECOMMENDED: '+comparison.recommended:'NO RECOMMENDATION');
     const delta=Number.isFinite(comparison?.deltaFuelLb)&&Number.isFinite(comparison?.deltaTimeSeconds)
       ?'RCP − MNOP: '+signed(comparison.deltaFuelLb)+' FUEL · '+(comparison.deltaTimeSeconds>=0?'+':'−')+Math.round(Math.abs(comparison.deltaTimeSeconds)/60)+' MIN':'';
