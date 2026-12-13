@@ -43,9 +43,12 @@ jobs:
       - name: Apply historical migrations to disposable fixture only
         run: |
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/db-bootstrap.sql
-          for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
+          for f in supabase/migrations/*.sql; do
+            if [[ "$f" == *"_dual_regime_calibration.sql" ]]; then continue; fi
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/db-legacy-seed.sql
-          psql -v ON_ERROR_STOP=1 -f research/dual-regime/persistence-review.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213020117_dual_regime_calibration.sql
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/persistence.test.sql
   browser:
     runs-on: ubuntu-24.04
@@ -60,18 +63,3 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node test/rcp-browser.mjs
       - run: node research/dual-regime/browser.mjs
-  migration-name:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.79.0
-      - name: Generate versioned migration filename in disposable checkout
-        run: |
-          supabase --version
-          supabase migration new --help
-          supabase migration new dual_regime_calibration
-          find supabase/migrations -name '*_dual_regime_calibration.sql' -print
