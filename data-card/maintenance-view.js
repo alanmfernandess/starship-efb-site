@@ -66,9 +66,10 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
     working=true;buttonList.forEach(x=>x.disabled=true);
     try{
       const result=await request('append',{tail:selected,expectedRevision:snapshot.revision,snapshot:snapshot.snapshot,state,entry,id:crypto.randomUUID()});
-      if(token!==seq)return;
       if(!result?.saved)throw Error('SAVE NOT CONFIRMED');
-      onSaved();await load(selected,snapshot.tails);
+      onSaved();
+      if(token!==seq)return;
+      await load(selected,snapshot.tails);
     }catch(e){if(token===seq){working=false;buttonList.forEach(x=>x.disabled=false);fail('SAVE FAILED · '+e.message+' · REFRESH BEFORE RETRY');}}
   }
   function baselineForm(){
@@ -137,7 +138,7 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
       save({baseline:{...b,...Object.fromEntries(selected.map(k=>[k,today()]))}},{kind:'CALENDAR',actualMinutes:n,date:today(),items:selected,virtual:true});});
   }
   function sbForm(){
-    const b=getBaseline();if(!b){fail('ESTABLISH BASELINE FIRST');return;}
+    const b=getBaseline();if(!b||total()===null){fail('RECONCILE BASELINE FIRST');return;}
     const fields=formStart('SB 53-3457 · MODIFICATION STATUS');
     const status=field(fields,'COMPLIED? YES / NO / UNKNOWN',b.sbModified===true?'YES':b.sbModified===false?'NO':'UNKNOWN');
     const note=field(fields,'SOURCE / NOTE');

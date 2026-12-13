@@ -103,7 +103,7 @@ export function validateConcurrent(rows,selected,lastNominal) {
 }
 export function maintenanceAttention(data,today) {
   const b=data?.state?.baseline;
-  if(!b)return '';
+  if(!b)return 'MAINTENANCE HISTORY INCOMPLETE';
   const n=totalMinutes(b,data.summary,data.performanceGeneration);
   if(n===null)return 'MAINTENANCE BASELINE RECONCILIATION REQUIRED';
   const rows=schedule(n,b,today),calendar=calendarItems(b,today);
