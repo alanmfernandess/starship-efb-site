@@ -771,3 +771,18 @@ select {
     }
   }
 }
+
+/* F2 RCP: existing CRT tokens and card geometry. */
+.rcp-regime { display:flex; gap:.5ch; flex-shrink:0; }
+.rcp-regime button[aria-pressed="true"] { color:var(--tube); background:var(--beam); border-color:var(--beam); text-shadow:none; }
+.rcp-comparison { min-width:0; }
+.rcp-comparison th:first-child { width:44%; }
+.rcp-comparison tbody th { font-weight:400; text-align:left; }
+.rcp-comparison :is(td,th) { overflow-wrap:anywhere; }
+.rcp-comparison > :is(p,output,dl) { margin-top:4px; }
+.rcp-comparison output { display:block; }
+.rcp-comparison td output { display:inline; }
+@media (max-width:470px) {
+  .rcp-regime { gap:.25ch; }
+  .rcp-regime button { padding-inline:.35ch; }
+}

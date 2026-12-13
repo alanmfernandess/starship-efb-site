@@ -1,7 +1,7 @@
 import { alertCatalog } from './alert-catalog.js';
 
 const sources = [
-  '#uplink-status', '#status', '#cruise-status', '#oei-status', '#oei-segment-result', '#obstacle-status',
+  '#uplink-status', '#status', '#cruise-status', '#rcp-status', '#rcp-warning', '#oei-status', '#oei-segment-result', '#obstacle-status',
   '#ldg-distance-status', '#ldg-weight-status', '#auto-source-arrival', '#gear-extension-status',
   '#oei-ceiling', '#rwy-plot-status', '[data-alert-code]', '[data-phase-notice]', '#sl-form-message', '#sl-message', '#sl-sync-status', '#sl-pair-status',
   '#perf-flight-state', '#perf-aircraft', '#perf-suggestion', '#sl-flight', '#perf-message', '[data-phase-error]', '#perf-result > p',
@@ -40,6 +40,15 @@ export function messageFor(node) {
   if (message === 'IMPORT STARSHIP OFP' && id === 'cruise-status') {
     return advice('No flight plan is loaded for the cruise calculation.', 'Import the latest Starship OFP through UPLINK.');
   }
+  if (id === 'rcp-status' && message.startsWith('RCP PROJECTION UNAVAILABLE')) return advice(
+    'The RCP chart or OFP does not support this complete cruise projection. The displayed reason identifies the rejected condition.',
+    'Review the OFP and chart domain, or select MNOP. RCP anti-ice and interpolation across unsupported cells are not available.');
+  if (id === 'rcp-status' && message === 'RCP BELOW OFP MIN') return advice(
+    'The estimated RCP arrival fuel is below the explicit OFP minimum.', 'Review the OFP fuel load or choose the other regime.');
+  if (id === 'rcp-status' && message === 'RCP WEIGHT OR FUEL LIMIT EXCEEDED') return advice(
+    'The forecast exceeds an OFP departure, landing or fuel-capacity limit.', 'Review the OFP fuel and weight limits.');
+  if (id === 'rcp-warning' && message === 'RCP BLOCK FUEL UNAVAILABLE') return advice(
+    'No RCP block fuel recommendation was established within the chart and OFP limits.', 'Review fuel, weights and the explicit OFP minimum.');
   if (message === 'MNOP PROJECTION UNAVAILABLE') return advice(
     'The selected anti-ice case has no usable projection from the OFP route, fuel and chart inputs.',
     'Review TOC/TOD, cruise level, ISA, winds and planned fuel in SimBrief, then regenerate the OFP.');

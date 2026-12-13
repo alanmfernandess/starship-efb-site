@@ -1,0 +1,33 @@
+name: RCP branch validation (no deploy)
+on:
+  push:
+    branches: [feature/rcp-validated-offline]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    if: github.ref == 'refs/heads/feature/rcp-validated-offline'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify MNOP, other modules and published workflow unchanged
+        run: |
+          git diff --exit-code 5d96a4d2e94d0c8e49f3a75997ed90ba48ea2860 HEAD -- data-card/cruise.js data-card/data/mnop.js data-card/perf-model.js data-card/performance-phases.js data-card/landing-view.js data-card/logbook.js data-card/logbook-sync.js data-card/src index.html .github/workflows/pages.yml supabase/migrations
+      - name: Syntax and regression tests
+        run: |
+          find data-card -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --test test/*.test.mjs research/rcp/*.test.mjs
+          node research/rcp/compare-charts.mjs
+      - name: Browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Browser checks (synthetic OFP only)
+        run: node test/rcp-browser.mjs

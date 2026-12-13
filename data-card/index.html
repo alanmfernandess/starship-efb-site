@@ -359,8 +359,12 @@
               <section class="data-card cruise-card" aria-labelledby="cruise-title">
                 <header class="card-heading">
                   <h2 id="cruise-title">CRUISE DATA</h2>
-                  <span>MNOP</span>
+                  <div class="rcp-regime" role="group" aria-label="Cruise regime">
+                    <button type="button" id="select-mnop" aria-pressed="true">MNOP</button>
+                    <button type="button" id="select-rcp" aria-pressed="false" disabled>RCP</button>
+                  </div>
                 </header>
+                <div id="mnop-cruise-data">
                 <div class="card-body">
                   <dl class="card-column" aria-label="Flight conditions">
                     <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="cruise-level">—</output></dd></div>
@@ -380,13 +384,41 @@
                   <div class="card-row"><dt>MNOP BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
                   <div class="card-row"><dt id="cruise-time-label">EST. FLIGHT TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
                 </dl>
+                </div>
+                <div id="rcp-cruise-data" hidden>
+                  <div class="card-body">
+                    <dl class="card-column" aria-label="RCP flight conditions">
+                    <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="rcp-level">—</output></dd></div>
+                    <div class="card-row"><dt>AVG TAS</dt><dd><output id="rcp-tas">—</output><small>KTAS</small></dd></div>
+                    <div class="card-row"><dt>AVG GROUND SPEED</dt><dd><output id="rcp-gs">—</output><small>kt</small></dd></div>
+                    <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="rcp-isa">—</output><small>°C</small></dd></div>
+                    </dl>
+                    <dl class="card-column" aria-label="RCP engine and fuel">
+                    <div class="card-row"><dt>AVG RCP TORQUE</dt><dd><output id="rcp-torque">—</output><small>1600 RPM</small></dd></div>
+                    <div class="card-row"><dt>AVG TOTAL FUEL FLOW</dt><dd><output id="rcp-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
+                    <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="rcp-factor">—</output></dd></div>
+                    <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="rcp-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt><span id="rcp-margin-label">VS OFP MIN</span></dt><dd><output id="rcp-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    </dl>
+                  </div>
+                  <dl class="card-column" aria-label="RCP planned flight time">
+                    <div class="card-row"><dt>RCP BLOCK FUEL</dt><dd><output id="rcp-block">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt>EST. FLIGHT TIME</dt><dd><output id="rcp-time">—</output><small>HH:MM</small></dd></div>
+                  </dl>
+                </div>
               </section>
               <div class="card-meta cruise-meta">
-                <div class="column">
+                <div class="column" id="mnop-cruise-meta">
                   <output id="cruise-status" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
                   <output id="cruise-time-warning" class="status" data-alert-code="MNOP TIME UNAVAILABLE" aria-live="polite"></output>
                   <output id="cruise-fuel-warning" class="status" data-alert-code="MNOP BLOCK FUEL UNAVAILABLE" aria-live="polite"></output>
                   <p id="cruise-assumption" class="footnote" hidden>ESTIMATE · NO ICE ACCUM.</p>
+                </div>
+                <div class="column" id="rcp-cruise-meta" hidden>
+                  <output id="rcp-status" class="status" aria-live="polite"></output>
+                  <output id="rcp-warning" class="status" aria-live="polite"></output>
+                  <p class="footnote">RCP NOMINAL · PRELIMINARY · NO ICE ACCUM.</p>
+                  <p class="footnote">F3/F6 REFERENCE: MNOP · F6 SAMPLES INHIBITED FOR THIS OFP</p>
                 </div>
                 <fieldset class="control">
                   <legend>ENGINE ANTI-ICE</legend>
@@ -397,6 +429,30 @@
                 </fieldset>
               </div>
             </div>
+            <div class="phase-details column">
+              <section class="panel rcp-comparison" aria-labelledby="rcp-comparison-title">
+                <h2 id="rcp-comparison-title">CRUISE COMPARISON</h2>
+                <table aria-label="Cruise comparison">
+                  <thead><tr><th scope="col">ESTIMATED</th><th scope="col">MNOP</th><th scope="col">RCP</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">FLIGHT TIME</th><td><output id="compare-mnop-time">—</output></td><td><output id="compare-rcp-time">—</output></td></tr>
+                    <tr><th scope="row">TRIP FUEL</th><td><output id="compare-mnop-trip">—</output></td><td><output id="compare-rcp-trip">—</output></td></tr>
+                    <tr><th scope="row">FUEL AT DEST</th><td><output id="compare-mnop-arrival">—</output></td><td><output id="compare-rcp-arrival">—</output></td></tr>
+                    <tr><th scope="row">OFP MIN MARGIN</th><td><output id="compare-mnop-margin">—</output></td><td><output id="compare-rcp-margin">—</output></td></tr>
+                  </tbody>
+                </table>
+                <p id="rcp-comparison-basis" class="footnote">SAME OFP · RCP NOMINAL</p>
+                <output id="rcp-recommendation" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
+                <p id="rcp-comparison-reason" class="footnote"></p>
+                <dl><div class="card-row"><dt>SELECTED REGIME</dt><dd><output id="rcp-selected">MNOP</output></dd></div></dl>
+                <output id="rcp-selection-note" class="status" aria-live="polite"></output>
+              </section>
+              <details class="disclosure cruise-levels" id="rcp-detail" hidden>
+                <summary>RCP DETAILS BY LEVEL</summary>
+                <div class="disclosure-body">
+                  <table><thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead><tbody id="rcp-levels"></tbody></table>
+                </div>
+              </details>
             <details class="disclosure cruise-levels phase-details" id="cruise-detail" hidden>
               <summary id="cruise-detail-label">DETAILS BY LEVEL</summary>
               <div class="disclosure-body" role="region" aria-label="Cruise details">
@@ -409,6 +465,7 @@
                 </table>
               </div>
             </details>
+            </div>
           </div>
 
           <div id="landing-view" class="phase-layout" data-phase-view hidden>
@@ -659,6 +716,7 @@
       <button type="button" id="perf-master-confirm">CONFIRM MASTER RESET</button>
     </div>
   </dialog>
+  <p id="perf-rcp-lock" class="footnote" hidden>RCP SELECTED FOR THIS OFP · MNOP SAMPLE COLLECTION INHIBITED. FLIGHT POINTS AND HISTORY AVAILABLE.</p>
   <output id="perf-message" aria-live="polite"></output>
 </section>
 <section id="logbook-view" aria-label="Aircraft technical logbook" hidden>

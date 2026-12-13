@@ -1,5 +1,6 @@
 import { createAlerts } from './alerts.js';
 import { applyCruiseFactor } from './perf-model.js';
+import { createRcpView } from './rcp-view.js';
 import { createPerformanceView, formatFactor } from './performance-view.js';
 import { bindTerminalKeyboard } from './terminal-keyboard.js';
 import { bindTerminalSelects, createTerminalOptions } from './terminal-options.js';
@@ -71,6 +72,8 @@ let importedFlight = false;
 let runwayCourses = null;
 const runwayPlot = createRunwayPlot(document.querySelector('.app'));
 let cruisePlan = null;
+const rcpView = createRcpView({ $, units, format, plannedLevel, flightDuration,
+  onSelectRcp:()=>performance.markRcpSelection(), refresh:()=>renderCruise() });
 let departureReference = null;
 const takeoffFieldLabels = {
   oat: 'OAT', altitude: 'PRESS ALT', weight: 'T/O WEIGHT', gradient: 'RWY SLOPE',
@@ -89,6 +92,11 @@ function flightDuration(seconds) {
 }
 
 function renderCruise() {
+  const context = renderMnopCruise();
+  rcpView.render({ route:cruisePlan, ...context });
+}
+
+function renderMnopCruise() {
   const antiIce = form.elements.cruiseAntiIce.value;
   const hasRoute = !!cruisePlan;
   const basePlan = hasRoute ? cruisePlan.result?.[antiIce] : null;
@@ -128,7 +136,7 @@ function renderCruise() {
       'cruise-level', 'cruise-tas', 'cruise-gs', 'cruise-isa']) $(id).textContent = '—';
     $('cruise-rpm').textContent = '';
     $('cruise-detail').open = false;
-    return;
+    return { antiIce, basePlan, plan, factor };
   }
   const weight = value => units.display(value, 'weight');
   const torque = x => Number.isFinite(x) ? format(x, 1) + '%' : '—';
@@ -158,6 +166,7 @@ function renderCruise() {
     row.insertCell().textContent = `${format(level.average?.gs)} kt`;
     row.insertCell().textContent = `${isa(level.average?.isa)} °C`;
   }
+  return { antiIce, basePlan, plan, factor };
 }
 
 function clearObstacle() {
@@ -402,7 +411,8 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('altitude', weather?.pressureAltitudeFt);
     const windSpeed = importTakeoffWind($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', windSpeed);
-    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds };
+    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, rcp: data.rcp,
+      key:[data.generatedAt,data.origin,data.destination,data.registration].join('/') };
     performance.setFlight(data);
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     renderOfpRoute(data);
