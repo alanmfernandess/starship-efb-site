@@ -73,6 +73,17 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     gearProfile.dispatchEvent(new Event('change',{bubbles:true}));
   });
 
+  const iceControl = $('oei-normal-ice');
+  function syncOeiIce() {
+    const antiIceOn = form.elements.landingAntiIce.value === 'on';
+    const selection = form.elements.oeiNormalIce;
+    if (!antiIceOn) selection.value = 'no';
+    iceControl.disabled = !antiIceOn;
+    const active = antiIceOn && selection.value === 'yes';
+    $('oei-ice-penalty').textContent = antiIceOn ? (active ? '−4.00 PP' : '−0.80 PP') : '0.00 PP';
+    return active;
+  }
+
   function clear() {
     imported = null;
     manualWeight = false;
@@ -81,6 +92,8 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
     set('ldg-ret-height', DEFAULT_GEAR_UP_HEIGHT_FT);
     resetSurface();
     form.elements.landingAntiIce.value = 'off';
+    form.elements.oeiNormalIce.value = 'no';
+    syncOeiIce();
     form.elements.landingAntiSkid.value = 'on';
   }
 
@@ -149,12 +162,13 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
       ? !Number.isFinite(extensionHeight) || extensionHeight < 0 ? 'ENTER · GEAR EXT HEIGHT AGL'
         : extension ? 'ESTIMATED · GEAR EXTENSION' : 'FIELD OAT / PRESS ALT REQUIRED'
       : [extension.altitudeFt, extension.oatC].every(Number.isFinite) ? 'MANUAL CONDITIONS' : 'ENTER · GEAR EXT';
+    const oeiNormalIce = syncOeiIce();
     const inputs = {
       runway, weightLb, ldaFt, slopePct: read('ldg-slope'), runwayHeading: read('ldg-heading'),
       oatC: read('ldg-oat'), altitudeFt: read('ldg-alt'), windKt: read('ldg-wind'), windFrom: runwayWindDirection($('ldg-wind-dir')),
       antiIce: form.elements.landingAntiIce.value, antiSkid: form.elements.landingAntiSkid.value, surface, rwycc: rwyccInput.value,
       gearExtensionAltitudeFt: extension?.altitudeFt, gearExtensionOatC: extension?.oatC,
-      gearRetractionAltitudeFt: conditions?.altitudeFt, gearRetractionOatC: conditions?.oatC,
+      gearRetractionAltitudeFt: conditions?.altitudeFt, gearRetractionOatC: conditions?.oatC, oeiNormalIce,
     };
     const result = analyzeLanding(inputs);
     const length = (value, rounding) => format(units.display(value, 'length'), 0, rounding);

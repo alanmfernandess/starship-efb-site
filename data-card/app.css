@@ -239,6 +239,9 @@ button:disabled { opacity: .55; cursor: wait; }
 .control-grid { display: flex; flex-wrap: wrap; gap: 8px var(--gap); margin-top: 10px; }
 .control { border: 0; padding: 0; margin: 0; min-width: 0; }
 .control legend { padding: 0; }
+.app #oei-normal-ice { margin-top: .75rem; }
+.app #oei-normal-ice:disabled .switches { opacity: .45; }
+.app #oei-normal-ice:disabled .switches label { cursor: default; }
 .switches { display: flex; gap: .4ch; flex-wrap: wrap; }
 .switches label { position: relative; }
 .switches input {

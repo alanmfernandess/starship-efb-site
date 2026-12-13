@@ -218,7 +218,7 @@
   </section>
   <div class="approach-readout">
 <dl class="approach-speed-readouts">
-  <div><dt>VREF · AFM</dt><dd><output id="oei-chart-speed" aria-live="polite">—</output> <small>KIAS</small></dd></div>
+  <div><dt>OEI CLIMB SPEED · VREF</dt><dd><output id="oei-chart-speed" aria-live="polite">—</output> <small>KIAS</small></dd></div>
   <div><dt>EST. V/S</dt><dd><output id="oei-estimated-vs" aria-live="polite">—</output> <small id="oei-vs-unit">ft/min</small></dd></div>
 </dl>
 
@@ -228,6 +228,14 @@
     <output id="auto-source-arrival" class="auto-source">DATA REQUIRED</output>
   </div>
 </div>
+<fieldset class="control" id="oei-normal-ice" disabled>
+  <legend>NORMAL ICE ACCUMULATION</legend>
+  <div class="switches">
+    <label><input name="oeiNormalIce" type="radio" value="no" checked><span>NO</span></label>
+    <label><input name="oeiNormalIce" type="radio" value="yes"><span>YES</span></label>
+  </div>
+</fieldset>
+<div class="auto-source">ICE PENALTY · <output id="oei-ice-penalty" aria-live="polite">0.00 PP</output></div>
 <button class="auto-setting" id="auto-arrival" type="button" aria-pressed="true">OEI CLIMB CONDITIONS · AUTO</button>
   <div id="oei-arrival-content">
     <h3>GEAR-UP POINT</h3>
@@ -244,7 +252,7 @@
     </div>
   </div>
 
-  <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>PROFILE ESTIMATE · DEFAULT 400 FT AGL FOR SIMULATION · FIELD PRESSURE ALTITUDE + HEIGHT AGL · OAT LAPSE 2°C PER 1000 FT.</p><p>5-70 · TAKEOFF POWER · VREF · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p><p>EST. V/S · AFM GRADIENT × HORIZONTAL TAS. IAS ≈ CAS.</p><p>APPROACH CLIMB PERFORMANCE ONLY. MISSED-APPROACH OBSTACLE CLEARANCE NOT ASSESSED.</p></details>
+  <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>PROFILE ESTIMATE · DEFAULT 400 FT AGL FOR SIMULATION · FIELD PRESSURE ALTITUDE + HEIGHT AGL · OAT LAPSE 2°C PER 1000 FT.</p><p>5-70 · TAKEOFF POWER · VREF · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p><p>AFM 5-70 NOTES 1–3 · ENGINE ANTI-ICE ON: −0.8 PP; ON WITH NORMAL ICE ACCUMULATION: −4.0 PP TOTAL. ICE WITH ANTI-ICE OFF NOT ASSESSED.</p><p>EST. V/S · AFM GRADIENT × HORIZONTAL TAS AT VREF. IAS ≈ CAS.</p><p>APPROACH CLIMB PERFORMANCE ONLY. MISSED-APPROACH OBSTACLE CLEARANCE NOT ASSESSED.</p></details>
 </section>
           <div id="takeoff-view" class="phase-layout" data-phase-view>
             <div class="card-frame phase-card">

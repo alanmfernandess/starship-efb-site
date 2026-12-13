@@ -150,11 +150,16 @@ function climbOrdinate(traces, guides, altitudeFt, oatC, weightLb, xMin, xMax, o
   return projectWeight(y, guides, weightLb);
 }
 
-export function landingClimb({ gearExtensionOatC, gearExtensionAltitudeFt, gearRetractionOatC, gearRetractionAltitudeFt, weightLb, antiIce }) {
+export function landingClimb({ gearExtensionOatC, gearExtensionAltitudeFt, gearRetractionOatC, gearRetractionAltitudeFt, weightLb, antiIce, oeiNormalIce = false }) {
   if (!['on','off'].includes(antiIce)) return { oeiGradient: null, balkedRate: null, balkedGradient: null };
   const approachY = climbOrdinate(approachAmbient, approachWeight, gearRetractionAltitudeFt, gearRetractionOatC, weightLb, 128, 603, 423);
   const balkedY = climbOrdinate(balkedAmbient, balkedWeight, gearExtensionAltitudeFt, gearExtensionOatC, weightLb, 135, 573, 452.5);
-  const oeiGradient = valid(approachY, 159, 503) ? (503 - approachY) * 13 / 344 - (antiIce === 'on' ? .8 : 0) : null;
+  // AFM 5-70, notes 1–2: normal ice with anti-ice ON costs 4.0 pp total, not 4.8.
+  // No chart correction is supplied for accumulated ice with anti-ice OFF.
+  const icePenalty = oeiNormalIce === true ? (antiIce === 'on' ? 4 : null)
+    : oeiNormalIce === false ? (antiIce === 'on' ? .8 : 0) : null;
+  const oeiGradient = icePenalty !== null && valid(approachY, 159, 503)
+    ? (503 - approachY) * 13 / 344 - icePenalty : null;
   if (!valid(balkedY, 216, 589)) return { oeiGradient, balkedRate: null, balkedGradient: null };
   const ratePerPixel = 2500 / 372;
   const adjustedY = balkedY + (antiIce === 'on' ? 100 / ratePerPixel : 0);
