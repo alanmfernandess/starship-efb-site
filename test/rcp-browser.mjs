@@ -38,8 +38,12 @@ try{
     assert.equal(await page.locator('#rcp-factor').textContent(),'N/A');
     assert.equal(await page.locator('#rcp-tas').textContent(),'319');
     await page.locator('input[name=cruiseAntiIce][value=on]').evaluate(e=>e.click());
-    assert.match(await page.locator('#rcp-status').textContent(),/UNAVAILABLE/);
+    assert.equal(await page.locator('#rcp-status').textContent(),'RCP ESTIMATE AVAILABLE');
+    assert.equal(await page.locator('#rcp-tas').textContent(),String(Math.round(payload.data.rcp.on.average.tas)));
+    assert.equal(await page.locator('#rcp-factor').textContent(),'N/A');
+    assert.equal(await page.locator('#rcp-selected').textContent(),'RCP');
     await page.locator('input[name=cruiseAntiIce][value=off]').evaluate(e=>e.click());
+    assert.equal(await page.locator('#rcp-tas').textContent(),'319');
     await page.locator('#select-mnop').click();
     assert.equal(await page.locator('#cruise-arrival').textContent(),before);
     await page.keyboard.press('F6');

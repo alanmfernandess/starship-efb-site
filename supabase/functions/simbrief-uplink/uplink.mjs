@@ -66,7 +66,7 @@ export async function handleUplink(request, fallbackPilotId) {
     } catch {
       data.rcp = { schema:'RCP_OFFLINE_V1', basis:null,
         off:{status:'UNAVAILABLE',reason:'RCP_CALCULATION_FAILED'},
-        on:{status:'UNAVAILABLE',reason:'UNVALIDATED_CONFIGURATION'} };
+        on:{status:'UNAVAILABLE',reason:'RCP_CALCULATION_FAILED'} };
     }
     return json({ ok: true, data }, 200);
   } catch (error) {

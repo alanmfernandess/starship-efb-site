@@ -1,5 +1,11 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## Refinamento RCP ANTI-ICE ON — candidato · 12/12/2026
+
+- Proprietário forneceu imagem intitulada RECOMMENDED CRUISE POWER, notas 1–3, e autorizou habilitar ANTI-ICE ON. Nota 2: engine torque aproximadamente −20%, TAS −35 kt, fuel flow −10%; nota 3: −40 kt adicionais somente com acúmulo normal de gelo, não aplicado nem autorizado nesta intervenção. Página/revisão não visíveis no recorte. Correções relativas ao ponto nominal RCP de cada avaliação da integração (torque em %, fluxo total lb/h, TAS em kt); massa, vento, tempo, combustível e reservas recalculados. Não alterar cartas, MNOP, F1–F6, UI, Velocity XL, banco, fator ou fases não niveladas. RCP com acúmulo de gelo permanece indisponível. Compatibilidade aditiva do uplink preservada; reimportar OFP após eventual deploy para atualizar sidecar.
+- Candidato em branch de validação. Produção permanece v18 até implantação verificada. Testes e publicação ainda não confirmados nesta etapa.
+
+
 ## Estado atual verificado — MNOP e RCP concluídos · 12/12/2026
 
 **Implantação concluída:** ambos os regimes são oficiais no F2 CRZ, em produção, exclusivamente para simulação do Black Square Starship. O proprietário autorizou a publicação definitiva e o refinamento posterior conforme necessário. Esta seção prevalece sobre os registros históricos de cancelamento, pesquisa, integração candidata e pendências de implantação. Não há nova implementação ou publicação pendente dos dois regimes neste ciclo.

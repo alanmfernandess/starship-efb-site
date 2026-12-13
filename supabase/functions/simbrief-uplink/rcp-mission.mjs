@@ -37,7 +37,7 @@ function basis(raw) {
 export function createRcpMission(evaluate) {
   if(typeof evaluate!=='function')throw new TypeError('RCP evaluator required');
   return function project(raw,{antiIce='off',iceAccumulation=false,stepNm=10}={}) {
-    if(antiIce!=='off'||iceAccumulation!==false)return fail('UNVALIDATED_CONFIGURATION');
+    if(!['off','on'].includes(antiIce)||iceAccumulation!==false)return fail('UNVALIDATED_CONFIGURATION');
     if(!finite(stepNm)||stepNm<=0||stepNm>10||stepNm<0.1)return fail('INVALID_INTEGRATION_STEP');
     const b=basis(raw);if(b.status)return b;
     function integrate(extra=0){
@@ -58,9 +58,15 @@ export function createRcpMission(evaluate) {
         const read=w=>{
           const p=evaluate({pressure_alt_ft:alt,weight_lb:w,isa_delta_c:isa,rpm:1600,anti_ice:false,ice_accumulation:false});
           if(p?.status!=='PROTOTYPE_ONLY')return fail(p?.reason??'RCP_POINT_UNAVAILABLE',{leg:i,weightLb:w,altitudeFt:alt,isaDeviationC:isa,missing:p?.missing,quarantined:p?.quarantined});
-          const speed=gs(p.tas_kt,track,from,wind);
-          if(!finite(speed)||!finite(p.fuel_flow_lb_hr_total)||p.fuel_flow_lb_hr_total<=0||!finite(p.torque_pct_per_engine))return fail('RCP_PERFORMANCE_INVALID',{leg:i});
-          return {speed,flow:p.fuel_flow_lb_hr_total,tas:p.tas_kt,torque:p.torque_pct_per_engine};
+          // RECOMMENDED CRUISE POWER, note 2 (owner-provided excerpt 2026-12-12).
+          // Correct the nominal chart point at every integration evaluation, including midpoint.
+          // Engine anti-ice alone; note 3 (ice accumulation) is a separate, unsupported condition.
+          const tas=antiIce==='on'?p.tas_kt-35:p.tas_kt;
+          const flow=antiIce==='on'?p.fuel_flow_lb_hr_total*0.90:p.fuel_flow_lb_hr_total;
+          const torque=antiIce==='on'?p.torque_pct_per_engine*0.80:p.torque_pct_per_engine;
+          const speed=gs(tas,track,from,wind);
+          if(!finite(speed)||!finite(flow)||flow<=0||!finite(torque))return fail('RCP_PERFORMANCE_INVALID',{leg:i});
+          return {speed,flow,tas,torque};
         };
         const n=Math.ceil(d/stepNm),dx=d/n;
         for(let j=0;j<n;j++){
@@ -82,7 +88,7 @@ export function createRcpMission(evaluate) {
       if(!validTime(enrouteSeconds))return fail('OFP_TIME_BASIS_UNAVAILABLE');
       const levels=[...levelIntegrals].map(([altitudeFt,v])=>({altitudeFt,average:{tas:v.tasHours/v.hours,gs:v.distance/v.hours,fuelFlow:v.burn/v.hours,torque:v.torqueHours/v.hours,isa:v.isaHours/v.hours}}));
       const primaryLevelFt=[...levelIntegrals.keys()].reduce((a,b)=>levelIntegrals.get(b).hours>levelIntegrals.get(a).hours?b:a);
-      return {status:'PROTOTYPE_ONLY',basis:'RCP_NOMINAL_1600_RPM',propellerRpm:1600,primaryLevelFt,levels,arrivalFuelLb,tripBurnLb:b.takeoff+extra-arrivalFuelLb,cruiseBurnLb:burn,transitionBurnLb:transitionBurn,cruiseSeconds:hours*3600,enrouteSeconds,distanceNm:distance,endCruiseWeightLb:weight,minimumArrivalFuelLb:b.minimum,plannedArrivalFuelLb:b.arrivalPlan,vsPlanLb:arrivalFuelLb-(b.minimum??b.arrivalPlan),average:{tas:tasHours/hours,gs:distance/hours,fuelFlow:burn/hours,torque:torqueHours/hours,isa:isaHours/hours},assumptions:['FIXED_OFP_NONLEVEL_ALLOWANCES','NO_ICE_ACCUMULATION','NO_MNOP_FACTOR']};
+      return {status:'PROTOTYPE_ONLY',basis:'RCP_NOMINAL_1600_RPM',propellerRpm:1600,primaryLevelFt,levels,arrivalFuelLb,tripBurnLb:b.takeoff+extra-arrivalFuelLb,cruiseBurnLb:burn,transitionBurnLb:transitionBurn,cruiseSeconds:hours*3600,enrouteSeconds,distanceNm:distance,endCruiseWeightLb:weight,minimumArrivalFuelLb:b.minimum,plannedArrivalFuelLb:b.arrivalPlan,vsPlanLb:arrivalFuelLb-(b.minimum??b.arrivalPlan),average:{tas:tasHours/hours,gs:distance/hours,fuelFlow:burn/hours,torque:torqueHours/hours,isa:isaHours/hours},assumptions:['FIXED_OFP_NONLEVEL_ALLOWANCES','NO_ICE_ACCUMULATION','NO_MNOP_FACTOR',...(antiIce==='on'?['RCP_ENGINE_ANTI_ICE_NOTE_2_APPROXIMATE']:[])]};
     }
     const result=integrate();if(result.status!=='PROTOTYPE_ONLY')return result;
     let suggestedBlockFuelLb=null;
