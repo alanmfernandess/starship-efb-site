@@ -102,6 +102,27 @@ try {
   await duration.press('End');
   await duration.pressSequentially('x');
   assert.equal(await duration.inputValue(),'100:00');
+  // Simulate a browser paste where beforeinput does not expose clipboard data.
+  await duration.evaluate(input=>{
+    input.dispatchEvent(new InputEvent('beforeinput',{bubbles:true,cancelable:true,inputType:'insertFromPaste',data:null}));
+    input.value='abc123';
+    input.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertFromPaste',data:null}));
+  });
+  assert.equal(await duration.inputValue(),'100:00');
+  // Exercise the actual terminal dialog and numeric keys via its touch activation path.
+  await duration.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:91,isPrimary:true,clientX:1,clientY:1});
+  await duration.dispatchEvent('pointerup',{pointerType:'touch',pointerId:91,isPrimary:true,clientX:1,clientY:1});
+  const keyboard=page.locator('#terminal-keyboard');
+  await keyboard.waitFor({state:'visible'});
+  await keyboard.locator('[data-key-action=clear]').click();
+  for(const digit of '10099')await keyboard.locator('[data-key="'+digit+'"]').click();
+  await keyboard.locator('[data-key-action=enter]').click();
+  await keyboard.getByText('COMPLETE THE ENTRY').waitFor();
+  await keyboard.locator('[data-key-action=clear]').click();
+  for(const digit of '10000')await keyboard.locator('[data-key="'+digit+'"]').click();
+  await keyboard.locator('[data-key-action=enter]').click();
+  await keyboard.waitFor({state:'hidden'});
+  assert.equal(await duration.inputValue(),'100:00');
   for(const c of ['A','B','C','D'])await amm.getByLabel('LAST COMPLIED NOMINAL '+c+' HOURS', {exact:false}).fill('0');
   const date=new Date().toISOString().slice(0,10);
   for(const name of ['LAST C','LAST ALTIMETER/STATIC','LAST TRANSPONDER'])await amm.getByLabel(name+' · YYYY-MM-DD',{exact:true}).fill(date);
