@@ -1068,7 +1068,7 @@ select {
 #performance-view .perf-flight>button{margin-block:4px;}
 #performance-view #perf-history .perf-flight>br{display:none;}
 #performance-view #perf-flight-summary,#performance-view #perf-factors,#performance-view #perf-suggestion{margin-block:var(--record-gap);}
-@media(max-width:960px){
+@media(max-width:1080px){
  #logbook-view .log-flight .log-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
  #logbook-view .log-content{grid-template-columns:minmax(0,1fr);}
  #logbook-view .log-detail{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0;}
@@ -1080,4 +1080,11 @@ select {
  #logbook-view :is(.log-fields label,.sl-short-field),#performance-view .perf-fields label,#performance-view #perf-flight-points label{grid-template-rows:auto var(--record-control);}
  #logbook-view .log-fields label:has(textarea){grid-template-rows:auto 88px;}
  #performance-view nav.perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+@media(max-width:350px){
+ #logbook-view :is(.log-actions,nav,.sl-function-row):not(#sl-maintenance-page *){grid-template-columns:minmax(0,1fr);}
+ #logbook-view .log-flight .log-actions{grid-template-columns:minmax(0,1fr);}
+ #logbook-view #sl-pair-join{grid-template-columns:minmax(0,1fr);}
+ #performance-view [data-perf-screen="history"] .perf-actions:not([aria-label]){grid-template-columns:minmax(0,1fr);}
 }
