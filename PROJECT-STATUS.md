@@ -2,7 +2,7 @@
 
 ## Candidata isolada — F5 Aircraft Maintenance Management (não publicada)
 
-- Branch `feature/f5-aircraft-maintenance`, base main `a99a1dee3441e14e016c80366d343d147c5ad390`; catálogo e modelo em `809885e4545f2ded92e671b9b30107b5515e3d04`. Candidata adiciona comando 11, baseline manual, leitura de horas F6, cronograma, checklists abreviados, calendário, SB e histórico. SQL em `research/maintenance/maintenance-candidate.sql` é rascunho NÃO aplicado; gerar migração com CLI após validar. Sem mudança em main, Pages, Supabase ou dados reais. A integração ainda precisa de validação independente do catálogo, regras de concorrência/validação server-side, avisos globais, regressão de navegador/teclado/PWA, SQL descartável e aprovação de publicação. Não tratar a candidata como release-ready. Ver `docs/maintenance/f5-amm.md`.
+- Branch `feature/f5-aircraft-maintenance`, base main `a99a1dee3441e14e016c80366d343d147c5ad390`; catálogo e modelo em `809885e4545f2ded92e671b9b30107b5515e3d04`. Candidata adiciona comando 11, baseline manual, leitura de horas F6, cronograma, checklists abreviados, calendário, SB e histórico. SQL em `research/maintenance/maintenance-candidate.sql` é rascunho NÃO aplicado; gerar migração com CLI após validar. Sem mudança em main, Pages, Supabase ou dados reais. A integração ainda precisa de validação independente do catálogo, regras de concorrência/validação server-side, validação dos avisos globais integrados, regressão de navegador/teclado/PWA, SQL descartável e aprovação de publicação. Não tratar a candidata como release-ready. Ver `docs/maintenance/f5-amm.md`.
 
 ## Estado atual — AFM Performance Compliance publicado · 12/12/2026 BRT (13/12 UTC)
 

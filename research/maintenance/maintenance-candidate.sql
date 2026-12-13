@@ -33,7 +33,7 @@ begin
    union select r.tail from starship_private.maintenance_revisions r where r.book=v_book
   ) t));
  end if;
- if coalesce(v_tail,'') !~ '^[A-Z0-9][A-Z0-9-]{0,15}$' or v_action not in ('read','append') then raise exception 'INVALID MAINTENANCE REQUEST';end if;
+ if coalesce(v_tail,'') !~ '^[A-Z0-9][A-Z0-9-]{0,15}$' or v_action not in ('read','status','append') then raise exception 'INVALID MAINTENANCE REQUEST';end if;
  -- One atomic snapshot under the same lock as F6; OFF/ON UTC difference, midnight and <=720 min.
  with flights as (
   select f.flight,f.points,case when (f.points#>>'{off,utc}')~'^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$'
@@ -71,6 +71,9 @@ begin
   insert into starship_private.maintenance_revisions(book,tail,revision,id,state,entry)
   values(v_book,v_tail,v_rev+1,(p->>'id')::uuid,p->'state',p->'entry');
   return jsonb_build_object('saved',true,'performanceGeneration',v_gen,'revision',v_rev+1);
+ end if;
+ if v_action='status' then
+  return jsonb_build_object('performanceGeneration',v_gen,'revision',v_rev,'state',v_state,'summary',v_summary,'snapshot',v_snapshot);
  end if;
  select coalesce(jsonb_agg(jsonb_build_object('revision',r.revision,'entry',r.entry,'createdAt',r.created_at) order by r.revision desc),'[]'::jsonb)
  into v_history from starship_private.maintenance_revisions r where r.book=v_book and r.tail=v_tail;

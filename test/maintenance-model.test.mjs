@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {maintenanceCatalog} from '../data-card/maintenance-catalog.js';
-import {nextMilestone,hourlyStatus,addMonths,calendarStatus,totalMinutes,schedule,inspectionChecklist,completeMilestones} from '../data-card/maintenance-model.js';
+import {nextMilestone,hourlyStatus,addMonths,calendarStatus,totalMinutes,schedule,inspectionChecklist,completeMilestones,calendarItems,validateConcurrent,maintenanceAttention} from '../data-card/maintenance-model.js';
 test('228 numbered tasks, unique IDs, sections A–N',()=>{
  assert.equal(maintenanceCatalog.length,228);assert.equal(new Set(maintenanceCatalog.map(x=>x.id)).size,228);
  assert.deepEqual([...new Set(maintenanceCatalog.map(x=>x.section))],[...'ABCDEFGHIJKLMN']);
@@ -35,4 +35,24 @@ test('first A stars and SB applicability',()=>{
 test('completion never skips milestones',()=>{
  assert.deepEqual(completeMilestones({A:0,B:0},{A:6000}),{A:6000,B:0});
  assert.throws(()=>completeMilestones({A:0},{A:12000}));
+});
+
+test('24 month calendar dates and unknown',()=>{
+ assert.deepEqual(calendarItems({altimeterStatic:'2024-02-29',transponder:'2025-01-31'},'2026-03-01'),[
+ {key:'altimeterStatic',due:'2026-02-28',status:'OVERDUE'},{key:'transponder',due:'2027-01-31',status:'NOT DUE'}]);
+ assert.throws(()=>completeMilestones({},{A:6000}));
+});
+test('concurrent inspections require same unresolved milestone',()=>{
+ const b={lastNominal:{A:6000,B:0,C:0,D:0}};
+ const rows=schedule(12000,b,'2026-12-13');
+ assert.throws(()=>validateConcurrent(rows,[rows[1]],b.lastNominal));
+ assert.equal(validateConcurrent(rows,rows.slice(0,2),b.lastNominal),true);
+ const older={lastNominal:{A:0,B:0,C:0,D:0}},r=schedule(12000,older,'2026-12-13');
+ assert.throws(()=>validateConcurrent(r,r.slice(0,2),older.lastNominal));
+});
+test('attention responds to overdue, unknown and reset',()=>{
+ const state={baseline:{generation:2,offsetMinutes:0,lastNominal:{A:0,B:0,C:0,D:0},lastCDate:'2026-01-01',altimeterStatic:'2026-01-01',transponder:'2026-01-01'}};
+ const summary={minutes:6660,completed:1,timed:1};
+ assert.equal(maintenanceAttention({state,summary,performanceGeneration:2},'2026-12-13'),'MAINTENANCE OVERDUE');
+ assert.equal(maintenanceAttention({state,summary,performanceGeneration:3},'2026-12-13'),'MAINTENANCE BASELINE RECONCILIATION REQUIRED');
 });

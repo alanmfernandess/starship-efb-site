@@ -5,6 +5,7 @@ import { createLogbookSync } from './logbook-sync.js';
 import { aircraftTails, aircraftSummary, flightRecord } from './aircraft-log.js';
 import { buildFlightReplay } from './flight-replay.js';
 import { createMaintenanceView } from './maintenance-view.js';
+import { maintenanceAttention } from './maintenance-model.js';
 
 export function createLogbook(app, connection, units, clearPerformance = () => {}) {
   const get = id => app.querySelector('#sl-' + id);
@@ -56,6 +57,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     ? { url:new URL(connection.endpoint).origin, key:connection.apiKey } : null;
   const sync = createLogbookSync(syncConfig, state => {
     syncState = state;
+    if(!state.paired){get('maintenance-status').dataset.alertCode='';get('maintenance-status').textContent='';}
     get('sync-status').dataset.alertCode = state.issue ? state.issue.toUpperCase() : '';
     get('sync-status').textContent = !state.available ? 'SYNC UNAVAILABLE'
       : state.issue ? 'SYNC FAILED · ' + state.issue.toUpperCase()
@@ -651,7 +653,28 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     mainCommand.hidden = visible;
     if (focus) get(focus).focus();
   }
-  const maintenance=createMaintenanceView(get('maintenance-content'),sync.maintenance, sync.performanceContext);
+  let maintenanceAlertSequence=0;
+  async function refreshMaintenanceAttention(){
+    const token=++maintenanceAlertSequence,tail=flight.tail;
+    const target=get('maintenance-status'),context=sync.performanceContext();
+    if(!context.book||!(/^[A-Z0-9][A-Z0-9-]{0,15}$/).test(tail)){target.dataset.alertCode='';target.textContent='';return;}
+    let message='';
+    try{
+      const result=await sync.maintenance('status',{tail});
+      if(token!==maintenanceAlertSequence||flight.tail!==tail||sync.performanceContext().book!==context.book)return;
+      message=maintenanceAttention(result,new Date().toISOString().slice(0,10));
+    }catch{
+      if(token!==maintenanceAlertSequence||flight.tail!==tail||sync.performanceContext().book!==context.book)return;
+      message='MAINTENANCE STATUS UNAVAILABLE';
+    }
+    target.dataset.alertCode=message;target.textContent=message?message+' · '+tail:'';
+  }
+  const maintenance=createMaintenanceView(get('maintenance-content'),sync.maintenance, sync.performanceContext,refreshMaintenanceAttention);
+  async function performanceWithMaintenance(action,values){
+    const result=await sync.performance(action,values);
+    if(['phase-set','phase-correct'].includes(action))void refreshMaintenanceAttention();
+    return result;
+  }
   function closeMaintenance(){
     maintenance.close();
     get('maintenance-page').hidden=true;
@@ -866,6 +889,8 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   window.addEventListener('online',syncNow);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
   setInterval(syncNow,30000);
+  setInterval(refreshMaintenanceAttention,30000);
+  window.addEventListener('online',refreshMaintenanceAttention);
   sync.notify();
   syncNow();
   get('list').addEventListener('click', event => {
@@ -904,6 +929,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     aircraftTail=data?.registration;
     render();
     if(view==='aircraft')loadAircraft();
+    void refreshMaintenanceAttention();
   }
   function openReport() {
     closeMaintenance();switchPage('maintenance-page',false);
@@ -920,5 +946,5 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     }
   }
 
-  return { setFlight, openReport, performance:sync.performance, performanceContext:sync.performanceContext, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
+  return { setFlight, openReport, performance:performanceWithMaintenance, performanceContext:sync.performanceContext, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
 }

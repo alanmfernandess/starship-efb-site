@@ -1,5 +1,10 @@
 // Stable, user-facing messages. The last entry is the corrective action when applicable.
 export const alertCatalog = {
+  'MAINTENANCE DUE': ['The registered aircraft has a scheduled virtual inspection window open or a calendar item due.', 'Review F5 option 11 MAINTENANCE.'],
+  'MAINTENANCE OVERDUE': ['The recorded maintenance baseline and F6 time indicate an unresolved inspection beyond its permitted interval.', 'Review F5 option 11 and record actual virtual maintenance; do not erase previous milestones.'],
+  'MAINTENANCE BASELINE RECONCILIATION REQUIRED': ['The recorded hours or F6 reset generation no longer support the maintenance baseline.', 'Reconcile the aircraft baseline in F5 option 11.'],
+  'MAINTENANCE HISTORY INCOMPLETE': ['One or more maintenance dates or hourly milestones are unknown.', 'Establish the aircraft history in F5 option 11; do not assume compliance.'],
+  'MAINTENANCE STATUS UNAVAILABLE': ['The current private maintenance records could not be checked.', 'Check the connection and refresh F5 option 11.'],
   'STARSHIP PROFILE REQUIRED': ['The imported profile is not a Starship (STAR).', 'Select the STAR profile in SimBrief, regenerate the OFP and run UPLINK.'],
   'UPLINK FAILED': ['The EFB could not retrieve or accept this OFP.', 'Verify the SimBrief Pilot ID, connection, recent OFP and Starship takeoff weight. Then retry UPLINK.'],
   'INVALID OPTION': ['The command is not an option on this terminal screen.', 'Enter an option number shown on the screen.'],

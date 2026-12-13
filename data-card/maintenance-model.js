@@ -86,3 +86,29 @@ export function parseHours(value) {
 export function displayHours(minutes) {
   return isMinutes(minutes)?Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0'):'UNKNOWN';
 }
+
+export function validateConcurrent(rows,selected,lastNominal) {
+  const selectedChecks=new Set(selected.map(r=>r.check));
+  const selectedHourly=selected.filter(r=>r.status!=='NOT DUE'&&r.status!=='UNKNOWN');
+  for(const row of selectedHourly){
+    for(const lower of Object.keys(intervals).slice(0,Object.keys(intervals).indexOf(row.check))){
+      const pending=rows.find(r=>r.check===lower);
+      if(lastNominal[lower]===null||lastNominal[lower]===undefined||!pending||pending.due===null)
+        throw Error('ESTABLISH INSPECTION BASELINE');
+      if(pending.due<row.due)throw Error('RECORD EARLIER '+lower+' MILESTONE FIRST');
+      if(pending.due===row.due&&!selectedChecks.has(lower))throw Error('CONCURRENT '+lower+' CHECK REQUIRED');
+    }
+  }
+  return true;
+}
+export function maintenanceAttention(data,today) {
+  const b=data?.state?.baseline;
+  if(!b)return '';
+  const n=totalMinutes(b,data.summary,data.performanceGeneration);
+  if(n===null)return 'MAINTENANCE BASELINE RECONCILIATION REQUIRED';
+  const rows=schedule(n,b,today),calendar=calendarItems(b,today);
+  if(rows.some(r=>r.status==='OVERDUE'||r.calendarStatus==='OVERDUE')||calendar.some(r=>r.status==='OVERDUE'))return 'MAINTENANCE OVERDUE';
+  if(dueChecks(rows).length||calendar.some(r=>r.status==='DUE'))return 'MAINTENANCE DUE';
+  if(rows.some(r=>r.status==='UNKNOWN'||r.calendarStatus==='UNKNOWN')||calendar.some(r=>r.status==='UNKNOWN'))return 'MAINTENANCE HISTORY INCOMPLETE';
+  return '';
+}

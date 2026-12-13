@@ -1,7 +1,7 @@
-import {intervals,nextMilestone,totalMinutes,schedule,calendarItems,inspectionChecklist,completeMilestones,parseHours,displayHours,addMonths,dueChecks} from './maintenance-model.js';
+import {intervals,nextMilestone,totalMinutes,schedule,calendarItems,inspectionChecklist,completeMilestones,parseHours,displayHours,addMonths,dueChecks,validateConcurrent} from './maintenance-model.js';
 const node=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 const today=()=>new Date().toISOString().slice(0,10);
-export function createMaintenanceView(root,request,context){
+export function createMaintenanceView(root,request,context,onSaved=()=>{}){
   let seq=0,tail='',loaded=null,working=false;
   const validTail=t=>/^[A-Z0-9][A-Z0-9-]{0,15}$/.test(t);
   function close(){seq++;loaded=null;working=false;root.replaceChildren();}
@@ -68,7 +68,7 @@ export function createMaintenanceView(root,request,context){
       const result=await request('append',{tail:selected,expectedRevision:snapshot.revision,snapshot:snapshot.snapshot,state,entry,id:crypto.randomUUID()});
       if(token!==seq)return;
       if(!result?.saved)throw Error('SAVE NOT CONFIRMED');
-      await load(selected,snapshot.tails);
+      onSaved();await load(selected,snapshot.tails);
     }catch(e){if(token===seq){working=false;buttonList.forEach(x=>x.disabled=false);fail('SAVE FAILED · '+e.message+' · REFRESH BEFORE RETRY');}}
   }
   function baselineForm(){
@@ -106,7 +106,8 @@ export function createMaintenanceView(root,request,context){
     const due=dueChecks(rows);
     if(!due.length){fail('NO INSPECTION WINDOW OPEN');return;}
     const fields=formStart('PERFORM VIRTUAL INSPECTION');
-    const choices=due.map(r=>{const label=node('label',r.check+' · '+r.status+' · '+displayHours(r.due));const check=node('input');check.type='checkbox';check.checked=true;label.prepend(check);fields.append(label);return {r,check};});
+    const earliest=Math.min(...due.filter(r=>r.status!=='NOT DUE'&&r.status!=='UNKNOWN').map(r=>r.due));
+    const choices=due.map(r=>{const label=node('label',r.check+' · '+r.status+' · '+displayHours(r.due));const check=node('input');check.type='checkbox';check.checked=r.due===earliest||(r.check==='C'&&r.status==='NOT DUE');label.prepend(check);fields.append(label);return {r,check};});
     const details=node('div');root.append(details);
     const draw=()=>{
       details.replaceChildren();
@@ -123,7 +124,7 @@ export function createMaintenanceView(root,request,context){
       if(!selected.length||!checklist.length||checklist.some(i=>!i.checked)){fail('CONFIRM EVERY APPLICABLE VIRTUAL TASK');return;}
       const completed=Object.fromEntries(selected.filter(r=>r.status!=='NOT DUE').map(r=>[r.check,r.due]));
       let lastNominal;
-      try{lastNominal=completeMilestones(b.lastNominal,completed);}catch(e){fail(e.message);return;}
+      try{validateConcurrent(rows,selected,b.lastNominal);lastNominal=completeMilestones(b.lastNominal,completed);}catch(e){fail(e.message);return;}
       save({baseline:{...b,lastNominal,lastCDate:selected.some(r=>r.check==='C')?today():b.lastCDate,firstA:selected.some(r=>r.check==='A')?false:b.firstA}},
         {kind:'INSPECTION',actualMinutes:n,date:today(),checks:selected.map(r=>r.check),completed,tasks:checklist.map(i=>i.dataset.task),note:note.value.trim(),virtual:true});
     });
