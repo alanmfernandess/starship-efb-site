@@ -260,6 +260,7 @@ function refresh() {
     flaps: form.elements.flaps.value, antiIce: form.elements.antiIce.value, antiSkid: form.elements.antiSkid.value,
     nadp: form.elements.nadp.value,
     obstacleHeight: numeric('obstacle-height'), obstacleDistance: numeric('obstacle-distance'),
+    obstacleStarted: $('obstacle-height').value !== '' || $('obstacle-distance').value !== '',
     ceilingOat: numeric('ceiling-oat'),
   };
   const result = analyzeTakeoff(takeoffInputs);
@@ -296,6 +297,7 @@ function refresh() {
   if (result.oei.obstacle.state === 'fails') failures.push('OEI obstacle clearance is insufficient');
   const notes = [];
   if (needsTora) notes.push('ENTER · TORA');
+  if (takeoffInputs.obstacleStarted && result.oei.obstacle.state === 'waiting') notes.push('ENTER · OBSTACLE');
   if (unavailable.length) notes.push('UNAVAILABLE · ' + unavailable.join(' / '));
   notes.unshift(result.dispatch === 'PARTIAL' ? 'CHECKS MET' : result.dispatch);
   if (result.v1Issue) {

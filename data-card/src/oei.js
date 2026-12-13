@@ -72,7 +72,8 @@ function compareGradients(segment, required, available) {
 export function evaluateOeiObstacle({ height, distance, tofl, runwayGradient, flaps, segments }) {
   if (![height, distance].every(Number.isFinite)) return { state: 'waiting' };
   if (height < 0 || distance <= 0) return { state: 'outside' };
-  if (!Number.isFinite(tofl)) return { state: 'waiting' };
+  if (!Number.isFinite(tofl) || !Number.isFinite(runwayGradient)) return { state: 'waiting' };
+  if (tofl <= 0 || !['extended', 'retracted'].includes(flaps) || !segments) return { state: 'outside' };
   const requiredHeight = height + OBSTACLE_CLEARANCE_FT + Math.max(0, -runwayGradient) * tofl / 100;
   const fromReferenceZero = distance - tofl;
   if (requiredHeight > 1500 || fromReferenceZero <= 0) return { state: 'outside' };

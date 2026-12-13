@@ -27,7 +27,8 @@ export function calculateTakeoffTorque({ oat, altitude, antiIce }) {
 
 export function analyzeTakeoff(input) {
   const { oat, altitude, weight, flaps, antiIce, antiSkid, runwayGradient, windSpeed, windDirection, runwayHeading, tora,
-    nadp = 'standard', obstacleHeight, obstacleDistance, ceilingOat } = input;
+    nadp = 'standard', obstacleHeight, obstacleDistance, ceilingOat,
+    obstacleStarted = Number.isFinite(obstacleHeight) || Number.isFinite(obstacleDistance) } = input;
   const windReady = hasRunwayWindInputs(windSpeed, windDirection, runwayHeading);
   const wind = windReady ? tryChart(() => runwayWind(windSpeed, windDirection, runwayHeading)) : null;
   const headwind = wind?.along;
@@ -73,7 +74,8 @@ export function analyzeTakeoff(input) {
   const fails = (runwayMargin !== null && runwayMargin < 0)
     || (limitingWeight !== null && weight > limitingWeight) || oei.obstacle.state === 'fails';
   const incomplete = runwayMargin === null || v1 === null || limitingWeight === null || torque === null
-    || oei.state !== 'available' || oei.obstacle.state === 'outside';
+    || oei.state !== 'available' || oei.obstacle.state === 'outside'
+    || (obstacleStarted && oei.obstacle.state === 'waiting');
   const dispatch = fails ? 'DOES NOT MEET' : incomplete ? 'INCOMPLETE' : 'PARTIAL';
   const crosswindBound = wind.crosswindLimitKt === undefined ? {} : { crosswindLimitKt: wind.crosswindLimitKt };
   return { valid: true, dispatch, profile: nadpProfile(nadp), wind: { headwind, crosswind: wind.across, ...crosswindBound },

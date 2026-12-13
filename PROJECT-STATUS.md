@@ -1,5 +1,10 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## Candidata isolada — AFM Performance Compliance
+
+- Base `635d76a674e25daad55e47c5a11561dc0e12b63c`; branch `feature/afm-performance-compliance`. Fonte e auditoria dirigida em `docs/performance/afm-compliance.md`. F1: dados de obstáculo iniciados e incompletos impedem resumo CHECKS MET; dados ausentes permanecem opcionais. Guardas de valores não finitos e de entradas essenciais OEI; nenhum coeficiente ou carta alterado. F2–F6 preservados após revisão dirigida; sem alterações de persistência, modelos ou fatores. Sem autorização de publicação nesta etapa.
+- Validação candidata: `test/afm-compliance.test.mjs` e workflow `afm-compliance-validation.yml` (Node, PostgreSQL descartável, Chromium simulado), resultados ainda não confirmados neste registro. Produção permanece no estado publicado abaixo; não interpretar a candidata como entrega integrada.
+
 ## Estado atual — Dual-Regime Performance Calibration publicado · 12/12/2026 BRT (13/12 UTC)
 
 - Proprietário autorizou explicitamente a publicação. Main funcional `a093569f8f269e549bc9bcf030221ffab1c66bea`, integrada por fast-forward da base `929b472673347191cff395a15c1aadc035386891`; [Pages 49054378626](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49054378626), job 150890717828, completed/SUCCESS. Etapas de preparação, preservação do snapshot Velocity XL, upload e deploy aprovadas. [CI 49054205924](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49054205924): três jobs SUCCESS, 97/97 Node, PostgreSQL 16 descartável com migração versionada, Chromium 1100×930 e 390×844 com RPC simulada. GET independente do site indisponível na ferramenta; publicação confirmada pelo workflow, não pelo GET.

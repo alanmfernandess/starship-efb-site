@@ -9,7 +9,7 @@ export const takeoffSegmentLimits = {
 const mix = (a, b, fraction) => a + (b - a) * fraction;
 
 export function readTrace(points, coordinate) {
-  if (coordinate < points[0][0] || coordinate > points.at(-1)[0]) return null;
+  if (!Number.isFinite(coordinate) || coordinate < points[0][0] || coordinate > points.at(-1)[0]) return null;
   const upper = points.findIndex(([x]) => x >= coordinate);
   const [x, value] = points[upper];
   if (x === coordinate) return value;
