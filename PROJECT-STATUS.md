@@ -1,12 +1,13 @@
 # Starship EFB — continuidade do desenvolvimento
 
-## Refinamento RCP ANTI-ICE ON — candidato · 12/12/2026
+## Estado atual — refinamento RCP ANTI-ICE ON publicado · 12/12/2026
 
 - Proprietário forneceu imagem intitulada RECOMMENDED CRUISE POWER, notas 1–3, e autorizou habilitar ANTI-ICE ON. Nota 2: engine torque aproximadamente −20%, TAS −35 kt, fuel flow −10%; nota 3: −40 kt adicionais somente com acúmulo normal de gelo, não aplicado nem autorizado nesta intervenção. Página/revisão não visíveis no recorte. Correções relativas ao ponto nominal RCP de cada avaliação da integração (torque em %, fluxo total lb/h, TAS em kt); massa, vento, tempo, combustível e reservas recalculados. Não alterar cartas, MNOP, F1–F6, UI, Velocity XL, banco, fator ou fases não niveladas. RCP com acúmulo de gelo permanece indisponível. Compatibilidade aditiva do uplink preservada; reimportar OFP após eventual deploy para atualizar sidecar.
-- Candidato em branch de validação. Produção permanece v18 até implantação verificada. Testes e publicação ainda não confirmados nesta etapa.
+- Autorização específica do proprietário: “Habilite.” Candidato `3e5c9e15d8e74c2bed5b3ff49801fb70c32d979c`, [CI 49051570359](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49051570359), job 150881623779 SUCCESS: 87/87 testes Node, Chromium desktop 1100×930/mobile 390×844, comparação ON/OFF, teste analítico com vento cruzado, convergência e limites, regressão e proteção de arquivos aprovados. Exemplo sintético FL290, ISA0, 500 NM niveladas, vento calmo: OFF TAS 318,8258 kt, FF total 749,9490 lb/h, torque 69,9745%, chegada 1323,8892 lb, 7446 s; ON TAS 283,8455 kt, FF total 674,9546 lb/h, torque 55,9798%, chegada 1311,0529 lb, 8141 s. As médias de missão não são exatamente as proporções pontuais devido à massa variável.
+- Supabase `simbrief-uplink` v19 ACTIVE, JWT preservado, SHA256 `09f5fb6f297c31d1042dd05c52d181ea1028905f10215e08930a2626c0bebea3`; 11/11 arquivos implantados idênticos à candidata, somente `rcp-mission.mjs`, `rcp-sidecar.mjs` e fallback aditivo de `uplink.mjs` alterados na função. v18 é referência imediata de rollback. Nenhuma migração ou alteração em dados. Frontend publicado continua `771b0f1320e6fe9017b443b4e3dd5ff42f26cb2c` (Pages 49045373859 SUCCESS); já suporta o campo RCP ON, portanto nenhum redeploy Pages necessário. Reimportar OFP pelo uplink para receber novas projeções; OFP previamente carregado contém o sidecar anterior. Sem validação ponta a ponta com OFP real/voo no simulador nesta intervenção; números são estimativas aproximadas. Mantêm-se as demais restrições de domínio e a proteção F6. Esta seção prevalece sobre referências anteriores à v18 ou bloqueio de ANTI-ICE ON.
 
 
-## Estado atual verificado — MNOP e RCP concluídos · 12/12/2026
+## Estado verificado — conclusão MNOP e RCP · 12/12/2026 (baseline anterior ao refinamento ANTI-ICE ON)
 
 **Implantação concluída:** ambos os regimes são oficiais no F2 CRZ, em produção, exclusivamente para simulação do Black Square Starship. O proprietário autorizou a publicação definitiva e o refinamento posterior conforme necessário. Esta seção prevalece sobre os registros históricos de cancelamento, pesquisa, integração candidata e pendências de implantação. Não há nova implementação ou publicação pendente dos dois regimes neste ciclo.
 
