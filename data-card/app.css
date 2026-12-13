@@ -1050,6 +1050,8 @@ select {
 #performance-view :is(.perf-header,.perf-actions){gap:var(--record-gap);margin-block:var(--record-gap);}
 #performance-view .perf-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
 #performance-view .perf-actions>span{grid-column:1/-1;}
+#performance-view [data-perf-screen="end"] .perf-actions{grid-template-columns:minmax(0,1fr);}
+@media(max-width:470px){#performance-view #perf-stable{font-size:.875em;padding-inline:3px;}}
 #performance-view nav.perf-actions{grid-template-columns:repeat(5,minmax(0,1fr));}
 #performance-view button{width:100%;height:var(--record-control);min-height:var(--record-control);padding:4px 6px;font:inherit;line-height:1.15;white-space:normal;overflow-wrap:anywhere;border-radius:0;}
 #performance-view .perf-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);align-items:end;}
