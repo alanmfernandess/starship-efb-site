@@ -1,5 +1,14 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## RCP — retomada expressamente autorizada · 12/12/2026
+
+- A ordem de cancelamento abaixo foi revogada pelo proprietário para este novo ciclo. Preservar o histórico anterior e não reutilizar seu código. Base main `5d96a4d2e94d0c8e49f3a75997ed90ba48ea2860`; versão funcional publicada `05b55378dcc21cc10d5d72793fdebe6ab4138a18` (Pages 49036956688 completed/success). Comparação com `56e2114eb34f741385c848e40eca647bb520429c`: somente AGENTS.md e PROJECT-STATUS.md diferem. GET independente da página bloqueado neste ambiente.
+- Branch `feature/rcp-validated-offline`: pesquisa isolada em `research/rcp/` sem importação por runtime. Pacote do proprietário reconstruído byte a byte (rcp-raw.json SHA256 `669a7e575073d91fa91bbc3075abdd452b6dd85fdc321b4a8286f5cc7d4d6bde`). 16 tabelas, 628 pontos, 617 reproduzidos, 11 em quarentena, 317/441 centros disponíveis, RMSE 0,88 kt, máximo 1,82 kt. 24/24 testes Node 22.16.0 (8 originais + 16 novos). Dados, testes e motor originais preservados; imagens originais não republicadas. Não qualificado para runtime.
+- Investigação: F2 usa projeção MNOP da Edge Function simbrief-uplink v17; resposta atual não contém navlog bruto. Motor de missão RCP independente e adaptador aditivo offline, com mesma base OFP, vento vetorial, integração ponto médio até 10 NM, massa variável e permissões de combustível/tempo OFP para fases não niveladas. Nenhum PERF FACTOR MNOP no RCP. Comparador usa reserva explícita, limites, menor trip fuel, tempo no empate, abstém-se quando faltam dados ou fator altera o vencedor. Não altera seleção automaticamente. Mockup standalone testado no Chromium (1100×930 e 390×844, alternância MNOP/RCP e largura); tipografia aproximada. Sem alteração de UI em produção.
+- Caso sintético FL290 ISA0, 500 NM, vento calmo: MNOP real v17 1204,9914 lb cruzeiro, 1295,0086 lb chegada, 7273 s; RCP 1176,1108 lb cruzeiro, 1323,8892 lb chegada, 7446 s. Delta trip fuel −28,8806 lb e +173 s; fator zero. Não é validação de voo real ou missão completa no simulador. Ver README e resultados em `research/rcp/`.
+- Próximo gate: aprovação do mockup e critério de recomendação. Depois, completar ligação aditiva da Edge Function e F2, sem trocar MNOP, preservar referência F3/F6 e impedir contaminação de calibração MNOP por coleta RCP. Validar OFP real, missão no simulador, regressão F1–F6 e PWA, revisar cobertura e quarentena; não publicar sem autorização. Main, Supabase e Velocity XL não alterados neste ciclo.
+
+
 
 ## Encerramento definitivo do RCP · 12/12/2026
 

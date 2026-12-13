@@ -1,0 +1,451 @@
+{
+  "status": "approximate_manual_samples_not_full_digitization",
+  "speed": {
+    "image_size_px": [
+      987,
+      1536
+    ],
+    "axes": {
+      "x0": 156,
+      "x1": 947,
+      "v0": 240,
+      "v1": 350,
+      "y0": 1444,
+      "y1": 255,
+      "h0": 0,
+      "h1": 40000
+    },
+    "weight_lb": 12500,
+    "points": [
+      {
+        "pressure_alt_ft": 5000,
+        "isa_delta_c": -30,
+        "x_px": 198,
+        "y_px": 1295,
+        "chart_tas_kt": 245.84,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 245.5,
+        "residual_kt": -0.34
+      },
+      {
+        "pressure_alt_ft": 5000,
+        "isa_delta_c": 0,
+        "x_px": 300,
+        "y_px": 1295,
+        "chart_tas_kt": 260.03,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 259.5,
+        "residual_kt": -0.53
+      },
+      {
+        "pressure_alt_ft": 5000,
+        "isa_delta_c": 37,
+        "x_px": 393,
+        "y_px": 1295,
+        "chart_tas_kt": 272.96,
+        "model_status": "UNAVAILABLE",
+        "model_tas_kt": null,
+        "residual_kt": null
+      },
+      {
+        "pressure_alt_ft": 15000,
+        "isa_delta_c": -30,
+        "x_px": 516,
+        "y_px": 998,
+        "chart_tas_kt": 290.06,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 290.75,
+        "residual_kt": 0.69
+      },
+      {
+        "pressure_alt_ft": 15000,
+        "isa_delta_c": 0,
+        "x_px": 596,
+        "y_px": 998,
+        "chart_tas_kt": 301.19,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 302.25,
+        "residual_kt": 1.06
+      },
+      {
+        "pressure_alt_ft": 15000,
+        "isa_delta_c": 37,
+        "x_px": 488,
+        "y_px": 998,
+        "chart_tas_kt": 286.17,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 285.5,
+        "residual_kt": -0.67
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "isa_delta_c": -30,
+        "x_px": 630,
+        "y_px": 849,
+        "chart_tas_kt": 305.92,
+        "model_status": "UNAVAILABLE",
+        "model_tas_kt": null,
+        "residual_kt": null
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "isa_delta_c": 0,
+        "x_px": 712,
+        "y_px": 849,
+        "chart_tas_kt": 317.32,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 317.5,
+        "residual_kt": 0.18
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "isa_delta_c": 37,
+        "x_px": 480,
+        "y_px": 849,
+        "chart_tas_kt": 285.06,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 285,
+        "residual_kt": -0.06
+      },
+      {
+        "pressure_alt_ft": 25000,
+        "isa_delta_c": -30,
+        "x_px": 752,
+        "y_px": 702,
+        "chart_tas_kt": 322.88,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 324.5,
+        "residual_kt": 1.62
+      },
+      {
+        "pressure_alt_ft": 25000,
+        "isa_delta_c": 0,
+        "x_px": 760,
+        "y_px": 702,
+        "chart_tas_kt": 323.99,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 323.5,
+        "residual_kt": -0.49
+      },
+      {
+        "pressure_alt_ft": 25000,
+        "isa_delta_c": 37,
+        "x_px": 437,
+        "y_px": 702,
+        "chart_tas_kt": 279.08,
+        "model_status": "UNAVAILABLE",
+        "model_tas_kt": null,
+        "residual_kt": null
+      },
+      {
+        "pressure_alt_ft": 30000,
+        "isa_delta_c": -30,
+        "x_px": 881,
+        "y_px": 553,
+        "chart_tas_kt": 340.82,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 339,
+        "residual_kt": -1.82
+      },
+      {
+        "pressure_alt_ft": 30000,
+        "isa_delta_c": 0,
+        "x_px": 719,
+        "y_px": 553,
+        "chart_tas_kt": 318.29,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 318.25,
+        "residual_kt": -0.04
+      },
+      {
+        "pressure_alt_ft": 30000,
+        "isa_delta_c": 37,
+        "x_px": 286,
+        "y_px": 553,
+        "chart_tas_kt": 258.08,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 257.25,
+        "residual_kt": -0.83
+      },
+      {
+        "pressure_alt_ft": 35000,
+        "isa_delta_c": 0,
+        "x_px": 632,
+        "y_px": 405,
+        "chart_tas_kt": 306.19,
+        "model_status": "PROTOTYPE_ONLY",
+        "model_tas_kt": 307,
+        "residual_kt": 0.81
+      }
+    ],
+    "transition_at_10000ft": [
+      {
+        "isa_delta_c": -30,
+        "lower_x": 322,
+        "upper_x": 408,
+        "lower_tas_kt": 263.1,
+        "upper_tas_kt": 275
+      },
+      {
+        "isa_delta_c": 0,
+        "lower_x": 438,
+        "upper_x": 486,
+        "lower_tas_kt": 279.2,
+        "upper_tas_kt": 285.9
+      },
+      {
+        "isa_delta_c": 37,
+        "lower_x": 459,
+        "upper_x": 459,
+        "lower_tas_kt": 282.1,
+        "upper_tas_kt": 282.1
+      }
+    ],
+    "summary": {
+      "samples": 16,
+      "comparable": 13,
+      "max_abs_residual_kt": 1.82,
+      "rmse_kt": 0.88
+    }
+  },
+  "range": {
+    "image_size_px": [
+      1553,
+      992
+    ],
+    "axes": {
+      "x0": 158,
+      "x1": 1478,
+      "r0": 0,
+      "r1": 1600,
+      "y0": 907,
+      "y1": 242,
+      "h0": 0,
+      "h1": 35000
+    },
+    "fuel_load_lb": [
+      1500,
+      2000,
+      2500,
+      3000,
+      3752
+    ],
+    "points": [
+      {
+        "pressure_alt_ft": 0,
+        "fuel_lb": 1500,
+        "x_px": 280,
+        "y_px": 907,
+        "range_nm": 147.9,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 0,
+        "fuel_lb": 2000,
+        "x_px": 373,
+        "y_px": 907,
+        "range_nm": 260.6,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 0,
+        "fuel_lb": 2500,
+        "x_px": 465,
+        "y_px": 907,
+        "range_nm": 372.1,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 0,
+        "fuel_lb": 3000,
+        "x_px": 557,
+        "y_px": 907,
+        "range_nm": 483.6,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 0,
+        "fuel_lb": 3752,
+        "x_px": 697,
+        "y_px": 907,
+        "range_nm": 653.3,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 10000,
+        "fuel_lb": 1500,
+        "x_px": 324,
+        "y_px": 717,
+        "range_nm": 201.2,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 10000,
+        "fuel_lb": 2000,
+        "x_px": 440,
+        "y_px": 717,
+        "range_nm": 341.8,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 10000,
+        "fuel_lb": 2500,
+        "x_px": 551,
+        "y_px": 717,
+        "range_nm": 476.4,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 10000,
+        "fuel_lb": 3000,
+        "x_px": 674,
+        "y_px": 717,
+        "range_nm": 625.5,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 10000,
+        "fuel_lb": 3752,
+        "x_px": 841,
+        "y_px": 717,
+        "range_nm": 827.9,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "fuel_lb": 1500,
+        "x_px": 370,
+        "y_px": 526,
+        "range_nm": 257,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "fuel_lb": 2000,
+        "x_px": 506,
+        "y_px": 526,
+        "range_nm": 421.8,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "fuel_lb": 2500,
+        "x_px": 645,
+        "y_px": 526,
+        "range_nm": 590.3,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "fuel_lb": 3000,
+        "x_px": 786,
+        "y_px": 526,
+        "range_nm": 761.2,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 20000,
+        "fuel_lb": 3752,
+        "x_px": 998,
+        "y_px": 526,
+        "range_nm": 1018.2,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 29000,
+        "fuel_lb": 1500,
+        "x_px": 421,
+        "y_px": 356,
+        "range_nm": 318.8,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 29000,
+        "fuel_lb": 2000,
+        "x_px": 599,
+        "y_px": 356,
+        "range_nm": 534.5,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 29000,
+        "fuel_lb": 2500,
+        "x_px": 780,
+        "y_px": 356,
+        "range_nm": 753.9,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 29000,
+        "fuel_lb": 3000,
+        "x_px": 956,
+        "y_px": 356,
+        "range_nm": 967.3,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 29000,
+        "fuel_lb": 3752,
+        "x_px": 1225,
+        "y_px": 356,
+        "range_nm": 1293.3,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 35000,
+        "fuel_lb": 1500,
+        "x_px": 433,
+        "y_px": 242,
+        "range_nm": 333.3,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 35000,
+        "fuel_lb": 2000,
+        "x_px": 648,
+        "y_px": 242,
+        "range_nm": 593.9,
+        "exceeds_zfw_at_stated_ramp_weight": true
+      },
+      {
+        "pressure_alt_ft": 35000,
+        "fuel_lb": 2500,
+        "x_px": 860,
+        "y_px": 242,
+        "range_nm": 850.9,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 35000,
+        "fuel_lb": 3000,
+        "x_px": 1080,
+        "y_px": 242,
+        "range_nm": 1117.6,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      },
+      {
+        "pressure_alt_ft": 35000,
+        "fuel_lb": 3752,
+        "x_px": 1400,
+        "y_px": 242,
+        "range_nm": 1505.5,
+        "exceeds_zfw_at_stated_ramp_weight": false
+      }
+    ],
+    "conditions": {
+      "ramp_weight_lb": 15010,
+      "isa_delta_c": 0,
+      "wind_kt": 0,
+      "rpm": 1600,
+      "reserve_min_at_maximum_range_power": 45
+    },
+    "example": {
+      "pressure_alt_ft": 29000,
+      "fuel_lb": 3200,
+      "printed_range_nm": 1055,
+      "interpolated_chart_range_nm": 1054,
+      "residual_nm": -1,
+      "note": "Chart interpolation only, NOT a prediction of the RCP cruise engine. Full mission includes other phases and reserve."
+    }
+  }
+}

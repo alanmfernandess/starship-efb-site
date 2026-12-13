@@ -47,3 +47,8 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 ## 7. Encerramento do RCP
 
 - Em 12/12/2026, o proprietário determinou a remoção definitiva do RCP, sem alterar o MNOP implantado. RCP cancelado; não retomar, reintroduzir, publicar, mesclar pesquisa RCP ou aplicar suas migrações. Preservar integralmente MNOP, F1–F6, SimBrief, dados e Velocity XL. Somente nova autorização explícita do proprietário pode alterar essa decisão.
+
+
+## 8. Retomada autorizada do RCP · 12/12/2026
+
+- O proprietário revogou expressamente a ordem de cancelamento registrada na seção 7. O registro histórico permanece válido para o ciclo encerrado, mas não proíbe o novo ciclo autorizado. Implementação exclusiva para simulação, partindo do MNOP restaurado, usando somente as novas fontes fornecidas. Não reutilizar o RCP cancelado; manter MNOP e demais módulos intactos. Branch isolada; mockup aprovado antes de alterações de interface; publicação e deploy somente com autorização específica. Não aplicar migrações ou correções anti-ice RCP sem validação.

@@ -1,0 +1,157 @@
+TAP version 13
+# SYNTHETIC RCP MISSION {"status":"PROTOTYPE_ONLY","basis":"RCP_NOMINAL_1600_RPM","arrivalFuelLb":1323.8891707053008,"tripBurnLb":1676.1108292946992,"cruiseBurnLb":1176.1108292947004,"transitionBurnLb":0,"cruiseSeconds":5645.715898568059,"enrouteSeconds":7446,"distanceNm":500,"endCruiseWeightLb":12123.8891707053,"minimumArrivalFuelLb":600,"plannedArrivalFuelLb":1300,"vsPlanLb":723.8891707053008,"average":{"tas":318.8258198497979,"gs":318.8258198497979,"fuelFlow":749.948998768217,"torque":69.97449938410853,"isa":0},"assumptions":["FIXED_OFP_NONLEVEL_ALLOWANCES","NO_ICE_ACCUMULATION","NO_MNOP_FACTOR"],"suggestedBlockFuelLb":3100}
+# CONVERGENCE -0.00004969181941305578 -0.0004571135013975436
+# Subtest: actual RCP chart mission, conservation, time allowance and weight decrease
+ok 1 - actual RCP chart mission, conservation, time allowance and weight decrease
+  ---
+  duration_ms: 9.400963
+  type: 'test'
+  ...
+# Subtest: numerical convergence on actual RCP chart: 10 vs 5 vs 1 NM
+ok 2 - numerical convergence on actual RCP chart: 10 vs 5 vs 1 NM
+  ---
+  duration_ms: 27.180391
+  type: 'test'
+  ...
+# Subtest: independent analytical constant-performance wind triangle and fuel burn
+ok 3 - independent analytical constant-performance wind triangle and fuel burn
+  ---
+  duration_ms: 1.286875
+  type: 'test'
+  ...
+# Subtest: headwind increases burn and time; tailwind decreases both
+ok 4 - headwind increases burn and time; tailwind decreases both
+  ---
+  duration_ms: 5.046549
+  type: 'test'
+  ...
+# Subtest: KG conversion once, equivalent mission
+ok 5 - KG conversion once, equivalent mission
+  ---
+  duration_ms: 4.413923
+  type: 'test'
+  ...
+# Subtest: step climb keeps OFP burn and time, not RCP charts for transitions
+ok 6 - step climb keeps OFP burn and time, not RCP charts for transitions
+  ---
+  duration_ms: 8.115542
+  type: 'test'
+  ...
+# Subtest: transition, quarantine, domain and anti-ice fail closed
+ok 7 - transition, quarantine, domain and anti-ice fail closed
+  ---
+  duration_ms: 0.89278
+  type: 'test'
+  ...
+# Subtest: route must remain inside weight domain through the end
+ok 8 - route must remain inside weight domain through the end
+  ---
+  duration_ms: 2.196655
+  type: 'test'
+  ...
+# Subtest: invalid OFP time, wind, units, balance and aircraft block
+ok 9 - invalid OFP time, wind, units, balance and aircraft block
+  ---
+  duration_ms: 3.337639
+  type: 'test'
+  ...
+# Subtest: recommendation minimizes total trip fuel at equal departure fuel and reports time
+ok 10 - recommendation minimizes total trip fuel at equal departure fuel and reports time
+  ---
+  duration_ms: 4.325046
+  type: 'test'
+  ...
+# Subtest: reserve threshold is mandatory; no recommendation if both violate or minimum missing
+ok 11 - reserve threshold is mandatory; no recommendation if both violate or minimum missing
+  ---
+  duration_ms: 4.218423
+  type: 'test'
+  ...
+# Subtest: factor only MNOP; unstable winner abstains; unavailable RCP not recommended
+ok 12 - factor only MNOP; unstable winner abstains; unavailable RCP not recommended
+  ---
+  duration_ms: 2.541684
+  type: 'test'
+  ...
+# Subtest: weight limits matter even when reserve adequate
+ok 13 - weight limits matter even when reserve adequate
+  ---
+  duration_ms: 3.338452
+  type: 'test'
+  ...
+# Subtest: tie at display resolution uses time, otherwise no clear advantage
+ok 14 - tie at display resolution uses time, otherwise no clear advantage
+  ---
+  duration_ms: 1.749542
+  type: 'test'
+  ...
+# Subtest: sidecar never mutates raw OFP or sends navlog and independently blocks anti-ice
+ok 15 - sidecar never mutates raw OFP or sends navlog and independently blocks anti-ice
+  ---
+  duration_ms: 5.920238
+  type: 'test'
+  ...
+# Subtest: actual deployed MNOP v17 synthetic fixture snapshot; independent RCP comparison
+ok 16 - actual deployed MNOP v17 synthetic fixture snapshot; independent RCP comparison
+  ---
+  duration_ms: 2.127591
+  type: 'test'
+  ...
+# { available: 317, blocked: 124, total: 441 }
+# Subtest: all 628 exact source nodes; 617 reproduced, 11 blocked
+ok 17 - all 628 exact source nodes; 617 reproduced, 11 blocked
+  ---
+  duration_ms: 20.198158
+  type: 'test'
+  ...
+# Subtest: all 8 blank source groups blocked
+ok 18 - all 8 blank source groups blocked
+  ---
+  duration_ms: 0.715736
+  type: 'test'
+  ...
+# Subtest: no extrapolation or clamping
+ok 19 - no extrapolation or clamping
+  ---
+  duration_ms: 0.431103
+  type: 'test'
+  ...
+# Subtest: transition open interval blocked; tabulated endpoints preserved
+ok 20 - transition open interval blocked; tabulated endpoints preserved
+  ---
+  duration_ms: 0.880617
+  type: 'test'
+  ...
+# Subtest: contaminated cells and incomplete cells fail closed
+ok 21 - contaminated cells and incomplete cells fail closed
+  ---
+  duration_ms: 2.370003
+  type: 'test'
+  ...
+# Subtest: configuration guard
+ok 22 - configuration guard
+  ---
+  duration_ms: 0.71076
+  type: 'test'
+  ...
+# Subtest: hand-computed interpolation FL290 12500 lb ISA
+ok 23 - hand-computed interpolation FL290 12500 lb ISA
+  ---
+  duration_ms: 0.494335
+  type: 'test'
+  ...
+# Subtest: all cell midpoints: weights sum to unity, convex hull and correct fuel-flow identity
+ok 24 - all cell midpoints: weights sum to unity, convex hull and correct fuel-flow identity
+  ---
+  duration_ms: 26.893657
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 281.835317
