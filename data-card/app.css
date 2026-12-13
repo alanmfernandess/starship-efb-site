@@ -879,3 +879,45 @@ select {
 @media(max-width:350px){
  #takeoff-view .control-grid{grid-template-columns:minmax(0,1fr);}
 }
+
+/* F2 CRZ: approved terminal geometry, limited to cruise. */
+#cruise-view{--crz-control-height:var(--target);--crz-gap:8px;font-size:.875em;line-height:1.35;min-width:0;padding-inline:1ch;gap:var(--crz-gap);}
+#cruise-view :is(h2,h3){font-size:1em;}
+#cruise-view .column{gap:var(--crz-gap);}
+#cruise-view :is(.card-heading,.panel>h2){border-bottom:1px solid var(--rule);align-items:center;gap:var(--crz-gap);}
+#cruise-view .card-heading{flex-wrap:wrap;}
+#cruise-view .cruise-card .card-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+#cruise-view .card-row{min-height:32px;padding:5px 4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--crz-gap);}
+#cruise-view .card-row dd{white-space:normal;overflow-wrap:anywhere;}
+#cruise-view .card-row dd small{font-size:.875em;}
+#cruise-view .cruise-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:start;gap:var(--crz-gap) 16px;}
+#cruise-view .cruise-meta .column{gap:4px;min-width:0;}
+#cruise-view .cruise-meta .control{margin:0;}
+#cruise-view .control legend{margin-bottom:4px;}
+#cruise-view :is(.rcp-regime,.switches){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--crz-gap);width:clamp(176px,24vw,240px);max-width:100%;}
+#cruise-view .switches label{min-width:0;}
+#cruise-view :is(.rcp-regime button,.switches input+span){width:100%;height:var(--crz-control-height);min-height:var(--crz-control-height);min-width:0;padding:4px 6px;border-radius:0;text-align:center;line-height:1.15;white-space:normal;overflow-wrap:anywhere;}
+#cruise-view .rcp-regime button[aria-pressed="true"]{background:var(--beam);color:var(--tube);}
+#cruise-view .cruise-levels summary{min-height:var(--crz-control-height);align-content:center;}
+#cruise-view .cruise-levels .disclosure-body{padding-inline:0;}
+#cruise-view table{table-layout:fixed;width:100%;}
+#cruise-view :is(th,td){font:inherit;padding:6px 4px;vertical-align:middle;overflow-wrap:anywhere;border-bottom:1px solid var(--rule);}
+#cruise-view thead th{border-top:1px solid var(--rule);}
+#cruise-view .rcp-comparison th:first-child{width:44%;}
+#cruise-view .rcp-comparison :is(th,td):not(:first-child){width:28%;}
+#cruise-view .rcp-comparison>:is(p,output,dl){margin-top:var(--crz-gap);}
+#cruise-view .rcp-comparison .footnote{overflow-wrap:anywhere;}
+@media(max-width:840px){
+ #cruise-view .cruise-card .card-body{grid-template-columns:minmax(0,1fr);gap:0;}
+}
+@media(max-width:470px){
+ #cruise-view{font-size:.8em;}
+ #cruise-view .cruise-meta{grid-template-columns:minmax(0,1fr);}
+ #cruise-view :is(.rcp-regime,.switches){width:100%;}
+ #cruise-view :is(th,td){padding:5px 3px;}
+}
+@media(max-width:510px){
+ #cruise-view .cruise-levels td{gap:var(--crz-gap);text-align:right;}
+ #cruise-view .cruise-levels td:first-child{text-align:left;border-top:1px solid var(--rule);}
+ #cruise-view .cruise-levels td:not(:first-child)::before{text-align:left;}
+}

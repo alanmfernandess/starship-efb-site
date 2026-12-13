@@ -28,6 +28,8 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 
 - Extensão autorizada do padrão F5 exclusivamente ao F1 TO em 13/12/2026. Manter gráficos, referências AFM, IDs, controles, equações e alertas; regras CSS limitadas ao F1 e revisão OEI de decolagem. Não estender a F2–F4/F6 sem autorização.
 
+- Extensão autorizada também ao F2 CRZ em 13/12/2026. Preservar MNOP, RCP, comparação, recomendações, fatores, anti-ice, alertas e dados. CSS limitado ao F2; F3/F4/F6 ainda dependem de autorização específica.
+
 ## 4. Persistência, segurança e resets
 
 - Preserve o isolamento de livros privados, dispositivos e matrículas, a autenticação existente, as permissões e a idempotência. Não exponha credenciais, dados privados ou chaves de recuperação; não inclua segredos em commits, testes ou documentação.
