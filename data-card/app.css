@@ -833,4 +833,6 @@ select {
  #logbook-view #sl-maintenance-content .amm-field{grid-template-rows:auto var(--amm-control-height);}
  #sl-maintenance-content .amm-table :is(th,td){padding:5px 3px;}
  #sl-maintenance-content .amm-calendar-record{font-size:.95em;}
+ #sl-maintenance-content .amm-calendar-record :is(th,td):last-child{width:36%;}
+ #sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(2),#sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(3){width:24%;}
 }

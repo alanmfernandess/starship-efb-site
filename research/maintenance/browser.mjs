@@ -204,6 +204,10 @@ try {
   assert.equal(getAircraft('N2000T').revision,3);
   await geometry();
   await amm.getByRole('button',{name:'CALENDAR ITEMS',exact:true}).click();await geometry();
+  const calendarButtons=amm.locator('.amm-calendar-record .amm-toggle');
+  for(const b of await calendarButtons.all())await b.click();
+  await geometry();
+  for(const b of await calendarButtons.all())await b.click();
   await amm.getByRole('button',{name:'SERVICE BULLETINS',exact:true}).click();await geometry();
   await amm.getByRole('button',{name:'OVERVIEW',exact:true}).click();await geometry();
   await page.keyboard.press('F3');

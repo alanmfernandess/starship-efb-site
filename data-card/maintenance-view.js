@@ -198,7 +198,7 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
   function calendarForm(){
     const b=getBaseline(),n=total();if(n===null||!b){fail('RECONCILE BASELINE FIRST');return;}
     const fields=formStart('CALENDAR ITEMS · VIRTUAL RECORD','CALENDAR ITEMS');
-    const items=calendarItems(b,today());const choices=items.map(x=>({x,checkbox:toggle(x.key==='altimeterStatic'?'ALTIMETER / STATIC':'TRANSPONDER',false,['NOT SELECTED','COMPLETE'])}));
+    const items=calendarItems(b,today());const choices=items.map(x=>({x,checkbox:toggle(x.key==='altimeterStatic'?'ALTIMETER / STATIC':'TRANSPONDER',false,['PENDING','COMPLETE'])}));
     table(fields,['ITEM','LAST DATE','DUE DATE','RECORD'],choices.map(({x,checkbox})=>[x.key==='altimeterStatic'?'ALTIMETER / STATIC':'TRANSPONDER',b[x.key]??'UNKNOWN',x.due??'UNKNOWN',checkbox]),'amm-calendar-record');
     controls(()=>{const selected=choices.filter(x=>x.checkbox.checked).map(x=>x.x.key);if(!selected.length){fail('SELECT COMPLETED ITEMS');return;}
       save({baseline:{...b,...Object.fromEntries(selected.map(k=>[k,today()]))}},{kind:'CALENDAR',actualMinutes:n,date:today(),items:selected,virtual:true});});
