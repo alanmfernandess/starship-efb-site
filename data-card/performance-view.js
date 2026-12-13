@@ -58,6 +58,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   const phases = createPerformancePhases(root,request,{ units,weight,
     onChange:points=>{
       updateSampleAccess(!!points.toc&&!points.tod);
+      if(points.toc&&!points.tod&&!dualReady&&flight)load(page==='history');
     },
     openSample:()=>show(sample && !saved ? 'review' : 'end'),
     hasDraft:()=>committed&&!saved&&draftFlight?.id===flight?.id,
