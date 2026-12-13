@@ -2,6 +2,8 @@
 
 ## F5/F6 — seletores de registro independentes (candidata, não publicada)
 
+- Validação funcional `c92ccc4c28e1a085fa8829c5db7976256552dbf2`: [CI 49122430242](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49122430242) completed/SUCCESS, 122/122 Node, PostgreSQL descartável com migração candidata e teste de elegibilidade dos quatro cenários, Chromium desktop/mobile com RPC simulada (popup, quatro modos, bloqueios F5/F6, amostra RCP, baseline zero, máscaras/teclado e regressão). SQL ainda não aplicado; publicação não autorizada neste ciclo. Teste real no simulador/PWA instalada permanece pendente.
+
 - Branch `feature/f5-f6-recording`, base candidata `d92abc20f1edaa339d5349c52b82edda8440207e` (baseline zero/máscaras; CI 49115070701 SUCCESS). Popup boot, seletores independentes, OFF inicial, primeira importação mantém escolha do popup e troca de OFP reinicia OFF. F5 ON nos dois endpoints OFF/ON para incluir horas/ciclos; F6 ON para amostras/fator; qualquer ON permite cadeia única de pontos (quatro pontos requeridos pela regra existente). F5 OFF bloqueia novos eventos/panes; revisão explícita de históricos e manutenção preservadas. Dados previamente aceitos e fila existente não são excluídos. Candidata SQL em research/recording/recording-candidate.sql (não aplicada), acrescenta f5_off/f5_on, mantém elegibilidade legada, filtra horímetro e totais F5; clientes antigos sem flags mantêm comportamento legado. Requer migração versionada coordenada, testes e autorização antes de publicar. Sem alteração da produção.
 
 ## F5 — baseline zero automático e máscaras (candidata, não publicada)
