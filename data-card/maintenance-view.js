@@ -74,7 +74,7 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
     const label=node('h3','AIRCRAFT REGISTRATION');root.append(label);
     const tails=node('div');tails.className='amm-tail-buttons';tails.setAttribute('role','group');tails.setAttribute('aria-label','Aircraft registration');
     for(const t of loaded.tails){const b=button(t,()=>{if(t!==tail)load(t,loaded.tails);});b.setAttribute('aria-pressed',String(t===tail));tails.append(b);}
-    root.append(tails,button('REFRESH',()=>load(tail,loaded.tails)),node('small','SIMULATION ONLY · NOT AIRWORTHINESS RELEASE'));
+    root.append(tails,button('REFRESH',()=>load(tail,loaded.tails)));
     const nav=node('nav');nav.className='amm-navigation';nav.setAttribute('aria-label','Maintenance sections');
     for(const [name,fn] of [['OVERVIEW',render],['AIRCRAFT BASELINE',baselineForm],['PERFORM INSPECTION',inspectionForm],['CALENDAR ITEMS',calendarForm],['SERVICE BULLETINS',sbForm],['MAINTENANCE HISTORY',history]]){
       const b=button(name,fn);b.setAttribute('aria-current',String(active===name));nav.append(b);
@@ -93,7 +93,7 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
       ['AIRCRAFT BASELINE',displayHours(baseline?.offsetMinutes)+' H'],
       ['RECORDED FLIGHTS',String(loaded.summary.completed)]
     ],'amm-values');
-    if(loaded.history?.some(x=>x.entry?.kind==='BASELINE'&&x.entry.note?.startsWith('AUTO ZERO BASELINE')))root.append(node('small','INITIAL CALENDAR CLOCKS USE VIRTUAL COMMISSIONING DATE · NOT A PHYSICAL INSPECTION RECORD'));
+    if(loaded.history?.some(x=>x.entry?.kind==='BASELINE'&&x.entry.note?.startsWith('AUTO ZERO BASELINE')))root.append(node('small','CALENDAR CLOCKS START AT INITIALIZATION · NO INSPECTIONS RECORDED'));
     if(hours===null)fail('BASELINE OR F6 RECONCILIATION REQUIRED');
     section(root,'SCHEDULED INSPECTIONS');
     const checks=table(root,['CHK','DUE H','REMAIN H','STATUS'],rows.map(row=>[row.check,displayHours(row.due),row.remaining===null?'UNKNOWN':(row.remaining<0?'-':'')+displayHours(Math.abs(row.remaining)),row.status]),'amm-checks');

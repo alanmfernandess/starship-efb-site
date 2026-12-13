@@ -22,6 +22,7 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 - Preserve CRT fósforo verde monocromático, inclusive alertas e animações, tipografia, layout, comandos, teclado próprio, navegação e relógio UTC. Não introduza outras cores para estados/erros. Respeite movimento reduzido.
 - Antes de alterar o visual, apresente mockup e obtenha aprovação; reutilize os padrões existentes. Mantenha avisos com motivo e ação quando aplicável. Diferencie erro, alerta, estado transitório e confirmação de ação.
 - Preserve o funcionamento em desktop, dispositivos móveis e PWA/offline. Verifique foco, teclado físico/virtual, sincronização e cache/versionamento quando afetados.
+- Por solicitação do proprietário (13/12/2026), não repetir avisos genéricos de finalidade simulada nas telas do Starship. Manter a finalidade exclusiva Black Square Starship na documentação, as distinções técnicas entre estimativa, registro virtual e inspeção real, alertas acionáveis e limitações de cálculo. Não alterar dados históricos nem o EFB Velocity XL.
 
 ### Piloto de padronização visual F5 (13/12/2026)
 - Implementar primeiro apenas 11=MAINTENANCE: tabelas legíveis, controles de 44 px, dimensões equivalentes por viewport, espaçamento 8 px, Station Bitmap e variáveis CRT, seletores por botões de inversão sem dropdown/checkbox visível, alinhamento numérico à direita. Testar geometria e navegação em celular/tablet/desktop, retrato/paisagem. Expandir a outros módulos somente após aprovação específica do proprietário; publicação do piloto também exige autorização.
