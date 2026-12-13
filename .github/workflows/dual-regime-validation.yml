@@ -60,3 +60,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node test/rcp-browser.mjs
       - run: node research/dual-regime/browser.mjs
+  migration-name:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.79.0
+      - name: Generate versioned migration filename in disposable checkout
+        run: |
+          supabase --version
+          supabase migration new --help
+          supabase migration new dual_regime_calibration
+          find supabase/migrations -name '*_dual_regime_calibration.sql' -print
