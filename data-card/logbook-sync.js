@@ -94,6 +94,17 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     return result;
   }
 
+  async function maintenance(action, values = {}) {
+    if (!data.book) return null;
+    const book=data.book, generation=data.performanceGeneration;
+    const result=await request('/rest/v1/rpc/starship_aircraft_maintenance', {
+      method:'POST',body:{p:{...values,action,secret:deviceKey(),performanceGeneration:generation}},
+    });
+    if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
+      throw new Error('MAINTENANCE RELOAD REQUIRED');
+    return result;
+  }
+
   function acceptPairing(status, created = false) {
     if (data.book && data.book !== status.book) throw new Error('DEVICE LINKED TO ANOTHER LOGBOOK');
     if (!data.book) {
@@ -348,6 +359,6 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     }
   }
 
-  return { enqueue, queuedReports, sync, performance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
+  return { enqueue, queuedReports, sync, performance, maintenance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }

@@ -4,6 +4,7 @@ import { appendLogEvent, mergeLogbookReports, validLogbookReport, isOperationalE
 import { createLogbookSync } from './logbook-sync.js';
 import { aircraftTails, aircraftSummary, flightRecord } from './aircraft-log.js';
 import { buildFlightReplay } from './flight-replay.js';
+import { createMaintenanceView } from './maintenance-view.js';
 
 export function createLogbook(app, connection, units, clearPerformance = () => {}) {
   const get = id => app.querySelector('#sl-' + id);
@@ -650,6 +651,30 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     mainCommand.hidden = visible;
     if (focus) get(focus).focus();
   }
+  const maintenance=createMaintenanceView(get('maintenance-content'),sync.maintenance, sync.performanceContext);
+  function closeMaintenance(){
+    maintenance.close();
+    get('maintenance-page').hidden=true;
+  }
+  get('maintenance').addEventListener('click',()=>{
+    if(!get('catalog').hidden)get('catalog-back').click();
+    for(const page of ['sync-page','note-page','export-page'])switchPage(page,false);
+    switchPage('maintenance-page',true,'maintenance-back');
+    maintenance.open(flight.tail);
+  });
+  get('maintenance-back').addEventListener('click',()=>{
+    closeMaintenance();switchPage('maintenance-page',false,'maintenance');
+  });
+  get('maintenance-page').addEventListener('keydown',event=>{
+    if(event.key==='F3'){event.preventDefault();event.stopPropagation();get('maintenance-back').click();}
+  });
+  // Any other F5 navigation dismisses the maintenance view and invalidates pending reads.
+  app.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!get('maintenance-page').hidden&&button&&!get('maintenance-page').contains(button)&&button!==get('maintenance')){
+      closeMaintenance();content.hidden=false;mainCommand.hidden=false;
+    }
+  },true);
   get('note-key').addEventListener('click',()=>{get('note-input').value='';switchPage('note-page',true,'note-input');});
   get('note-back').addEventListener('click',()=>switchPage('note-page',false,'note-key'));
   get('note-save').addEventListener('click',()=>{
@@ -743,7 +768,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   let masterAction, masterContext;
   for (const [action,buttonId,title,description] of [
     ['master-reset','master-reset','MASTER RESET F5','Permanently delete all F5 failure reports and operational events for EVERY AIRCRAFT in this private logbook. F6 flight points, samples and factors remain. This cannot be undone.'],
-    ['master-reset-all','master-reset-all','FULL F5/F6 DATA RESET','Permanently delete all F5 reports and events AND all F6 flight records, cruise samples and PERF FACTOR history for EVERY AIRCRAFT in this private logbook. Linked devices and EFB settings remain. This cannot be undone.'],
+    ['master-reset-all','master-reset-all','FULL F5/F6 DATA RESET','Permanently delete all F5 reports and events AND all F6 flight records, cruise samples and PERF FACTOR history for EVERY AIRCRAFT in this private logbook. Maintenance history remains; its hour baseline requires reconciliation after the reset. Linked devices and EFB settings remain. This cannot be undone.'],
     ['master-unlink','master-unlink','MASTER UNLINK','Disconnect every device, including this one. Saved reports remain in the private logbook. Keep the recovery key to regain access.'],
   ]) {
     get(buttonId).addEventListener('click', () => {
@@ -831,7 +856,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   const command=get('main-command');
   function executeMain() {
     const controls = {'1':get('new'),'2':app.querySelector('[data-view=flight]'),'3':app.querySelector('[data-view=history]'),
-      '4':view==='events'?null:get('filter-key'),'5':get('open-items'),'6':get('aircraft'),'7':get('sync'),'8':get('export'),'9':get('log-event'),'10':app.querySelector('[data-view=events]')};
+      '4':view==='events'?null:get('filter-key'),'5':get('open-items'),'6':get('aircraft'),'7':get('sync'),'8':get('export'),'9':get('log-event'),'10':app.querySelector('[data-view=events]'),'11':get('maintenance')};
     const code=command.value.trim();
     if(!Object.hasOwn(controls,code)||!controls[code]){get('message').textContent='INVALID OPTION';return;}
     command.value='';controls[code].click();
@@ -868,6 +893,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   render();
 
   function setFlight(data) {
+    if(!get('maintenance-page').hidden){closeMaintenance();switchPage('maintenance-page',false);}
     historyTail=undefined;
     aircraftGeneration++;flightRows=[];aircraftFactor=null;aircraftState='';replayId=null;
     flight = data ? {
@@ -880,6 +906,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     if(view==='aircraft')loadAircraft();
   }
   function openReport() {
+    closeMaintenance();switchPage('maintenance-page',false);
     syncNow();
     if (!get('catalog').hidden) get('catalog-back').click();
     for (const page of ['sync-page', 'note-page', 'export-page']) switchPage(page, false);

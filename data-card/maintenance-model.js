@@ -62,8 +62,27 @@ export function inspectionChecklist(checks,{firstA=false,sbModified=null}={}) {
 export function completeMilestones(lastNominal, completed) {
   const next={...lastNominal};
   for(const [check,nominal] of Object.entries(completed)){
-    if(nextMilestone(check,next[check])!==nominal)throw Error('MILESTONE NOT NEXT');
+    if(!Object.hasOwn(next,check)||next[check]===null||nextMilestone(check,next[check])!==nominal)throw Error('MILESTONE NOT NEXT');
     next[check]=nominal;
   }
   return next;
+}
+
+export function calendarItems(baseline,today) {
+  return ['altimeterStatic','transponder'].map(key=>{
+    const due=addMonths(baseline?.[key],24);
+    return {key,due,status:calendarStatus(today,due)};
+  });
+}
+export function dueChecks(rows) {
+  return rows.filter(r=>['WINDOW OPEN','DUE','OVERDUE'].includes(r.status)||
+    (r.check==='C'&&['DUE','OVERDUE'].includes(r.calendarStatus)));
+}
+export function parseHours(value) {
+  if(typeof value!=='string'||!/^\d{1,7}:([0-5]\d)$/.test(value.trim()))return null;
+  const [h,m]=value.trim().split(':').map(Number);
+  return h*60+m;
+}
+export function displayHours(minutes) {
+  return isMinutes(minutes)?Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0'):'UNKNOWN';
 }

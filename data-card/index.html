@@ -725,7 +725,7 @@
 </section>
 <section id="logbook-view" aria-label="Aircraft technical logbook" hidden>
   <div class="log-title"><h1>F5 · TECHNICAL LOGBOOK</h1><span></span></div>
-  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button><button type="button" id="sl-log-event">9=LOG EVENT</button></div></div>
+  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button><button type="button" id="sl-log-event">9=LOG EVENT</button><button type="button" id="sl-maintenance">11=MAINTENANCE</button></div></div>
   <div class="sl-command"><label for="sl-main-command">OPTION ===&gt;</label><input id="sl-main-command" type="text" autocomplete="off" spellcheck="false" maxlength="3" inputmode="none" data-keyboard="digits"><button id="sl-main-enter" type="button">ENTER</button></div>
   <div class="log-content">
     <section id="sl-aircraft-panel" class="log-wide" aria-label="Aircraft flight records" hidden>
@@ -867,6 +867,11 @@
       <button type="button" id="sl-import">IMPORT LOCAL LOGBOOK</button>
       <button type="button" id="sl-refresh">SYNC NOW</button><button type="button" id="sl-sync-back">PF3=END</button>
     </div>
+  </section>
+  <section id="sl-maintenance-page" aria-label="Aircraft scheduled maintenance" hidden>
+    <h2>F5 · AIRCRAFT MAINTENANCE</h2>
+    <div class="log-actions"><button type="button" id="sl-maintenance-back">PF3=END</button></div>
+    <div id="sl-maintenance-content"></div>
   </section>
   <section id="sl-note-page" aria-label="Record observation" hidden>
     <label>OBSERVATION <textarea id="sl-note-input" rows="3" maxlength="240" inputmode="none" data-keyboard="text"></textarea></label>
