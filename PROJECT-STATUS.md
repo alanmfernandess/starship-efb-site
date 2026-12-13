@@ -2,6 +2,8 @@
 
 ## Candidata isolada — F5 Aircraft Maintenance Management (não publicada)
 
+- Revisão `56c296a0c0600dda85816407c91f329f3ccbedd1`: atenção F5 no regime existente, atualização após pontos F6 e controle de concorrência de inspeções. Validação isolada em runtime JavaScript dos arquivos recuperados deste SHA (imports/exports removidos para executar no sandbox; substituto de assert/node:test): 11/11 casos aprovados; 6 arquivos analisados sintaticamente no mesmo runtime. Não equivale a execução Node da suíte completa, browser ou teste SQL. PR #8 em draft; consulta de workflows para o SHA não retornou execução. Clone local indisponível por DNS, CLI Supabase/psql ausentes. Não publicar antes da revisão de classificação do catálogo, validação server-side autoritativa, migração versionada/SQL descartável, teste visual/teclado e regressão. Nenhuma operação sobre dados reais.
+
 - Branch `feature/f5-aircraft-maintenance`, base main `a99a1dee3441e14e016c80366d343d147c5ad390`; catálogo e modelo em `809885e4545f2ded92e671b9b30107b5515e3d04`. Candidata adiciona comando 11, baseline manual, leitura de horas F6, cronograma, checklists abreviados, calendário, SB e histórico. SQL em `research/maintenance/maintenance-candidate.sql` é rascunho NÃO aplicado; gerar migração com CLI após validar. Sem mudança em main, Pages, Supabase ou dados reais. A integração ainda precisa de validação independente do catálogo, regras de concorrência/validação server-side, validação dos avisos globais integrados, regressão de navegador/teclado/PWA, SQL descartável e aprovação de publicação. Não tratar a candidata como release-ready. Ver `docs/maintenance/f5-amm.md`.
 
 ## Estado atual — AFM Performance Compliance publicado · 12/12/2026 BRT (13/12 UTC)
