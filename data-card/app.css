@@ -1126,3 +1126,8 @@ select {
 @media(max-width:350px) {
   #performance-view #perf-stable {height:auto;min-height:var(--record-control);line-height:1.15;padding-block:4px;}
 }
+
+@media(max-width:350px) {
+  #performance-view dialog .perf-actions {grid-template-columns:minmax(0,1fr);}
+  #sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions){grid-template-columns:minmax(0,1fr);}
+}
