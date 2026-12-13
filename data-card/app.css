@@ -1094,7 +1094,8 @@ select {
 /* Two lines fit the approved 44px control height, even at 20px. */
 .app :is(button, .switches input+span) { overflow-wrap:anywhere; }
 .app .phase-control { white-space:normal; line-height:1; padding-block:1px; }
-@media(max-width:650px) {
+/* Keep two-line control labels legible at every breakpoint. */
+@media all {
   #logbook-view :is(button,input):not(#sl-maintenance-content *), #performance-view button,
   #logbook-view #sl-maintenance-content button, #mmel-view :is(#mmel-prev,#mmel-next,#mmel-back,#mmel-landing),
   :is(#takeoff-view,#landing-view,#oei-departure-review,#oei-arrival-review) .switches input+span,
