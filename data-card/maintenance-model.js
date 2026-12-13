@@ -32,7 +32,7 @@ export function calendarStatus(date,due) {
   if(date===due)return 'DUE';
   return 'NOT DUE';
 }
-// Baseline uses an explicitly reconciled offset and generation; never infer zero history.
+// Baseline uses an initialized or explicitly reconciled offset and generation.
 export function totalMinutes(baseline, summary, generation) {
   if(!baseline||baseline.generation!==generation||!Number.isSafeInteger(baseline.offsetMinutes)
     ||!isMinutes(summary?.minutes)||!isMinutes(summary?.completed)||summary.timed!==summary.completed)return null;
@@ -111,4 +111,36 @@ export function maintenanceAttention(data,today) {
   if(dueChecks(rows).length||calendar.some(r=>r.status==='DUE'))return 'MAINTENANCE DUE';
   if(rows.some(r=>r.status==='UNKNOWN'||r.calendarStatus==='UNKNOWN')||calendar.some(r=>r.status==='UNKNOWN'))return 'MAINTENANCE HISTORY INCOMPLETE';
   return '';
+}
+
+// Virtual fleet commissioning: no imported pre-EFB hours and no completed letter checks.
+// Calendar clocks start at the explicit virtual initialization date, not a recorded physical inspection.
+export function defaultBaselineRecord(record, date) {
+  if(record?.revision!==0||record.state!=null||!isMinutes(record.performanceGeneration)
+    ||!isMinutes(record.summary?.minutes)||!isMinutes(record.summary?.completed)
+    ||record.summary.timed!==record.summary.completed||!addMonths(date,0))return null;
+  return {state:{baseline:{generation:record.performanceGeneration,offsetMinutes:0,
+    lastNominal:{A:0,B:0,C:0,D:0},lastCDate:date,altimeterStatic:date,transponder:date,firstA:true,sbModified:null}},
+    entry:{kind:'BASELINE',actualMinutes:record.summary.minutes,date,
+    note:'AUTO ZERO BASELINE · VIRTUAL COMMISSIONING DATE FOR CALENDAR ITEMS · NO INSPECTIONS LOGGED'}};
+}
+// Uses existing revision/snapshot checks; concurrent devices cannot overwrite each other.
+export async function readMaintenanceWithDefault(call,action,values,date,newId) {
+  const record=await call(action,values);
+  if(!['read','status'].includes(action)||!values?.tail)return record;
+  const initial=defaultBaselineRecord(record,date);
+  if(!initial)return record;
+  try{
+    const result=await call('append',{tail:values.tail,expectedRevision:record.revision,
+      snapshot:record.snapshot,...initial,id:newId()});
+    if(!result?.saved)throw Error('SAVE NOT CONFIRMED');
+  }catch(error){
+    // An ambiguous response or racing initialization may already have committed.
+    const current=await call(action,values);
+    if(current?.revision>0&&current.state?.baseline)return current;
+    throw error;
+  }
+  const current=await call(action,values);
+  if(!current?.state?.baseline)throw Error('MAINTENANCE RELOAD REQUIRED');
+  return current;
 }

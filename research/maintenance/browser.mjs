@@ -34,17 +34,19 @@ try {
     if(p.action==='factor-master-reset'){factors[p.regime]=0;return route.fulfill({json:response(p.regime)});}
     throw Error('UNEXPECTED ACTION '+p.action);
   });
-  let maintenanceState=null,maintenanceRevision=0,maintenanceHistory=[];
-  const summary={minutes:90,completed:1,timed:1},snapshot='fixture';
+  const aircraft=new Map(),snapshot='fixture';
+  const getAircraft=tail=>{if(!aircraft.has(tail))aircraft.set(tail,{state:null,revision:0,history:[]});return aircraft.get(tail);};
   await page.route('**/rest/v1/rpc/starship_aircraft_maintenance',async route=>{
     const p=route.request().postDataJSON().p;
     if(p.action==='list')return route.fulfill({json:{tails:['N2000T','PS-MBB'],performanceGeneration:0}});
+    const a=getAircraft(p.tail), summary=p.tail==='N2000T'?{minutes:90,completed:1,timed:1}:{minutes:0,completed:0,timed:0};
     if(p.action==='append'){
-      assert.equal(p.tail,'N2000T');assert.equal(p.expectedRevision,maintenanceRevision);assert.equal(p.snapshot,snapshot);
-      maintenanceState=p.state;maintenanceRevision++;maintenanceHistory.unshift({entry:p.entry});
-      return route.fulfill({json:{saved:true,revision:maintenanceRevision,performanceGeneration:0}});
+      assert.equal(p.snapshot,snapshot);
+      if(p.expectedRevision!==a.revision)return route.fulfill({status:409,json:{message:'MAINTENANCE RECORD CHANGED'}});
+      a.state=p.state;a.revision++;a.history.unshift({entry:p.entry});
+      return route.fulfill({json:{saved:true,revision:a.revision,performanceGeneration:0}});
     }
-    return route.fulfill({json:{state:p.tail==='N2000T'?maintenanceState:null,revision:p.tail==='N2000T'?maintenanceRevision:0,summary,snapshot,performanceGeneration:0,history:maintenanceHistory}});
+    return route.fulfill({json:{...a,summary,snapshot,performanceGeneration:0}});
   });
   await page.route('**/rest/v1/rpc/starship_logbook_device',route=>route.fulfill({json:{book:'fixture',generation:0,performanceGeneration:0,rows:[],devices:[]}}));
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
@@ -86,6 +88,10 @@ try {
   await page.keyboard.press('F5');
   await page.locator('#sl-maintenance').click();
   const amm=page.locator('#sl-maintenance-content');
+  await amm.getByText('TOTAL AIRFRAME TIME · 1:30 H').waitFor();
+  await amm.getByText('AIRCRAFT BASELINE · 0:00 H').waitFor();
+  assert.equal(getAircraft('N2000T').revision,1);
+  assert.equal(getAircraft('N2000T').state.baseline.offsetMinutes,0);
   await amm.getByRole('button',{name:'AIRCRAFT BASELINE'}).click();
   await amm.getByLabel('CURRENT TOTAL HOURS HH:MM').fill('100:00');
   for(const c of ['A','B','C','D'])await amm.getByLabel('LAST COMPLIED NOMINAL '+c+' HOURS', {exact:false}).fill('0');
@@ -99,11 +105,16 @@ try {
   for(const item of await amm.locator('[data-task]').all())await item.check();
   await amm.getByRole('button',{name:'SAVE',exact:true}).click();
   await amm.getByText('CHECK A · 200:00 H',{exact:false}).waitFor();
-  assert.equal(maintenanceRevision,2);assert.equal(maintenanceState.baseline.lastNominal.A,6000);
+  assert.equal(getAircraft('N2000T').revision,3);assert.equal(getAircraft('N2000T').state.baseline.lastNominal.A,6000);
   await amm.getByRole('button',{name:'MAINTENANCE HISTORY'}).click();
   await amm.getByText('INSPECTION',{exact:false}).last().waitFor();
   await amm.getByRole('combobox',{name:'Aircraft registration'}).selectOption('PS-MBB');
-  await amm.getByText('BASELINE OR F6 RECONCILIATION REQUIRED').waitFor();
+  await amm.getByText('TOTAL AIRFRAME TIME · 0:00 H').waitFor();
+  assert.equal(getAircraft('PS-MBB').revision,1);
+  assert.equal(getAircraft('PS-MBB').state.baseline.offsetMinutes,0);
+  await amm.getByRole('combobox',{name:'Aircraft registration'}).selectOption('N2000T');
+  await amm.getByText('TOTAL AIRFRAME TIME · 100:00 H').waitFor();
+  assert.equal(getAircraft('N2000T').revision,3);
   await page.keyboard.press('F3');
   await page.locator('#sl-maintenance-page').waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);

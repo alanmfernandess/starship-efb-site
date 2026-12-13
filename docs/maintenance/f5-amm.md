@@ -8,3 +8,7 @@ Candidate UI includes current-tail F5 alert refresh after F6 point writes, on OF
 ## Validation and production backend (13 Dec 2026 UTC)
 
 Second classification reading of 228 numbered items: zero differences; 30 starred rows; class assignments A 7, B 167, C 48, D 5 (K.12 counts twice; N.1 and N.4 unclassified). CI 49060657474 success, 115/115 Node, disposable PostgreSQL and two Chromium viewports. Server enforces full checklist and valid state transitions. Production migration 20261213031716 applied with API; synthetic two-book / three-device test rolled back; counts unchanged. Canonical migration is supabase/migrations/20261213031716_f5_aircraft_maintenance.sql. Historical candidate SQL retained for audit; do not apply both. Prior statements of pending independent classification, SQL validation and migration in this document are superseded. Real simulator, physical tasks, actual installed PWA and full manual revision remain unverified.
+
+## Default virtual baseline refinement (candidate)
+
+A previously uninitialized aircraft gets offset zero, retaining all recorded F6 minutes, at its first read/status. One revision is saved through the existing RPC; concurrent writes use its revision/snapshot guards. Calendar clocks start at virtual commissioning UTC date; no inspections are logged. Existing baselines and reset protections remain intact. Incomplete F6 records prevent initialization until reconciled. No new migration.

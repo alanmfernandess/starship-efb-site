@@ -1,5 +1,9 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## F5 — baseline zero automático (candidata, não publicada)
+
+- Solicitação: AIRCRAFT BASELINE zerado por padrão por matrícula. Branch `feature/f5-zero-baseline`, base `865958c7ecc1c9799e8acc611e581ea163236422`. Inicialização preguiçosa na primeira consulta read/status, inclusive matrícula ativa do OFP: offset 0, F6 preservado, primeiras inspeções A100/B200/C600/D4800, primeira A pendente, SB desconhecido. Datas de calendário começam na data UTC de comissionamento virtual, não são inspeções físicas registradas. Sem sobrescrever registros existentes; dados F6 incompletos e resets continuam exigindo reconciliação. Reutiliza RPC e migração existentes; sem DDL ou mudanças em produção. Testes ampliados; publicação depende de validação e autorização específica.
+
 ## F5 Aircraft Maintenance Management — publicado · 13/12/2026 UTC
 
 - Proprietário autorizou conclusão e publicação. Base main `a99a1dee3441e14e016c80366d343d147c5ad390`; candidata funcional `2a9ac285bb0fbc40851683f14eb8a297d1c651a5`; PR #8. Segunda leitura das classificações e asteriscos das 228 linhas do manual: zero divergências, 30 itens primeira A; K.12 condicional; N.1/N.4 sem classe. Catálogo abreviado, não procedimento de manutenção real. CI [49060657474](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49060657474) completed/SUCCESS, 3/3 jobs: 115/115 Node, sintaxe, PostgreSQL 16 descartável (legado e manutenção, rollback), Chromium 1100×930 e 390×844 (RCP, dual-regime e nova tela F5, baseline, checklist, histórico, seleção e PF3; RPC simulada). Validação SQL inclui rejeição de checklist vazio, revisão obsoleta, isolamento, idempotência, OFF/ON atravessando meia-noite, SB e reset completo preservando manutenção. Corrigidas falhas intermediárias de SQL e seletor de teste; apenas CI final vale como evidência.

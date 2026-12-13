@@ -50,7 +50,9 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
     heading();
     const baseline=getBaseline(),hours=total(),rows=schedule(hours,baseline,today());
     root.append(node('h3','TOTAL AIRFRAME TIME · '+displayHours(hours)+' H'),
-      node('p','RECORDED F6 TIME · '+displayHours(loaded.summary.minutes)+' H · RECORDED FLIGHTS '+loaded.summary.completed));
+      node('p','RECORDED F6 TIME · '+displayHours(loaded.summary.minutes)+' H · RECORDED FLIGHTS '+loaded.summary.completed),
+      node('p','AIRCRAFT BASELINE · '+displayHours(baseline?.offsetMinutes)+' H'));
+    if(loaded.history?.some(x=>x.entry?.kind==='BASELINE'&&x.entry.note?.startsWith('AUTO ZERO BASELINE')))root.append(node('small','INITIAL CALENDAR CLOCKS USE VIRTUAL COMMISSIONING DATE · NOT A PHYSICAL INSPECTION RECORD'));
     if(hours===null)fail('BASELINE OR F6 RECONCILIATION REQUIRED');
     for(const row of rows)root.append(node('p','CHECK '+row.check+' · '+displayHours(row.due)+' H · '+row.status+(row.remaining===null?'':' · '+(row.remaining<0?'-':'')+displayHours(Math.abs(row.remaining))+' H REMAINING')+(row.check==='C'?' · CALENDAR '+(row.dateDue??'UNKNOWN')+' · '+row.calendarStatus:'')));
     for(const item of calendarItems(baseline,today()))root.append(node('p',item.key.toUpperCase()+' · '+(item.due??'UNKNOWN')+' · '+item.status));

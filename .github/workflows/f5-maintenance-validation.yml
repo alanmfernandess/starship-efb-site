@@ -1,7 +1,7 @@
 name: F5 maintenance candidate validation (no deploy)
 on:
   push:
-    branches: [feature/f5-aircraft-maintenance]
+    branches: [feature/f5-aircraft-maintenance, feature/f5-zero-baseline]
 permissions:
   contents: read
 jobs:

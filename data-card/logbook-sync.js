@@ -1,3 +1,4 @@
+import { readMaintenanceWithDefault } from './maintenance-model.js';
 export function createLogbookSync(config, onChange, clearReports = () => {}, clearPerformance = () => {}) {
   const key = 'starship.efb.logbook.sync.v1';
   let data = { session: null, owner: null, cursor: 0, pending: [], known: [], generation: 0, performanceGeneration: 0 };
@@ -97,12 +98,16 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
   async function maintenance(action, values = {}) {
     if (!data.book) return null;
     const book=data.book, generation=data.performanceGeneration;
-    const result=await request('/rest/v1/rpc/starship_aircraft_maintenance', {
-      method:'POST',body:{p:{...values,action,secret:deviceKey(),performanceGeneration:generation}},
-    });
-    if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
-      throw new Error('MAINTENANCE RELOAD REQUIRED');
-    return result;
+    async function call(operation,payload) {
+      if(book!==data.book||generation!==data.performanceGeneration)throw new Error('MAINTENANCE RELOAD REQUIRED');
+      const result=await request('/rest/v1/rpc/starship_aircraft_maintenance', {
+        method:'POST',body:{p:{...payload,action:operation,secret:deviceKey(),performanceGeneration:generation}},
+      });
+      if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
+        throw new Error('MAINTENANCE RELOAD REQUIRED');
+      return result;
+    }
+    return readMaintenanceWithDefault(call,action,values,new Date().toISOString().slice(0,10),()=>crypto.randomUUID());
   }
 
   function acceptPairing(status, created = false) {
