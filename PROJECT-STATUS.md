@@ -3,7 +3,7 @@
 ## Candidata isolada — AFM Performance Compliance
 
 - Base `635d76a674e25daad55e47c5a11561dc0e12b63c`; branch `feature/afm-performance-compliance`. Fonte e auditoria dirigida em `docs/performance/afm-compliance.md`. F1: dados de obstáculo iniciados e incompletos impedem resumo CHECKS MET; dados ausentes permanecem opcionais. Guardas de valores não finitos e de entradas essenciais OEI; nenhum coeficiente ou carta alterado. F2–F6 preservados após revisão dirigida; sem alterações de persistência, modelos ou fatores. Sem autorização de publicação nesta etapa.
-- Validação candidata: `test/afm-compliance.test.mjs` e workflow `afm-compliance-validation.yml` (Node, PostgreSQL descartável, Chromium simulado), resultados ainda não confirmados neste registro. Produção permanece no estado publicado abaixo; não interpretar a candidata como entrega integrada.
+- Candidata funcional `55d1767804cf8688369a1d4c7edbddf822c8657f`; [CI 49055484238](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49055484238) concluída com SUCCESS (3/3 jobs): sintaxe JS e 103/103 Node, incluindo 6 novos testes AFM; PostgreSQL 16 descartável com migrações e testes de persistência, ROLLBACK; Chromium 1100×930 e 390×844, scripts RCP e Dual-Regime com RPC simulada. Os scripts de navegador são a regressão existente, não um teste visual específico da nova mensagem F1. Sem clone/GET independente (DNS), OFP real, voo Black Square ou PWA instalada. Main e produção permanecem inalteradas; candidata aguardando autorização explícita de publicação.
 
 ## Estado atual — Dual-Regime Performance Calibration publicado · 12/12/2026 BRT (13/12 UTC)
 

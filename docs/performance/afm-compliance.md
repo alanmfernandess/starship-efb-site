@@ -22,3 +22,6 @@ A auditoria é dirigida, não validação metrológica de todas as cartas. Sem r
 
 ## Validação
 test/afm-compliance.test.mjs: limites inferiores, interpolação, não finitos, condições de obstáculos e estado de resumo. Regressão existente cobre cruzeiro, calibração, histórico e replay; workflow isolado repete Node, banco descartável e navegador simulado. Evidências de execução devem ser registradas no PROJECT-STATUS.md somente após conclusão. OFP real, PWA instalada e voos no Black Square ainda dependem de validação operacional.
+
+### Evidência executada
+CI [49055484238](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49055484238), commit funcional `55d1767804cf8688369a1d4c7edbddf822c8657f`: SUCCESS, 103/103 Node (6 novos testes), zero falhas; sintaxe JS, PostgreSQL 16 descartável com ROLLBACK e Chromium 1100×930/390×844 (regressão RCP e Dual-Regime, RPC simulada) aprovados. Sem teste visual dedicado à mensagem F1, OFP real ou voo simulado. Nenhuma alteração na main ou produção.
