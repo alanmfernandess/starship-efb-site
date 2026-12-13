@@ -56,7 +56,7 @@ export function phaseSummary(points, reference, weight = value => Math.round(val
   return wrapper;
 }
 
-export function createPerformancePhases(root,request,{units,weight,onChange,openSample,hasDraft,isSaving,discard,pause}) {
+export function createPerformancePhases(root,request,{units,weight,onChange,openSample,hasDraft,isSaving,discard,pause,canRecord=()=>true}) {
   const get = id => root.querySelector('#perf-'+id);
   const dialog=get('attention');
   const rows=[...root.querySelectorAll('[data-flight-point]')];
@@ -75,14 +75,14 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   function notify(){
     state.textContent=!flight ? 'IMPORT OFP TO SELECT AIRCRAFT'
       : !loaded ? loadError ?? 'WAITING FOR FLIGHT POINTS'
-      : points.on ? 'FLIGHT COMPLETE'
+      : !canRecord() ? 'FLIGHT POINT RECORDING OFF' : points.on ? 'FLIGHT COMPLETE'
       : points.tod ? 'TOD CONFIRMED · CRUISE CLOSED'
       : points.toc ? 'TOC CONFIRMED · CRUISE OPEN' : 'CONFIRM TOC FIRST';
     rows.forEach((row,i)=>{
       const stage=stages[i];
       const value=points[stage];
       const correcting=editing?.stage===stage;
-      const enabled=!!flight&&loaded&&!pending&&(correcting||(!editing&&!value&&(i===0||!!points[stages[i-1]])));
+      const enabled=canRecord()&&!!flight&&loaded&&!pending&&(correcting||(!editing&&!value&&(i===0||!!points[stages[i-1]])));
       const utc=row.querySelector('[data-phase-utc]');
       const fuel=row.querySelector('[data-phase-fuel]');
       const event=row.querySelector('[data-phase-event]');
@@ -94,7 +94,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       confirm.disabled=!enabled;
       confirm.textContent=correcting?'SAVE CORRECTION':value?stage.toUpperCase()+' CONFIRMED':'CONFIRM '+stage.toUpperCase();
       edit.hidden=!value;
-      edit.disabled=!loaded||pending||!!editing&&!correcting;
+      edit.disabled=!canRecord()||!loaded||pending||!!editing&&!correcting;
       edit.textContent=correcting?'CANCEL':'EDIT '+stage.toUpperCase();
     });
     get('flight-summary').replaceChildren(phaseSummary(points,flight?.reference,weight));
@@ -102,7 +102,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   }
 
   async function correct(stage,point,row) {
-    if (pending || !flight || isSaving() || editing?.stage!==stage) return;
+    if (!canRecord() || pending || !flight || isSaving() || editing?.stage!==stage) return;
     const current=flight, expected=editing.expected;
     const error=row.querySelector('[data-phase-error]');
     const issue=correctionError(points,stage,point);
@@ -125,7 +125,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
   }
 
   async function save(stage,point,row,abandon=false) {
-    if (pending || !flight || isSaving()) return;
+    if (!canRecord() || pending || !flight || isSaving()) return;
     pending=true; notify();
     const current=flight;
     const error=row.querySelector('[data-phase-error]');
@@ -184,7 +184,7 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
     edit.hidden=true;
     row.querySelector('[data-phase-error]').before(edit);
     edit.addEventListener('click',()=>{
-      if(pending||!loaded||!points[stage]||isSaving())return;
+      if(!canRecord()||pending||!loaded||!points[stage]||isSaving())return;
       if(editing?.stage===stage){editing=null;row.querySelector('[data-phase-error]').textContent='';notify();return;}
       if(editing)return;
       editing={stage,expected:{...points[stage]}};

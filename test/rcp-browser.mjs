@@ -25,6 +25,12 @@ try{
     await page.route('**/*.supabase.co/**',route=>route.request().url().includes('/functions/v1/simbrief-uplink')?route.fallback():route.abort());
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
     await page.locator('#startup').waitFor({state:'hidden'});
+  const recording=page.locator('#recording-dialog');
+  await recording.waitFor();
+  assert.equal(await recording.locator('[data-record-module=f5][data-record-value=off]').getAttribute('aria-pressed'),'true');
+  assert.equal(await recording.locator('[data-record-module=f6][data-record-value=off]').getAttribute('aria-pressed'),'true');
+  await recording.locator('[data-record-module=f6][data-record-value=on]').click();
+  await page.locator('#recording-confirm').click();
     await page.locator('#pilot-id').fill('123');
     await page.locator('#uplink').click();
     await page.locator('#led.valid').waitFor();

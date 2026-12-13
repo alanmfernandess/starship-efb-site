@@ -597,6 +597,8 @@
 </section>
 <section id="performance-view" aria-labelledby="perf-title" hidden>
   <header class="perf-header"><h2 id="perf-title">PERF FACTOR</h2><output id="perf-aircraft"></output></header>
+  <div class="perf-actions" role="group" aria-label="F6 recording"><span data-record-status="f6">F6 RECORDING OFF</span><button type="button" data-record-module="f6" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f6" data-record-value="on" aria-pressed="false">ON</button></div>
+  <p class="footnote">FLIGHT POINTS AVAILABLE WHEN F5 OR F6 IS ON.</p>
   <nav class="perf-actions" aria-label="Calibration workflow">
     <button type="button" data-perf-page="phases" aria-pressed="true">FLIGHT POINTS</button>
     <button type="button" data-perf-page="start" aria-pressed="false" disabled>1=START</button>
@@ -725,6 +727,7 @@
 </section>
 <section id="logbook-view" aria-label="Aircraft technical logbook" hidden>
   <div class="log-title"><h1>F5 · TECHNICAL LOGBOOK</h1><span></span></div>
+  <div class="perf-actions" role="group" aria-label="F5 recording"><span data-record-status="f5">F5 RECORDING OFF</span><button type="button" data-record-module="f5" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f5" data-record-value="on" aria-pressed="false">ON</button></div>
   <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button><button type="button" id="sl-log-event">9=LOG EVENT</button><button type="button" id="sl-maintenance">11=MAINTENANCE</button></div></div>
   <div class="sl-command"><label for="sl-main-command">OPTION ===&gt;</label><input id="sl-main-command" type="text" autocomplete="off" spellcheck="false" maxlength="3" inputmode="none" data-keyboard="digits"><button id="sl-main-enter" type="button">ENTER</button></div>
   <div class="log-content">
@@ -914,6 +917,17 @@
     <p><strong>REASON</strong> <span id="efb-alert-reason" data-alert-field></span></p>
     <p hidden><strong>ACTION</strong> <span data-alert-field></span></p>
     <form method="dialog"><button autofocus>ACKNOWLEDGE</button></form>
+  </dialog>
+  <dialog id="recording-dialog" aria-labelledby="recording-title">
+    <h3 id="recording-title">FLIGHT DATA RECORDING</h3>
+    <p>SELECT RECORDING MODE BEFORE FLIGHT. BOTH START OFF.</p>
+    <p>F5 · EVENTS / FAILURES / AIRFRAME TIME</p>
+    <div class="perf-actions" role="group" aria-label="F5 recording"><span data-record-status="f5">F5 RECORDING OFF</span><button type="button" data-record-module="f5" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f5" data-record-value="on" aria-pressed="false">ON</button></div>
+    <p>F6 · FLIGHT POINTS / PERFORMANCE CALIBRATION</p>
+    <div class="perf-actions" role="group" aria-label="F6 recording"><span data-record-status="f6">F6 RECORDING OFF</span><button type="button" data-record-module="f6" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f6" data-record-value="on" aria-pressed="false">ON</button></div>
+    <p data-record-status="both" role="status">F5 OFF · F6 OFF</p>
+    <p>F5 AIRFRAME TIME REQUIRES F5 ON AT OFF AND ON. F6 ONLY DOES NOT ADD MAINTENANCE TIME.</p>
+    <div class="perf-actions"><button type="button" id="recording-confirm" autofocus>CONFIRM &amp; CONTINUE</button></div>
   </dialog>
   <dialog id="terminal-keyboard" aria-labelledby="terminal-keyboard-label">
     <header><strong id="terminal-keyboard-label"></strong><output id="terminal-keyboard-status" role="status"></output></header>

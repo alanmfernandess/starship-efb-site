@@ -11,7 +11,7 @@ const rounded = x => Math.round(x);
 export const formatFactor = (x = 0) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
 
-export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0})) {
+export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0}), recording={canSample:()=>true,canPoints:()=>true,subscribe:()=>{}}) {
   const find = selector => root.querySelector(selector);
   const get = id => find('#perf-' + id);
   const fields = [...root.querySelectorAll('input[name]')];
@@ -29,7 +29,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   const key=(tail,regime)=>tail?factorKey(tail,regime):null;
   const state=(tail,regime='MNOP')=>active.get(key(tail,regime));
   const sampleInhibited=()=>!dualReady;
-  const canCollectSample=()=>phases.canCollect()&&!sampleInhibited();
+  const canCollectSample=()=>recording.canSample()&&phases.canCollect()&&!sampleInhibited();
   let flight, draftFlight, snapshot, draftId, pendingSample, saved, stable = false, ice = 'off';
   let page = 'phases', sample, rows = [], phaseRows = [], suggestion, generation = 0, busy = false, committed = false;
   let resetReloadNeeded=false;
@@ -64,18 +64,19 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     hasDraft:()=>committed&&!saved&&draftFlight?.id===flight?.id,
     isSaving:()=>busy,
     discard:()=>{draft();committed=false;},
-    pause:()=>show('phases'),
+    pause:()=>show('phases'), canRecord:recording.canPoints,
   });
 
   function updateSampleAccess(open=phases.canCollect()) {
     const inhibited=sampleInhibited();
+    const recordingOff=!recording.canSample();
     get('rcp-lock').hidden=!inhibited;
     get('rcp-lock').textContent='DUAL REGIME DATABASE NOT READY · FLIGHT POINTS AND HISTORY AVAILABLE';
     for(const button of root.querySelectorAll('nav [data-perf-page]')){
-      if(cruisePages.includes(button.dataset.perfPage))button.disabled=!open||inhibited;
+      if(cruisePages.includes(button.dataset.perfPage))button.disabled=!open||inhibited||recordingOff;
     }
-    if(inhibited)get('save').disabled=true;
-    if((!open||inhibited)&&cruisePages.includes(page))show('phases');
+    if(inhibited||recordingOff)get('save').disabled=true;
+    if((!open||inhibited||recordingOff)&&cruisePages.includes(page))show('phases');
   }
   function markRcpSelection(){
     // Do not discard an existing or in-flight MNOP sample.
@@ -306,7 +307,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     } catch (error) {
       status('SAVE FAILED · '+error.message.toUpperCase(), true);
     } finally {
-      busy=false; get('save').disabled=saved;
+      busy=false; get('save').disabled=saved||!recording.canSample();
     }
   }
 
@@ -418,5 +419,6 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if (!draftFlight) draft();
     show(page);
   }
+  recording.subscribe(()=>{phases.refreshUnits();updateSampleAccess();});
   return { setFlight,open,resetAll,markRcpSelection,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
 }

@@ -15,14 +15,14 @@ export function flightRecord(row,tail) {
   const fuel=complete&&Number.isFinite(points.off.fuel)&&Number.isFinite(points.on.fuel)?points.off.fuel-points.on.fuel:NaN;
   const minutes=Number.isFinite(elapsed)&&elapsed>0&&elapsed<=720?elapsed:null;
   return {id:row.flight,route:origin+' / '+destination,ofpDate:Number.isFinite(date.getTime())?date.toISOString().slice(0,10):'—',
-    points,complete,minutes,fuel:Number.isFinite(fuel)&&fuel>=0?fuel:null};
+    points,complete,maintenanceEligible:row.f5Off!==false&&row.f5On!==false,minutes,fuel:Number.isFinite(fuel)&&fuel>=0?fuel:null};
 }
 
 export function aircraftSummary(tail,flights,reports) {
   const unique=new Map();
   for(const row of flights){const flight=flightRecord(row,tail);if(flight)unique.set(flight.id,flight);}
   const entries=[...unique.values()];
-  const completed=entries.filter(f=>f.complete);
+  const completed=entries.filter(f=>f.complete&&f.maintenanceEligible);
   const own=reports.filter(r=>r.tail===tail);
   return {entries,completed:completed.length,minutes:completed.reduce((n,f)=>n+(f.minutes??0),0),
     timed:completed.filter(f=>f.minutes!==null).length,

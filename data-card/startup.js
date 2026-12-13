@@ -2,7 +2,7 @@ import { varyCrt } from './crt-timing.js';
 
 const between = (min, max) => min + (max - min) * Math.random();
 
-export function startTerminal(document) {
+export function startTerminal(document,onReady=()=>{}) {
   const get = id => document.getElementById(id);
   const startup = get('startup');
   const app = document.querySelector('.app');
@@ -34,11 +34,13 @@ export function startTerminal(document) {
 
   function enter() {
     cancelAnimationFrame(frame);
+    if(startup.hidden)return;
     startup.hidden = true;
     app.inert = false;
     motion.removeEventListener('change', skipMotion);
     removeAudioListeners();
     if (audio && audio.state !== 'closed') audio.close().catch(() => {});
+    onReady();
   }
 
   function skipMotion() {

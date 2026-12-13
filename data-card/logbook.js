@@ -7,7 +7,7 @@ import { buildFlightReplay } from './flight-replay.js';
 import { createMaintenanceView } from './maintenance-view.js';
 import { maintenanceAttention } from './maintenance-model.js';
 
-export function createLogbook(app, connection, units, clearPerformance = () => {}) {
+export function createLogbook(app, connection, units, clearPerformance = () => {}, recording = {canLog:()=>true,payload:(a,v)=>v,subscribe:()=>{}}) {
   const get = id => app.querySelector('#sl-' + id);
   const storageKey = 'starship.efb.failure-logbook.v1';
   const unlinked = { id:'unlinked', tail:'—', route:'—' };
@@ -244,6 +244,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     inputs.symptom.setCustomValidity('');
   }
   function startReport() {
+    if(!recording.canLog()){get('message').textContent='F5 RECORDING OFF';editing=false;showEditor=false;render();return;}
     eventDraft=null;
     editingReport = null;
     get('editor-title').textContent = 'NEW FAILURE REPORT';
@@ -283,6 +284,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   inputs.symptom.addEventListener('input', () => inputs.symptom.setCustomValidity(''));
   form.addEventListener('submit', event => event.preventDefault());
   get('save').addEventListener('click', () => {
+    if(!editingReport&&!recording.canLog()){get('message').textContent='F5 RECORDING OFF';return;}
     if (!editingReport && draftFlight.tail==='—') {
       if (flight.tail!=='—') get('message').textContent = 'START NEW REPORT TO USE '+flight.tail;
       else get('message').textContent = 'IMPORT AN OFP WITH AIRCRAFT REGISTRATION';
@@ -510,7 +512,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     for(const entry of entries){
       const section=node('section','');
       section.className='log-detail';
-      section.append(node('h2',entry.route+' · OFP '+entry.ofpDate),node('p',entry.complete?'COMPLETED':Object.keys(entry.points).length?'INCOMPLETE':'F5 RECORDS ONLY · NO F6 POINTS'));
+      section.append(node('h2',entry.route+' · OFP '+entry.ofpDate),node('p',entry.complete?(entry.maintenanceEligible?'COMPLETED':'COMPLETED · EXCLUDED FROM F5 TOTALS'):Object.keys(entry.points).length?'INCOMPLETE':'F5 RECORDS ONLY · NO F6 POINTS'));
       const details=node('dl','');
       const own=records.filter(r=>r.tail===aircraftTail&&r.id===entry.id);
       const readouts=[];
@@ -593,6 +595,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
 
   // Operational entries share the existing private logbook queue and audit timeline.
   function startOperationalEvent(original=null){
+    if(!original&&!recording.canLog()){get('message').textContent='F5 RECORDING OFF';return;}
     const target=original??flight;
     if(!eventFlightValid(target)){get('message').textContent='IMPORT AN OFP WITH AIRCRAFT REGISTRATION';return;}
     if(!original)chooseView('flight');
@@ -625,6 +628,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   get('event-save').addEventListener('click',()=>{
     if(!eventDraft)return;
     const {target,original}=eventDraft;
+    if(!original&&!recording.canLog()){get('message').textContent='F5 RECORDING OFF';return;}
     if(!original&&(target.id!==flight.id||target.tail!==flight.tail)){
       get('message').textContent='START NEW REPORT TO USE '+flight.tail;return;
     }
@@ -671,7 +675,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   }
   const maintenance=createMaintenanceView(get('maintenance-content'),sync.maintenance, sync.performanceContext,refreshMaintenanceAttention);
   async function performanceWithMaintenance(action,values){
-    const result=await sync.performance(action,values);
+    const result=await sync.performance(action,recording.payload(action,values));
     if(['phase-set','phase-correct'].includes(action))void refreshMaintenanceAttention();
     return result;
   }
@@ -946,5 +950,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
     }
   }
 
+  recording.subscribe(()=>{get('new').disabled=!recording.canLog();get('log-event').disabled=!recording.canLog();});
+  get('new').disabled=!recording.canLog();get('log-event').disabled=!recording.canLog();
   return { setFlight, openReport, performance:performanceWithMaintenance, performanceContext:sync.performanceContext, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
 }

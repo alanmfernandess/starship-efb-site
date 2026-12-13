@@ -1,5 +1,9 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## F5/F6 — seletores de registro independentes (candidata, não publicada)
+
+- Branch `feature/f5-f6-recording`, base candidata `d92abc20f1edaa339d5349c52b82edda8440207e` (baseline zero/máscaras; CI 49115070701 SUCCESS). Popup boot, seletores independentes, OFF inicial, primeira importação mantém escolha do popup e troca de OFP reinicia OFF. F5 ON nos dois endpoints OFF/ON para incluir horas/ciclos; F6 ON para amostras/fator; qualquer ON permite cadeia única de pontos (quatro pontos requeridos pela regra existente). F5 OFF bloqueia novos eventos/panes; revisão explícita de históricos e manutenção preservadas. Dados previamente aceitos e fila existente não são excluídos. Candidata SQL em research/recording/recording-candidate.sql (não aplicada), acrescenta f5_off/f5_on, mantém elegibilidade legada, filtra horímetro e totais F5; clientes antigos sem flags mantêm comportamento legado. Requer migração versionada coordenada, testes e autorização antes de publicar. Sem alteração da produção.
+
 ## F5 — baseline zero automático e máscaras (candidata, não publicada)
 
 - Baseline zero: CI 49114583611 completed/SUCCESS (117/117 Node, PostgreSQL e Chromium). Refinamento de entradas: novas gramáticas compartilhadas hardware/teclado terminal/colagem para duração acumulada H...H:MM (dígitos HH...HMM formatados ao concluir), datas históricas ISO YYYY-MM-DD (calendário gregoriano, sem datas futuras) e horas nominais inteiras até 7 dígitos conforme capacidade existente. YES/NO/UNKNOWN selecionáveis; validação antes de SAVE, sem arredondar, inventar ou gravar valores inválidos. Texto livre limitado a 2000 caracteres. Sem mudar regras de F1–F6, banco ou limites do fabricante. Testes novos em test/maintenance-fields.test.mjs e browser. Publicação ainda não autorizada.

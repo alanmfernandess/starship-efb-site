@@ -1,7 +1,7 @@
 name: F5 maintenance candidate validation (no deploy)
 on:
   push:
-    branches: [feature/f5-aircraft-maintenance, feature/f5-zero-baseline]
+    branches: [feature/f5-aircraft-maintenance, feature/f5-zero-baseline, feature/f5-f6-recording]
 permissions:
   contents: read
 jobs:
@@ -52,6 +52,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f research/dual-regime/persistence.test.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213031716_f5_aircraft_maintenance.sql
           psql -v ON_ERROR_STOP=1 -f research/maintenance/persistence.test.sql
+          psql -v ON_ERROR_STOP=1 -f research/recording/recording-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f research/recording/persistence.test.sql
   browser:
     runs-on: ubuntu-24.04
     steps:

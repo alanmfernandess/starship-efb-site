@@ -1,3 +1,4 @@
+import { createRecordingMode, bindRecordingControls } from './recording-mode.js';
 import { createAlerts } from './alerts.js';
 import { applyCruiseFactor } from './perf-model.js';
 import { createRcpView } from './rcp-view.js';
@@ -23,8 +24,10 @@ const form = $('takeoff');
 const alerts = createAlerts($('efb-alert'));
 bindTerminalKeyboard($('terminal-keyboard'));
 const units = createUnitControls(document.querySelector('main'));
-const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset, units, ()=>performance.resetAll());
-const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise, units, logbook.performanceContext);
+const recording=createRecordingMode();
+const recordingUI=bindRecordingControls(document,recording);
+const logbook = createLogbook($('logbook-view'), document.querySelector('#uplink-form').dataset, units, ()=>performance.resetAll(), recording);
+const performance = createPerformanceView($('performance-view'), logbook.performance, renderCruise, units, logbook.performanceContext, recording);
 const numeric = id => units.read($(id));
 function format(value, digits = 0, mode = 'round') {
   if (!Number.isFinite(value)) return '—';
@@ -191,6 +194,7 @@ function renderOfpRoute(data) {
 
 function clearImportedFlight() {
   $('footer-aircraft').textContent = '—';
+  recording.flight(null);
   logbook.setFlight(null);
   performance.setFlight(null);
   runwayCourses = null;
@@ -391,6 +395,7 @@ uplinkForm.addEventListener('submit', async event => {
     if (!response.ok || !payload.ok) throw new Error('uplink');
     const data = payload.data;
     $('footer-aircraft').textContent = data.registration ?? '—';
+    const newRecordingFlight=recording.flight([data.generatedAt,data.origin,data.destination,data.registration].join('/'));
     logbook.setFlight(data);
     importedValue('weight', data.weightLb);
     $('runway').value = data.runway || '';
@@ -421,6 +426,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedFlight = true;
     uplinkValid(true); refresh();
     if ($('status').dataset.v1Issue) alerts.show($('status'));
+    if(newRecordingFlight)recordingUI.prompt();
   } catch {
     uplinkValid(false);
     if (importedFlight) clearImportedFlight();
@@ -488,7 +494,7 @@ for (const control of phaseControls) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.defaultPrevented || $('recording-dialog').open || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const control = phaseControls.find(button => button.getAttribute('aria-keyshortcuts') === event.key);
   if (!control) return;
   event.preventDefault();
@@ -547,4 +553,4 @@ oeiReview.showPhase('takeoff');
 refresh();
 
 bindTerminalSelects(createTerminalOptions($('terminal-options')));
-startTerminal(document);
+startTerminal(document,()=>recordingUI.prompt());
