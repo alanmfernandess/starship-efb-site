@@ -724,8 +724,8 @@ select {
 #perf-flight-points output { display:block; color:var(--attention); }
 #perf-flight-state { color:var(--beam); }
 #perf-flight-summary { margin-top:12px; }
-:is(#perf-attention,#efb-alert,#sl-master-dialog,#perf-master-dialog) { max-width:min(60ch,calc(100vw - 24px)); color:var(--text); background:var(--tube); border:1px solid var(--beam); font:inherit; }
-:is(#perf-attention,#efb-alert,#sl-master-dialog,#perf-master-dialog)::backdrop { background:#080e09aa; }
+:is(#perf-attention,#efb-alert,#sl-master-dialog,#perf-master-dialog,#recording-dialog) { max-width:min(60ch,calc(100vw - 24px)); color:var(--text); background:var(--tube); border:1px solid var(--beam); font:inherit; }
+:is(#perf-attention,#efb-alert,#sl-master-dialog,#perf-master-dialog,#recording-dialog)::backdrop { background:#080e09aa; }
 @media(max-width:640px){ #perf-flight-points { grid-template-columns:minmax(0,1fr); } }
 
 #efb-alert { max-height:80dvh; overflow:auto; overflow-wrap:anywhere; }
@@ -786,3 +786,8 @@ select {
   .rcp-regime { gap:.25ch; }
   .rcp-regime button { padding-inline:.35ch; }
 }
+
+#recording-dialog .perf-actions,#logbook-view [aria-label='F5 recording']{display:flex;flex-wrap:wrap;gap:.65ch;align-items:center;margin-block:8px}
+#recording-dialog button{font:inherit;color:var(--beam);background:var(--tube);border:1px solid var(--beam);padding:.4em .8em}
+#recording-dialog button[aria-pressed='true']{color:var(--tube);background:var(--beam);text-shadow:none}
+#recording-dialog{max-height:calc(100dvh - 24px);overflow:auto}

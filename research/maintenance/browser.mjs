@@ -30,7 +30,7 @@ try {
     const p=route.request().postDataJSON().p;
     if(p.action==='phase-read')return route.fulfill({json:{points,performanceGeneration:0}});
     if(p.action==='read')return route.fulfill({json:response(p.regime??'MNOP')});
-    if(p.action==='save'){saved.push({id:p.id,captured_at:new Date().toISOString(),sample:p.sample});return route.fulfill({json:response(p.regime)});}
+    if(p.action==='save'){assert.equal(p.recordingF5,false);assert.equal(p.recordingF6,true);saved.push({id:p.id,captured_at:new Date().toISOString(),sample:p.sample});return route.fulfill({json:response(p.regime)});}
     if(p.action==='factor-master-reset'){factors[p.regime]=0;return route.fulfill({json:response(p.regime)});}
     throw Error('UNEXPECTED ACTION '+p.action);
   });
@@ -62,6 +62,25 @@ try {
   await page.locator('#led.valid').waitFor();
   await page.keyboard.press('F6');
   await page.locator('#perf-rcp-lock').waitFor({state:'hidden'});
+  const f6Controls=page.locator('#performance-view [aria-label="F6 recording"]');
+  await f6Controls.locator('[data-record-value=off]').click();
+  assert.ok(await page.locator('[data-perf-page=start]').first().isDisabled());
+  assert.ok(await page.locator('[data-flight-point=tod] [data-confirm-point]').isDisabled());
+  await page.keyboard.press('F5');
+  assert.ok(await page.locator('#sl-new').isDisabled());assert.ok(await page.locator('#sl-log-event').isDisabled());
+  const f5Controls=page.locator('#logbook-view [aria-label="F5 recording"]');
+  await f5Controls.locator('[data-record-value=on]').click();
+  assert.ok(await page.locator('#sl-new').isEnabled());assert.ok(await page.locator('#sl-log-event').isEnabled());
+  await page.keyboard.press('F6');
+  assert.ok(await page.locator('[data-flight-point=tod] [data-confirm-point]').isEnabled());
+  assert.ok(await page.locator('[data-perf-page=start]').first().isDisabled());
+  await f6Controls.locator('[data-record-value=on]').click();
+  assert.ok(await page.locator('[data-perf-page=start]').first().isEnabled());
+  await page.keyboard.press('F5');
+  await f5Controls.locator('[data-record-value=off]').click();
+  assert.ok(await page.locator('#sl-log-event').isDisabled());
+  await page.keyboard.press('F6');
+  assert.ok(await page.locator('[data-perf-page=start]').first().isEnabled());
   await page.locator('nav [data-perf-page=history]').click();
   await page.waitForFunction(()=>document.querySelector('#perf-factors').textContent.includes('RCP -1.5%'));
   await page.locator('[data-perf-history-regime=RCP]').click();
