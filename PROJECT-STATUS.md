@@ -2,7 +2,7 @@
 
 ## F5 MAINTENANCE — candidata de padronização visual · 13/12/2026
 
-- Proprietário autorizou implementar o piloto apenas em 11=MAINTENANCE, sem autorização expressa de publicação ou extensão a outros módulos. Tabelas de resumo, inspeções, calendário, tarefas e histórico; controles uniformes de 44 px, comandos em grade e seletores por inversão CRT, campos com máscaras preservadas. Modelo, catálogo, regras de gravação, SQL e demais módulos preservados. Validação candidata por CI; estado efetivo de produção permanece o da seção seguinte até autorização e deploy confirmados.
+- Proprietário autorizou implementar o piloto apenas em 11=MAINTENANCE, sem autorização expressa de publicação ou extensão a outros módulos. Tabelas de resumo, inspeções, calendário, tarefas e histórico; controles uniformes de 44 px, comandos em grade e seletores por inversão CRT, campos com máscaras preservadas. Modelo, catálogo, regras de gravação, SQL e demais módulos preservados. Candidata funcional `3a2f7d5f50d088df69eb3e22e79e14510f59b138`, [CI 49140419200](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49140419200): job candidate 151163796448 SUCCESS, sintaxe JS e 126/126 Node; job browser 151163795924 in_progress/sem conclusão na última consulta. Geometria e fluxo em seis viewports configurados; não afirmar aprovação visual antes da conclusão. Nenhuma inspeção visual manual em dispositivo real. Estado efetivo de produção permanece o da seção seguinte até autorização e deploy confirmados.
 
 ## F3 LDG — OEI APPROACH CLIMB / normal ice · 13/12/2026
 
