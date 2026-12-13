@@ -34,6 +34,8 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 
 - Extensão autorizada ao F4 MMEL em 13/12/2026, com autorização de publicação após validação. Preservar catálogo, 77 registros, condições de despacho, referências, navegação, pesquisa e integração com F3. Comandos comuns 44 px; linhas de catálogo uniformes por página/grupo, podendo superar 44 px para leitura integral dos títulos. F6 ainda depende de autorização específica.
 
+- Extensão autorizada à totalidade restante de F5 STATUS e F6 PERF FACTOR em 13/12/2026. Preservar piloto AMM, gravação independente, relatórios/eventos, histórico, sincronização, navegação, máscaras, dual-regime e resets. Controles 44 px; observações multilinha 88 px iniciais; linhas extensas de catálogo adaptáveis. Publicação depende de autorização expressa.
+
 ## 4. Persistência, segurança e resets
 
 - Preserve o isolamento de livros privados, dispositivos e matrículas, a autenticação existente, as permissões e a idempotência. Não exponha credenciais, dados privados ou chaves de recuperação; não inclua segredos em commits, testes ou documentação.
