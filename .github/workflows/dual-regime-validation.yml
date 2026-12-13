@@ -16,3 +16,34 @@ jobs:
           node-version: '22'
       - run: find data-card -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: node --test research/dual-regime/*.test.mjs test/*.test.mjs research/rcp/*.test.mjs
+  database:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Apply historical migrations to disposable fixture only
+        run: |
+          psql -v ON_ERROR_STOP=1 -f research/dual-regime/db-bootstrap.sql
+          for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
+          psql -v ON_ERROR_STOP=1 -f research/dual-regime/db-legacy-seed.sql
+          psql -v ON_ERROR_STOP=1 -f research/dual-regime/persistence-review.sql
+          psql -v ON_ERROR_STOP=1 -f research/dual-regime/persistence.test.sql

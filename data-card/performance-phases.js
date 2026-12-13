@@ -143,8 +143,8 @@ export function createPerformancePhases(root,request,{units,weight,onChange,open
       if (stage==='tod' && /PRECEDES/i.test(e.message)) {
         let latest='';
         try {
-          const result=await request('read',{tail:current.tail});
-          latest=(result?.rows ?? []).filter(({sample})=>sample.flight===current.id && sample.tocUtc)
+          const results=await Promise.all(['MNOP','RCP'].map(regime=>request('read',{tail:current.tail,regime})));
+          latest=results.flatMap(result=>result?.rows??[]).filter(({sample})=>sample.flight===current.id && sample.tocUtc)
             .map(({sample})=>sample.end).filter(utc=>Number.isFinite(parseClock(utc)))
             .sort((a,b)=>elapsedFrom(points.off.utc,b)-elapsedFrom(points.off.utc,a))[0] ?? '';
         } catch { /* Keep the corrective prompt if the history lookup is unavailable. */ }

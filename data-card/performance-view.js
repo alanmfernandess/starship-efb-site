@@ -133,7 +133,8 @@ export function createPerformanceView(root, request, onFactor, units, performanc
         // Keep existing F2 MNOP factor readable while the server remains on the old API.
         active.set(key(tail,'MNOP'),{factor:Number(mnop?.factor??0),revision:mnop?.revision??0});
         onFactor(); updateSampleAccess();
-        throw new Error('DUAL REGIME DATABASE NOT READY');
+        if(history){rows=regime==='MNOP'?mnop?.rows??[]:[];phaseRows=mnop?.flights??[];renderHistory();}
+        status('DUAL REGIME DATABASE NOT READY',true);return;
       }
       dualReady=true;
       applyState(tail,'MNOP',mnop);applyState(tail,'RCP',rcp);updateSampleAccess();
