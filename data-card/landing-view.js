@@ -66,7 +66,7 @@ export function createLandingView(form, units, format, renderOei = () => {}) {
   const useGearProfile = () => gearProfile.getAttribute('aria-pressed')==='true';
   function setGearProfile(active) {
     gearProfile.setAttribute('aria-pressed',String(active));
-    gearProfile.textContent='USE GEAR-UP PROFILE · '+(active?'YES':'NO');
+    gearProfile.textContent='OEI CLIMB CONDITIONS · '+(active?'AUTO':'MANUAL');
   }
   gearProfile.addEventListener('click',()=>{
     setGearProfile(!useGearProfile());
