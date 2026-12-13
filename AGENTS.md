@@ -23,6 +23,9 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 - Antes de alterar o visual, apresente mockup e obtenha aprovação; reutilize os padrões existentes. Mantenha avisos com motivo e ação quando aplicável. Diferencie erro, alerta, estado transitório e confirmação de ação.
 - Preserve o funcionamento em desktop, dispositivos móveis e PWA/offline. Verifique foco, teclado físico/virtual, sincronização e cache/versionamento quando afetados.
 
+### Piloto de padronização visual F5 (13/12/2026)
+- Implementar primeiro apenas 11=MAINTENANCE: tabelas legíveis, controles de 44 px, dimensões equivalentes por viewport, espaçamento 8 px, Station Bitmap e variáveis CRT, seletores por botões de inversão sem dropdown/checkbox visível, alinhamento numérico à direita. Testar geometria e navegação em celular/tablet/desktop, retrato/paisagem. Expandir a outros módulos somente após aprovação específica do proprietário; publicação do piloto também exige autorização.
+
 ## 4. Persistência, segurança e resets
 
 - Preserve o isolamento de livros privados, dispositivos e matrículas, a autenticação existente, as permissões e a idempotência. Não exponha credenciais, dados privados ou chaves de recuperação; não inclua segredos em commits, testes ou documentação.

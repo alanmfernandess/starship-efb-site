@@ -794,3 +794,43 @@ select {
 #recording-dialog button{font:inherit;color:var(--beam);background:var(--tube);border:1px solid var(--beam);padding:.4em .8em}
 #recording-dialog button[aria-pressed='true']{color:var(--tube);background:var(--beam);text-shadow:none}
 #recording-dialog{max-height:calc(100dvh - 24px);overflow:auto}
+
+/* F5 maintenance terminal UI pilot only. Existing CRT variables and font. */
+#sl-maintenance-content{--amm-control-height:var(--target);--amm-gap:8px;display:grid;gap:var(--amm-gap);min-width:0;font-size:.875em;line-height:1.35;}
+#sl-maintenance-content h3{font-size:1em;margin-top:8px;}
+#sl-maintenance-content small{font-size:.875em;}
+#logbook-view #sl-maintenance-content :is(button,input){height:var(--amm-control-height);min-height:var(--amm-control-height);font:inherit;line-height:1.15;padding:4px 6px;box-sizing:border-box;border-radius:0;}
+#sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions,.amm-choice-buttons){display:grid;gap:var(--amm-gap);grid-template-columns:repeat(2,minmax(0,1fr));margin:0;}
+#sl-maintenance-content .amm-choice-buttons{grid-template-columns:repeat(3,minmax(0,1fr));}
+#sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions,.amm-choice-buttons) button{width:100%;white-space:normal;overflow-wrap:anywhere;}
+#sl-maintenance-content .amm-fields{display:grid;gap:var(--amm-gap);grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;}
+#logbook-view #sl-maintenance-content .amm-field{display:grid;grid-template-rows:minmax(2.7em,auto) var(--amm-control-height);align-items:end;gap:4px;font:inherit;min-width:0;}
+#sl-maintenance-content .amm-field input{width:100%;text-align:right;}
+#sl-maintenance-content .amm-field input[data-keyboard="text"]{text-align:left;}
+#sl-maintenance-content .amm-choice,#sl-maintenance-content .amm-fields .amm-table{grid-column:1/-1;min-width:0;}
+#sl-maintenance-content .amm-choice{display:grid;gap:4px;}
+#sl-maintenance-content .amm-table{width:100%;table-layout:fixed;border-collapse:collapse;font:inherit;}
+#sl-maintenance-content .amm-table :is(th,td){font:inherit;text-align:left;padding:6px 4px;border-bottom:1px solid var(--rule);vertical-align:middle;overflow-wrap:anywhere;}
+#sl-maintenance-content .amm-table th{color:var(--text);border-top:1px solid var(--rule);}
+#sl-maintenance-content .amm-table td{color:var(--beam);}
+#sl-maintenance-content .amm-values :is(th,td):last-child{width:40%;text-align:right;}
+#sl-maintenance-content .amm-checks :is(th,td):first-child,#sl-maintenance-content .amm-selection :is(th,td):first-child{width:12%;}
+#sl-maintenance-content .amm-checks :is(th,td):nth-child(2),#sl-maintenance-content .amm-checks :is(th,td):nth-child(3){width:26%;text-align:right;}
+#sl-maintenance-content .amm-calendar :is(th,td):nth-child(2),#sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(2),#sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(3){text-align:right;}
+#sl-maintenance-content .amm-calendar :is(th,td):nth-child(2){width:34%;}
+#sl-maintenance-content .amm-calendar :is(th,td):last-child{width:30%;}
+#sl-maintenance-content .amm-tasks :is(th,td):first-child{width:15%;}
+#sl-maintenance-content .amm-tasks :is(th,td):last-child{width:35%;}
+#sl-maintenance-content .amm-selection :is(th,td):last-child{width:36%;}
+#sl-maintenance-content .amm-toggle{width:100%;white-space:normal;overflow-wrap:anywhere;}
+#sl-maintenance-content .amm-task-details{display:grid;gap:var(--amm-gap);min-width:0;}
+#sl-maintenance-content .amm-history :is(th,td):first-child{width:38%;}
+#sl-maintenance-content .amm-history :is(th,td):last-child{text-align:right;}
+#sl-maintenance-content .amm-history td[colspan]{text-align:left;width:auto;}
+@media(max-width:650px){
+ #sl-maintenance-content{font-size:.8em;}
+ #sl-maintenance-content .amm-fields{grid-template-columns:minmax(0,1fr);}
+ #logbook-view #sl-maintenance-content .amm-field{grid-template-rows:auto var(--amm-control-height);}
+ #sl-maintenance-content .amm-table :is(th,td){padding:5px 3px;}
+ #sl-maintenance-content .amm-calendar-record{font-size:.95em;}
+}

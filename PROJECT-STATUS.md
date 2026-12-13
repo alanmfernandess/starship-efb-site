@@ -1,5 +1,9 @@
 # Starship EFB — continuidade do desenvolvimento
 
+## F5 MAINTENANCE — candidata de padronização visual · 13/12/2026
+
+- Proprietário autorizou implementar o piloto apenas em 11=MAINTENANCE, sem autorização expressa de publicação ou extensão a outros módulos. Tabelas de resumo, inspeções, calendário, tarefas e histórico; controles uniformes de 44 px, comandos em grade e seletores por inversão CRT, campos com máscaras preservadas. Modelo, catálogo, regras de gravação, SQL e demais módulos preservados. Validação candidata por CI; estado efetivo de produção permanece o da seção seguinte até autorização e deploy confirmados.
+
 ## F3 LDG — OEI APPROACH CLIMB / normal ice · 13/12/2026
 
 - Proprietário aprovou o mockup e autorizou a publicação. Base main `dc2845083abb9c4c0b286fb895ed9c44bab94766`; candidata e commit funcional `3218dc094f0b606523d19f9ad88e8ffdb4402ee1`, branch `feature/f3-oei-normal-ice` integrada por fast-forward. Fonte: carta APPROACH CLIMB GRADIENT — ONE ENGINE INOPERATIVE, AFM 5-70 (2000-960-160), recorte fornecido em 13/12/2026; notas 1–3. Takeoff power, prop feathered, gear/flaps up, VREF tabulada, altitude-pressão no recolhimento. Preservados os pontos digitalizados, interpolação e VREF. Correções em pontos percentuais: OFF/sem gelo 0; ON/sem gelo −0,8; ON/acúmulo normal −4,0 total (não −4,8). Combinação gelo com anti-ice OFF não avaliada; núcleo retorna gradiente OEI indisponível para combinação inválida. Seletor NORMAL ICE ACCUMULATION inicia NO, desabilitado e reiniciado NO com anti-ice OFF; conserva comando ENGINE ANTI-ICE existente no F3, não duplica o controle do mockup. Exibe ICE PENALTY e OEI CLIMB SPEED · VREF, razão estimada continua vinculada à VREF e ao gradiente corrigido. Não estender correções a pouso, TWO ENGINES CLIMB, peso limite, F1, F2/RCP ou outros módulos. Sem persistência/migração; última migração de produção confirmada diretamente: `20261213144048 f5_f6_recording_modes`.

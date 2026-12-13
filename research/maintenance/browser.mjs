@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true});
 try {
- for(const viewport of [{width:1100,height:930},{width:390,height:844}]){
+ for(const viewport of [{width:1100,height:930},{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1024,height:768},{width:320,height:568}]){
   const context=await browser.newContext({viewport,reducedMotion:'reduce',serviceWorkers:'block'});
   await context.addInitScript(()=>localStorage.setItem('starship.efb.logbook.sync.v1',JSON.stringify({book:'fixture',deviceKey:'a'.repeat(64),generation:0,performanceGeneration:0})));
   const page=await context.newPage(),errors=[],saved=[];
@@ -113,11 +113,30 @@ try {
   await page.keyboard.press('F5');
   await page.locator('#sl-maintenance').click();
   const amm=page.locator('#sl-maintenance-content');
-  await amm.getByText('TOTAL AIRFRAME TIME · 1:30 H').waitFor();
-  await amm.getByText('AIRCRAFT BASELINE · 0:00 H').waitFor();
+  await amm.locator('.amm-values tr').filter({hasText:'TOTAL AIRFRAME TIME'}).getByText('1:30 H',{exact:true}).waitFor();
+  await amm.locator('.amm-values tr').filter({hasText:'AIRCRAFT BASELINE'}).getByText('0:00 H',{exact:true}).waitFor();
   assert.equal(getAircraft('N2000T').revision,1);
   assert.equal(getAircraft('N2000T').state.baseline.offsetMinutes,0);
   await amm.getByRole('button',{name:'AIRCRAFT BASELINE'}).click();
+  async function geometry(){
+    const g=await amm.evaluate(root=>{
+      const bounds=e=>e.getBoundingClientRect();
+      const visible=e=>bounds(e).width>0&&bounds(e).height>0;
+      const inputs=[...root.querySelectorAll('input')].filter(visible);
+      const buttons=[...root.querySelectorAll('button')].filter(visible);
+      const groups=[...root.querySelectorAll('.amm-tail-buttons,.amm-navigation,.amm-actions,.amm-choice-buttons')].map(g=>[...g.querySelectorAll('button')].filter(visible).map(e=>bounds(e).width));
+      return {badInputs:inputs.filter(e=>Math.abs(bounds(e).height-44)>1).length,
+        badButtons:buttons.filter(e=>Math.abs(bounds(e).height-44)>1).length,
+        inputWidths:inputs.map(e=>bounds(e).width),groups,
+        overflow:root.scrollWidth>root.clientWidth+1,
+        textOverflow:buttons.filter(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map(e=>e.textContent),
+        native:root.querySelectorAll('select,input[type=checkbox],input[type=radio]').length};
+    });
+    assert.equal(g.badInputs,0);assert.equal(g.badButtons,0);assert.equal(g.native,0);
+    assert.equal(g.overflow,false);assert.deepEqual(g.textOverflow,[]);
+    for(const widths of [g.inputWidths,...g.groups])if(widths.length)assert.ok(Math.max(...widths)-Math.min(...widths)<=1,JSON.stringify(widths));
+  }
+  await geometry();
   const duration=amm.getByLabel('CURRENT TOTAL HOURS HH:MM');
   await duration.fill('');
   await duration.pressSequentially('10000');
@@ -159,7 +178,7 @@ try {
   await historical.pressSequentially('20240230');
   assert.notEqual(await historical.inputValue(),'2024-02-30');
   await historical.fill(date);
-  await amm.getByLabel('FIRST A AFTER MANUFACTURE PENDING?',{exact:false}).selectOption('YES');
+  await amm.getByRole('group',{name:'FIRST A AFTER MANUFACTURE PENDING?',exact:false}).getByRole('button',{name:'YES',exact:true}).click();
   await duration.fill('10099');
   await amm.getByRole('button',{name:'SAVE',exact:true}).click();
   await amm.getByText('INVALID ENTRY · CURRENT TOTAL HOURS HH:MM',{exact:false}).waitFor();
@@ -167,21 +186,26 @@ try {
   await duration.fill('100:00');
   await amm.getByLabel('BASELINE SOURCE / RECONCILIATION NOTE').fill('FIXTURE');
   await amm.getByRole('button',{name:'SAVE',exact:true}).click();
-  await amm.getByText('TOTAL AIRFRAME TIME · 100:00 H').waitFor();
+  await amm.locator('.amm-values tr').filter({hasText:'TOTAL AIRFRAME TIME'}).getByText('100:00 H',{exact:true}).waitFor();
   await amm.getByRole('button',{name:'PERFORM INSPECTION'}).click();
-  for(const item of await amm.locator('[data-task]').all())await item.check();
+  await geometry();
+  for(const item of await amm.locator('[data-task]').all())await item.click();
   await amm.getByRole('button',{name:'SAVE',exact:true}).click();
-  await amm.getByText('CHECK A · 200:00 H',{exact:false}).waitFor();
+  await amm.locator('[data-check=A]').getByText('200:00',{exact:true}).waitFor();
   assert.equal(getAircraft('N2000T').revision,3);assert.equal(getAircraft('N2000T').state.baseline.lastNominal.A,6000);
   await amm.getByRole('button',{name:'MAINTENANCE HISTORY'}).click();
   await amm.getByText('INSPECTION',{exact:false}).last().waitFor();
-  await amm.getByRole('combobox',{name:'Aircraft registration'}).selectOption('PS-MBB');
-  await amm.getByText('TOTAL AIRFRAME TIME · 0:00 H').waitFor();
+  await amm.getByRole('group',{name:'Aircraft registration'}).getByRole('button',{name:'PS-MBB',exact:true}).click();
+  await amm.locator('.amm-values tr').filter({hasText:'TOTAL AIRFRAME TIME'}).getByText('0:00 H',{exact:true}).waitFor();
   assert.equal(getAircraft('PS-MBB').revision,1);
   assert.equal(getAircraft('PS-MBB').state.baseline.offsetMinutes,0);
-  await amm.getByRole('combobox',{name:'Aircraft registration'}).selectOption('N2000T');
-  await amm.getByText('TOTAL AIRFRAME TIME · 100:00 H').waitFor();
+  await amm.getByRole('group',{name:'Aircraft registration'}).getByRole('button',{name:'N2000T',exact:true}).click();
+  await amm.locator('.amm-values tr').filter({hasText:'TOTAL AIRFRAME TIME'}).getByText('100:00 H',{exact:true}).waitFor();
   assert.equal(getAircraft('N2000T').revision,3);
+  await geometry();
+  await amm.getByRole('button',{name:'CALENDAR ITEMS',exact:true}).click();await geometry();
+  await amm.getByRole('button',{name:'SERVICE BULLETINS',exact:true}).click();await geometry();
+  await amm.getByRole('button',{name:'OVERVIEW',exact:true}).click();await geometry();
   await page.keyboard.press('F3');
   await page.locator('#sl-maintenance-page').waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
