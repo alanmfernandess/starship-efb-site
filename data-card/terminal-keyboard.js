@@ -1,10 +1,13 @@
-import { bindFieldEntries, completeEntry, normalizeEntry } from './field-entry.js';
+import { bindFieldEntries, finalizeEntry, normalizeEntry } from './field-entry.js';
 
 const layouts = {
   digits: ['123', '456', '789', '0'],
   decimal: ['123', '456', '789', '−0.'],
   wind: ['123', '456', '789', ['0', 'VRB']],
   time: ['123', '456', '789', '0'],
+  duration: ['123', '456', '789', ['0', ':']],
+  'history-date': ['123', '456', '789', '0'],
+  'maintenance-hours': ['123', '456', '789', '0'],
   runway: ['123', '456', '789', '0LCR'],
   text: ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', ['SHIFT', 'SPACE', 'SYM']],
   symbols: ['@._-:/+?&=', '!#%(),;[]', 'áàâãéêíóôõúç', ['SHIFT', 'SPACE', 'ABC']],
@@ -91,12 +94,13 @@ export function bindTerminalKeyboard(dialog) {
   }
 
   function close(commit) {
-    if (commit && !completeEntry(mode,draft)) {
+    const final = commit ? finalizeEntry(mode,draft) : draft;
+    if (commit && final===null) {
       status.textContent = mode==='time' ? 'ENTER COMPLETE TIME · HH:MM' : 'COMPLETE THE ENTRY';
       return;
     }
     const input = field;
-    const value = draft;
+    const value = final;
     // Prevent the dialog from restoring focus to an editable field on touch platforms.
     const wasReadOnly = input.readOnly;
     input.readOnly = true;

@@ -1,3 +1,4 @@
+import { finalizeEntry } from './field-entry.js';
 import {intervals,nextMilestone,totalMinutes,schedule,calendarItems,inspectionChecklist,completeMilestones,parseHours,displayHours,addMonths,dueChecks,validateConcurrent} from './maintenance-model.js';
 const node=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 const today=()=>new Date().toISOString().slice(0,10);
@@ -9,7 +10,16 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
   function field(parent,label,value='',kind='text'){
     const wrap=node('label',label+' '),input=node('input');input.type='text';input.value=value;
     input.autocomplete='off';input.spellcheck=false;input.dataset.keyboard=kind;input.inputMode='none';
+    const max={duration:10,'history-date':10,'maintenance-hours':7,text:2000};
+    input.maxLength=max[kind]??2000;
+    if(kind==='duration')input.placeholder='H...H:MM';
+    if(kind==='history-date')input.placeholder='YYYY-MM-DD';
     wrap.append(input);parent.append(wrap);return input;
+  }
+  function choice(parent,label,value){
+    const wrap=node('label',label+' '),select=node('select');
+    for(const text of ['YES','NO','UNKNOWN']){const option=node('option',text);option.value=text;select.append(option);}
+    select.value=value;wrap.append(select);parent.append(wrap);return select;
   }
   function actionRow(parent,...buttons){const r=node('div');r.className='log-actions';r.append(...buttons);parent.append(r);}
   function fail(message){root.append(node('p',message));}
@@ -60,7 +70,14 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
     actionRow(root,button('AIRCRAFT BASELINE',baselineForm),button('PERFORM INSPECTION',inspectionForm),button('CALENDAR ITEMS',calendarForm),button('SERVICE BULLETINS',sbForm),button('MAINTENANCE HISTORY',history));
   }
   function formStart(title){heading();root.append(node('h3',title));const fields=node('div');fields.className='log-fields';root.append(fields);return fields;}
-  function controls(fn){actionRow(root,button('SAVE',fn),button('CANCEL',render));}
+  function controls(fn){actionRow(root,button('SAVE',()=>{
+    for(const field of root.querySelectorAll('input[data-keyboard]')){
+      const mode=field.dataset.keyboard,value=finalizeEntry(mode,field.value);
+      if(value===null){field.setAttribute('aria-invalid','true');fail('INVALID ENTRY · '+field.labels?.[0]?.textContent.trim());field.focus();return;}
+      field.value=value;field.removeAttribute('aria-invalid');
+    }
+    fn();
+  }),button('CANCEL',render));}
   async function save(state,entry){
     if(working||!loaded)return;
     const token=seq, selected=tail, snapshot=loaded, buttonList=[...root.querySelectorAll('button,select,input')];
@@ -76,12 +93,12 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
   }
   function baselineForm(){
     const b=getBaseline(),fields=formStart('AIRCRAFT BASELINE · RECONCILE EXISTING HISTORY');
-    const time=field(fields,'CURRENT TOTAL HOURS HH:MM',total()===null?'':displayHours(total()));
-    const last={};for(const c of Object.keys(intervals))last[c]=field(fields,'LAST COMPLIED NOMINAL '+c+' HOURS (0 = NONE; BLANK = UNKNOWN)',b?.lastNominal?.[c]==null?'':String(b.lastNominal[c]/60),'digits');
-    const cDate=field(fields,'LAST C · YYYY-MM-DD',b?.lastCDate??'');
-    const alt=field(fields,'LAST ALTIMETER/STATIC · YYYY-MM-DD',b?.altimeterStatic??'');
-    const trans=field(fields,'LAST TRANSPONDER · YYYY-MM-DD',b?.transponder??'');
-    const first=field(fields,'FIRST A AFTER MANUFACTURE PENDING? YES / NO / UNKNOWN',b?.firstA===true?'YES':b?.firstA===false?'NO':'UNKNOWN');
+    const time=field(fields,'CURRENT TOTAL HOURS HH:MM',total()===null?'':displayHours(total()),'duration');
+    const last={};for(const c of Object.keys(intervals))last[c]=field(fields,'LAST COMPLIED NOMINAL '+c+' HOURS (0 = NONE; BLANK = UNKNOWN)',b?.lastNominal?.[c]==null?'':String(b.lastNominal[c]/60),'maintenance-hours');
+    const cDate=field(fields,'LAST C · YYYY-MM-DD',b?.lastCDate??'','history-date');
+    const alt=field(fields,'LAST ALTIMETER/STATIC · YYYY-MM-DD',b?.altimeterStatic??'','history-date');
+    const trans=field(fields,'LAST TRANSPONDER · YYYY-MM-DD',b?.transponder??'','history-date');
+    const first=choice(fields,'FIRST A AFTER MANUFACTURE PENDING? YES / NO / UNKNOWN',b?.firstA===true?'YES':b?.firstA===false?'NO':'UNKNOWN');
     const reason=field(fields,'BASELINE SOURCE / RECONCILIATION NOTE');
     controls(()=>{
       const n=parseHours(time.value),lastNominal={};
@@ -142,7 +159,7 @@ export function createMaintenanceView(root,request,context,onSaved=()=>{}){
   function sbForm(){
     const b=getBaseline();if(!b||total()===null){fail('RECONCILE BASELINE FIRST');return;}
     const fields=formStart('SB 53-3457 · MODIFICATION STATUS');
-    const status=field(fields,'COMPLIED? YES / NO / UNKNOWN',b.sbModified===true?'YES':b.sbModified===false?'NO':'UNKNOWN');
+    const status=choice(fields,'COMPLIED? YES / NO / UNKNOWN',b.sbModified===true?'YES':b.sbModified===false?'NO':'UNKNOWN');
     const note=field(fields,'SOURCE / NOTE');
     controls(()=>{const s=status.value.trim().toUpperCase();if(!['YES','NO','UNKNOWN'].includes(s)||!note.value.trim()){fail('ENTER STATUS AND SOURCE');return;}
       save({baseline:{...b,sbModified:s==='YES'?true:s==='NO'?false:null}},{kind:'SB',date:today(),note:note.value.trim(),sb:'53-3457',status:s});});

@@ -1,6 +1,8 @@
 # Starship EFB — continuidade do desenvolvimento
 
-## F5 — baseline zero automático (candidata, não publicada)
+## F5 — baseline zero automático e máscaras (candidata, não publicada)
+
+- Baseline zero: CI 49114583611 completed/SUCCESS (117/117 Node, PostgreSQL e Chromium). Refinamento de entradas: novas gramáticas compartilhadas hardware/teclado terminal/colagem para duração acumulada H...H:MM (dígitos HH...HMM formatados ao concluir), datas históricas ISO YYYY-MM-DD (calendário gregoriano, sem datas futuras) e horas nominais inteiras até 7 dígitos conforme capacidade existente. YES/NO/UNKNOWN selecionáveis; validação antes de SAVE, sem arredondar, inventar ou gravar valores inválidos. Texto livre limitado a 2000 caracteres. Sem mudar regras de F1–F6, banco ou limites do fabricante. Testes novos em test/maintenance-fields.test.mjs e browser. Publicação ainda não autorizada.
 
 - Solicitação: AIRCRAFT BASELINE zerado por padrão por matrícula. Branch `feature/f5-zero-baseline`, base `865958c7ecc1c9799e8acc611e581ea163236422`. Inicialização preguiçosa na primeira consulta read/status, inclusive matrícula ativa do OFP: offset 0, F6 preservado, primeiras inspeções A100/B200/C600/D4800, primeira A pendente, SB desconhecido. Datas de calendário começam na data UTC de comissionamento virtual, não são inspeções físicas registradas. Sem sobrescrever registros existentes; dados F6 incompletos e resets continuam exigindo reconciliação. Reutiliza RPC e migração existentes; sem DDL ou mudanças em produção. Testes ampliados; publicação depende de validação e autorização específica.
 
