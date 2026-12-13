@@ -217,7 +217,11 @@ begin
     end if;
     if exists (select 1 from starship_private.performance_samples s where s.book=v_book
         and s.tail=v_tail and s.id=(p->>'id')::uuid
-        and (s.regime is distinct from v_regime or (s.sample-'tocUtc') is distinct from (p->'sample'-'tocUtc'))) then
+        and (s.regime is distinct from v_regime or (
+          (s.sample-'tocUtc') is distinct from (p->'sample'-'tocUtc') and not (
+            v_regime='MNOP' and not (s.sample?'regime') and
+            (s.sample-'tocUtc')=(p->'sample'-'tocUtc'-'regime'-'regimeConfirmed')
+          )))) then
       raise exception 'SAMPLE ID ALREADY USED';
     end if;
     if not exists (select 1 from starship_private.performance_samples s where s.book=v_book

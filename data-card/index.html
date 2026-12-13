@@ -418,7 +418,7 @@
                   <output id="rcp-status" class="status" aria-live="polite"></output>
                   <output id="rcp-warning" class="status" aria-live="polite"></output>
                   <p class="footnote">RCP NOMINAL · PRELIMINARY · NO ICE ACCUM.</p>
-                  <p class="footnote">F3/F6 REFERENCE: MNOP · F6 SAMPLES INHIBITED FOR THIS OFP</p>
+                  <p class="footnote">F3 / F6 PHASE REFERENCE: MNOP · CONFIRM ACTUAL SAMPLE REGIME IN F6</p>
                 </div>
                 <fieldset class="control">
                   <legend>ENGINE ANTI-ICE</legend>
@@ -652,6 +652,8 @@
   </section>
   <section data-perf-screen="start" hidden>
     <h3>START · STABILIZED CRUISE</h3>
+    <div class="perf-actions" aria-label="Actual cruise regime"><button type="button" data-perf-regime="MNOP" aria-pressed="false">MNOP</button><button type="button" data-perf-regime="RCP" aria-pressed="false">RCP</button></div>
+    <p id="perf-regime-confirmation" class="footnote">CONFIRM ACTUAL REGIME BEFORE SAMPLE</p>
     <div class="perf-fields">
       <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
       <label><span>START FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="startFuel" inputmode="none" data-keyboard="digits"></label>
@@ -690,6 +692,8 @@
   </section>
   <section data-perf-screen="history" hidden>
     <h3>CALIBRATION HISTORY</h3>
+    <p id="perf-factors"></p>
+    <div class="perf-actions" aria-label="Calibration regime"><button type="button" data-perf-history-regime="MNOP" aria-pressed="true">MNOP</button><button type="button" data-perf-history-regime="RCP" aria-pressed="false">RCP</button></div>
     <p id="perf-suggestion"></p>
     <div class="perf-actions">
       <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>
@@ -716,7 +720,7 @@
       <button type="button" id="perf-master-confirm">CONFIRM MASTER RESET</button>
     </div>
   </dialog>
-  <p id="perf-rcp-lock" class="footnote" hidden>RCP SELECTED FOR THIS OFP · MNOP SAMPLE COLLECTION INHIBITED. FLIGHT POINTS AND HISTORY AVAILABLE.</p>
+  <p id="perf-rcp-lock" class="footnote" hidden>DUAL REGIME DATABASE NOT READY · FLIGHT POINTS AND HISTORY AVAILABLE.</p>
   <output id="perf-message" aria-live="polite"></output>
 </section>
 <section id="logbook-view" aria-label="Aircraft technical logbook" hidden>
