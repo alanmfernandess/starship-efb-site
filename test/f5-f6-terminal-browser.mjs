@@ -75,7 +75,7 @@ try {
         const fields=group.matches('.log-fields,.perf-fields');
         return [...group.querySelectorAll(fields?'label input,.sl-short-field button':' :scope > button')].filter(vis).filter(e=>!e.closest('.log-wide')).map(e=>box(e).width);
       });
-      return {bad:controls.filter(e=>Math.abs(box(e).height-(e.tagName==='TEXTAREA'?88:44))>1&&!variable(e)).map(e=>[e.id||e.textContent,box(e).height]),
+      return {bad:controls.filter(e=>(e.id==='perf-stable'&&window.innerWidth<=350?box(e).height<43:Math.abs(box(e).height-(e.tagName==='TEXTAREA'?88:44))>1)&&!variable(e)).map(e=>[e.id||e.textContent,box(e).height]),
         clipping:controls.filter(e=>e.tagName==='BUTTON'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)).map(e=>e.textContent),
         groups,overflow:root.scrollWidth>root.clientWidth+1,
         native:[...root.querySelectorAll('select,input[type=checkbox]')].filter(vis).length};

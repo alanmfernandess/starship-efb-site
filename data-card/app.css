@@ -1121,3 +1121,8 @@ select {
 #logbook-view #sl-maintenance-content :is(button,input) {
   line-height:1; padding-block:1px;
 }
+
+/* The complete RCP stability confirmation needs three lines on very narrow displays. */
+@media(max-width:350px) {
+  #performance-view #perf-stable {height:auto;min-height:var(--record-control);line-height:1.15;padding-block:4px;}
+}
