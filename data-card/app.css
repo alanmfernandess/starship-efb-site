@@ -836,3 +836,46 @@ select {
  #sl-maintenance-content .amm-calendar-record :is(th,td):last-child{width:36%;}
  #sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(2),#sl-maintenance-content .amm-calendar-record :is(th,td):nth-child(3){width:24%;}
 }
+
+/* F1 TO: approved F5 terminal geometry, scoped to departure only. */
+#takeoff-view,#oei-departure-review{--to-control-height:var(--target);--to-gap:8px;font-size:.875em;line-height:1.35;min-width:0;}
+#takeoff-view{grid-template:'primary details' auto 'inputs inputs' auto / repeat(2,minmax(0,1fr));gap:var(--to-gap) 16px;padding-inline:1ch;}
+#takeoff-view .column{gap:var(--to-gap);}
+#takeoff-view :is(h2,h3),#oei-departure-review :is(h2,h3){font-size:1em;}
+#takeoff-view .takeoff-card .card-body{display:grid;grid-template-columns:minmax(0,1fr);}
+#takeoff-view :is(.card-row,.metric){min-height:32px;padding:5px 4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;}
+#takeoff-view :is(.card-row,.metric) dd{white-space:normal;overflow-wrap:anywhere;}
+#takeoff-view :is(.card-row,.metric) dd small{font-size:.875em;}
+#takeoff-view .card-speed output{color:var(--beam);}
+#takeoff-view .panel>h2,#takeoff-view .card-heading{border-bottom:1px solid var(--rule);}
+:is(#takeoff-view,#oei-departure-review) .field-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--to-gap);}
+:is(#takeoff-view,#oei-departure-review) .field{grid-template-rows:minmax(2.7em,auto) var(--to-control-height);align-items:end;gap:4px;}
+:is(#takeoff-view,#oei-departure-review) .field input{height:var(--to-control-height);min-height:var(--to-control-height);width:100%;border:1px solid var(--rule);border-radius:0;padding:4px 6px;font:inherit;line-height:1.15;}
+#takeoff-view .control-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--to-gap);}
+#takeoff-view .control legend{margin-bottom:4px;}
+#takeoff-view .switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--to-gap);}
+#takeoff-view [aria-labelledby="nadp-title"] .switches{grid-template-columns:repeat(3,minmax(0,1fr));}
+#takeoff-view .switches label{min-width:0;}
+#takeoff-view .switches input+span{width:100%;height:var(--to-control-height);min-height:var(--to-control-height);min-width:0;text-align:center;padding:4px 6px;line-height:1.15;overflow-wrap:anywhere;}
+.app #oei-departure-review .oei-review-nav{gap:var(--to-gap);}
+.app #oei-departure-review .oei-review-nav button{height:var(--to-control-height);min-height:var(--to-control-height);line-height:1.15;padding:4px 6px;white-space:normal;overflow-wrap:anywhere;}
+.app #oei-departure-review .trajectory-plot button{width:44px;height:44px;min-width:44px;min-height:44px;}
+.app #oei-departure-review .approach-speed-readouts>div,#takeoff-view .approach-speed-readouts>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;min-height:32px;padding:5px 4px;}
+.app #oei-departure-review .approach-speed-readouts dd,#takeoff-view .approach-speed-readouts dd{text-align:right;min-width:0;overflow-wrap:anywhere;}
+.app #oei-departure-review #trajectory-step-value{justify-content:end;flex-wrap:wrap;}
+.app #oei-departure-review :is(#takeoff-reference-speed,#takeoff-estimated-vs){font-size:1em;line-height:1.35;}
+.app #oei-departure-review .oei-comparison>div,.app #oei-departure-review #obstacle-gradients>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid var(--rule);}
+.app #oei-departure-review .oei-comparison output{text-align:right;}
+@media(max-width:840px){
+ #takeoff-view{grid-template:'primary' 'inputs' 'details' / minmax(0,1fr);}
+ :is(#takeoff-view,#oei-departure-review) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:470px){
+ #takeoff-view,#oei-departure-review{font-size:.8em;}
+ #takeoff-view .control-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .app #oei-departure-review #trajectory-detail.takeoff-ruler-layout{grid-template-columns:minmax(0,1fr);}
+ .app #oei-departure-review #trajectory-detail .approach-readout{border-inline-start:0;padding-inline-start:0;}
+}
+@media(max-width:350px){
+ #takeoff-view .control-grid{grid-template-columns:minmax(0,1fr);}
+}

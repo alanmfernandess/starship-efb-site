@@ -26,6 +26,8 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 ### Piloto de padronização visual F5 (13/12/2026)
 - Implementar primeiro apenas 11=MAINTENANCE: tabelas legíveis, controles de 44 px, dimensões equivalentes por viewport, espaçamento 8 px, Station Bitmap e variáveis CRT, seletores por botões de inversão sem dropdown/checkbox visível, alinhamento numérico à direita. Testar geometria e navegação em celular/tablet/desktop, retrato/paisagem. Expandir a outros módulos somente após aprovação específica do proprietário; publicação do piloto também exige autorização.
 
+- Extensão autorizada do padrão F5 exclusivamente ao F1 TO em 13/12/2026. Manter gráficos, referências AFM, IDs, controles, equações e alertas; regras CSS limitadas ao F1 e revisão OEI de decolagem. Não estender a F2–F4/F6 sem autorização.
+
 ## 4. Persistência, segurança e resets
 
 - Preserve o isolamento de livros privados, dispositivos e matrículas, a autenticação existente, as permissões e a idempotência. Não exponha credenciais, dados privados ou chaves de recuperação; não inclua segredos em commits, testes ou documentação.
