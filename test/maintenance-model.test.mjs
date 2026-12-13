@@ -56,3 +56,12 @@ test('attention responds to overdue, unknown and reset',()=>{
  assert.equal(maintenanceAttention({state,summary,performanceGeneration:2},'2026-12-13'),'MAINTENANCE OVERDUE');
  assert.equal(maintenanceAttention({state,summary,performanceGeneration:3},'2026-12-13'),'MAINTENANCE BASELINE RECONCILIATION REQUIRED');
 });
+
+test('independent manual inspection classification audit',()=>{
+ const source={"A":[28,[16],[10,18,19,25,28],[],[4,7,12,26]],"B":[31,[16],[10,18,19,25,30,31],[],[4,7,12,26]],"C":[7,[],[5,7],[],[]],"D":[21,[],[1,2,6,7,10,13,16,17,18,19,20],[21],[5,6,7]],"E":[16,[9],[2,5,6,7,11,13,14,15],[16],[3,7]],"F":[20,[15],[1,3,17,19],[20],[2,3,18]],"G":[7,[],[1,2],[7],[]],"H":[27,[],[1,3,5,7,9,11,13,18],[27],[2,3,18,22]],"I":[7,[],[],[],[]],"J":[7,[],[],[],[]],"K":[13,[],[],[],[5]],"L":[9,[],[],[],[1,2,3,4,5,6,7,8,9]],"M":[30,[],[20,21],[],[]],"N":[5,[2,5],[],[],[]]};
+ for(const [section,[count,A,C,D,stars]] of Object.entries(source))for(let i=1;i<=count;i++){
+  const item=maintenanceCatalog.find(t=>t.id===section+'.'+i);
+  const checks=section==='N'&&[1,4].includes(i)?[]:section==='K'&&i===12?['A','B']:A.includes(i)?['A']:C.includes(i)?['C']:D.includes(i)?['D']:['B'];
+  assert.deepEqual(item.checks,checks,item.id);assert.equal(item.firstA,stars.includes(i),item.id);
+ }
+});

@@ -14,7 +14,7 @@ alter table starship_private.maintenance_revisions enable row level security;
 revoke all on starship_private.maintenance_revisions from public, anon, authenticated;
 -- Server-authoritative transition guard. A client cannot advance a check by submitting a different snapshot.
 create function starship_private.validate_maintenance_transition(old_state jsonb,new_state jsonb,e jsonb,s jsonb,g bigint)
-returns void language plpgsql set search_path='' as $
+returns void language plpgsql set search_path='' as $$
 declare
  b jsonb:=new_state->'baseline'; prev jsonb:=old_state->'baseline';
  expected jsonb; kind text:=e->>'kind'; t bigint; mark bigint; due bigint; last_mark bigint;
@@ -555,7 +555,7 @@ grant execute on function public.starship_aircraft_maintenance(jsonb) to anon, a
  end if;
  if b is distinct from expected then raise exception 'INVALID MAINTENANCE TRANSITION';end if;
 end;
-$;
+$$;
 revoke all on function starship_private.validate_maintenance_transition(jsonb,jsonb,jsonb,jsonb,bigint) from public,anon,authenticated;
 
 create or replace function public.starship_aircraft_maintenance(p jsonb) returns jsonb

@@ -33,9 +33,11 @@ begin
  perform public.starship_aircraft_maintenance(a||jsonb_build_object('action','append','expectedRevision',1,'snapshot',r->>'snapshot','state',jsonb_set(st,'{baseline,lastNominal,A}','6000'),'entry',jsonb_build_object('kind','INSPECTION','date',dt,'virtual',true,'actualMinutes',6000,'checks','["A"]'::jsonb,'completed','{"A":6000}'::jsonb,'tasks','[]'::jsonb),'id',gen_random_uuid()));
  raise exception 'EXPECTED CHECKLIST REJECTION';
  exception when others then if sqlerrm<>'INCOMPLETE VIRTUAL CHECKLIST' then raise;end if;end;
- perform public.starship_aircraft_maintenance(a||jsonb_build_object('action','append','expectedRevision',1,'snapshot',r->>'snapshot','state',jsonb_set(st,'{baseline,sbModified}','true'),'entry',jsonb_build_object('kind','SB','date',dt,'sb','53-3457','status','YES','note','fixture'),'id',gen_random_uuid()));
+ st:=jsonb_set(jsonb_set(st,'{baseline,lastNominal,A}','6000'),'{baseline,firstA}','false');
+ perform public.starship_aircraft_maintenance(a||jsonb_build_object('action','append','expectedRevision',1,'snapshot',r->>'snapshot','state',st,'entry',jsonb_build_object('kind','INSPECTION','date',dt,'virtual',true,'actualMinutes',6000,'checks','["A"]'::jsonb,'completed','{"A":6000}'::jsonb,'tasks','["A.4","A.7","A.12","A.16","A.26","B.4","B.7","B.12","B.16","B.26","D.5","D.6","D.7","E.3","E.7","E.9","F.2","F.3","F.15","F.18","H.2","H.3","H.18","H.22","K.5","K.12","L.1","L.2","L.3","L.4","L.5","L.6","L.7","L.8","L.9","N.2","N.5"]'::jsonb),'id',gen_random_uuid()));
+ perform public.starship_aircraft_maintenance(a||jsonb_build_object('action','append','expectedRevision',2,'snapshot',r->>'snapshot','state',jsonb_set(st,'{baseline,sbModified}','true'),'entry',jsonb_build_object('kind','SB','date',dt,'sb','53-3457','status','YES','note','fixture'),'id',gen_random_uuid()));
  perform public.starship_logbook_device(jsonb_build_object('action','master-reset-all','secret',repeat('a',64),'generation',0));
  r:=public.starship_aircraft_maintenance(a||'{"action":"read"}');
- if (r->>'performanceGeneration')::int<>1 or (r->>'revision')::int<>2 or (r#>>'{summary,minutes}')::int<>0 then raise exception 'RESET MAINTENANCE HISTORY FAILED';end if;
+ if (r->>'performanceGeneration')::int<>1 or (r->>'revision')::int<>3 or (r#>>'{summary,minutes}')::int<>0 then raise exception 'RESET MAINTENANCE HISTORY FAILED';end if;
 end $$;
 rollback;
