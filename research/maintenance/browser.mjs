@@ -90,7 +90,7 @@ try {
   await amm.getByLabel('CURRENT TOTAL HOURS HH:MM').fill('100:00');
   for(const c of ['A','B','C','D'])await amm.getByLabel('LAST COMPLIED NOMINAL '+c+' HOURS', {exact:false}).fill('0');
   const date=new Date().toISOString().slice(0,10);
-  for(const name of ['LAST C','LAST ALTIMETER/STATIC','LAST TRANSPONDER'])await amm.getByLabel(name,{exact:false}).fill(date);
+  for(const name of ['LAST C','LAST ALTIMETER/STATIC','LAST TRANSPONDER'])await amm.getByLabel(name+' · YYYY-MM-DD',{exact:true}).fill(date);
   await amm.getByLabel('FIRST A AFTER MANUFACTURE PENDING?',{exact:false}).fill('YES');
   await amm.getByLabel('BASELINE SOURCE / RECONCILIATION NOTE').fill('FIXTURE');
   await amm.getByRole('button',{name:'SAVE',exact:true}).click();

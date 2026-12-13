@@ -403,6 +403,7 @@ begin
   -- Reject stale baseline for all new writes except explicit baseline reconciliation.
   if coalesce(p#>>'{state,baseline,generation}','')<>v_gen::text then raise exception 'MAINTENANCE RELOAD REQUIRED';end if;
   if p#>>'{entry,kind}'<>'BASELINE' and coalesce(v_state#>>'{baseline,generation}','')<>v_gen::text then raise exception 'RECONCILE MAINTENANCE BASELINE';end if;
+  perform starship_private.validate_maintenance_transition(v_state,p->'state',p->'entry',v_summary,v_gen);
   insert into starship_private.maintenance_revisions(book,tail,revision,id,state,entry)
   values(v_book,v_tail,v_rev+1,(p->>'id')::uuid,p->'state',p->'entry');
   return jsonb_build_object('saved',true,'performanceGeneration',v_gen,'revision',v_rev+1);

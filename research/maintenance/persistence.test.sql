@@ -30,7 +30,7 @@ begin
  raise exception 'EXPECTED STALE WRITE';
  exception when others then if sqlerrm<>'MAINTENANCE RECORD CHANGED' then raise;end if;end;
  begin
- perform public.starship_aircraft_maintenance(a||jsonb_build_object('action','append','expectedRevision',1,'snapshot',r->>'snapshot','state',jsonb_set(st,'{baseline,lastNominal,A}','6000'),'entry',jsonb_build_object('kind','INSPECTION','date',dt,'virtual',true,'actualMinutes',6000,'checks','["A"]'::jsonb,'completed','{"A":6000}'::jsonb,'tasks','[]'::jsonb),'id',gen_random_uuid()));
+ perform public.starship_aircraft_maintenance(a||jsonb_build_object('action','append','expectedRevision',1,'snapshot',r->>'snapshot','state',jsonb_set(jsonb_set(st,'{baseline,lastNominal,A}','6000'),'{baseline,firstA}','false'),'entry',jsonb_build_object('kind','INSPECTION','date',dt,'virtual',true,'actualMinutes',6000,'checks','["A"]'::jsonb,'completed','{"A":6000}'::jsonb,'tasks','[]'::jsonb),'id',gen_random_uuid()));
  raise exception 'EXPECTED CHECKLIST REJECTION';
  exception when others then if sqlerrm<>'INCOMPLETE VIRTUAL CHECKLIST' then raise;end if;end;
  st:=jsonb_set(jsonb_set(st,'{baseline,lastNominal,A}','6000'),'{baseline,firstA}','false');
