@@ -57,7 +57,8 @@ try{
       assert.equal(g.overflow,false);assert.deepEqual(g.clipping,[]);assert.equal(g.native,0);
     }
     await geometry();
-    await search.fill('');
+    await search.fill('');await search.dispatchEvent('input');
+    assert.equal(await index.locator('#mmel-count').textContent(),'1–6 / 77');
     // Visit every page of the original 77-entry index; no synthetic catalogue rows.
     const keys=[];
     while(true){
