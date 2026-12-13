@@ -32,6 +32,8 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 
 - Extensão autorizada ao F3 LDG com publicação em 13/12/2026. Preservar modelo de pouso, VREF, OEI, anti-ice, gelo normal, perfis gear-up/extension, RWYCC e comandos numerados existentes. CSS limitado ao F3; F4/F6 ainda dependem de autorização específica.
 
+- Extensão autorizada ao F4 MMEL em 13/12/2026, sem autorização de publicação. Preservar catálogo, 77 registros, condições de despacho, referências, navegação, pesquisa e integração com F3. Comandos comuns 44 px; linhas de catálogo uniformes por página/grupo, podendo superar 44 px para leitura integral dos títulos. F6 ainda depende de autorização específica.
+
 ## 4. Persistência, segurança e resets
 
 - Preserve o isolamento de livros privados, dispositivos e matrículas, a autenticação existente, as permissões e a idempotência. Não exponha credenciais, dados privados ou chaves de recuperação; não inclua segredos em commits, testes ou documentação.
