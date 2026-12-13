@@ -106,8 +106,9 @@ try {
   await page.locator('#sl-aircraft-back').click();
   await page.locator('#sl-export').click();await recordGeometry('#logbook-view');await page.locator('#sl-export-back').click();
   await page.locator('#sl-sync').click();await recordGeometry('#logbook-view');
-  await page.locator('#sl-legacy-toggle').click();await recordGeometry('#logbook-view');
-  await page.locator('#sl-legacy-toggle').click();await page.locator('#sl-sync-back').click();
+  // Private paired books intentionally hide the legacy email control.
+  assert.equal(await page.locator('#sl-legacy-toggle').isVisible(),false);
+  await page.locator('#sl-sync-back').click();
   for(const view of ['history','events','flight']){await page.locator('#logbook-view nav [data-view='+view+']').click();await recordGeometry('#logbook-view');}
   await page.keyboard.press('F6');
   assert.ok(await page.locator('[data-flight-point=tod] [data-confirm-point]').isEnabled());
