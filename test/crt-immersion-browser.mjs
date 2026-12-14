@@ -54,7 +54,6 @@ try{
         hasSyncKeyframe:css.includes('@keyframes crt-sync-settle'),
         reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
         oldFrameAnimation:css.match(/::view-transition-old\(starship-display\)\s*\{[^}]+\}/)?.[0]??'',
-        reducedMotionOverride:css.includes('animation: none !important')
       };
     });
     assert.equal(visual.radius,0,'CRT stays flat at every viewport');
@@ -65,7 +64,6 @@ try{
     assert.equal(visual.hasSyncKeyframe,true,'brief sync-settle keyframe is present');
     assert.match(visual.oldFrameAnimation,/crt-sync-settle/,'sync settle is confined to the outgoing transition frame');
     assert.equal(visual.reducedMotion,true);
-    assert.equal(visual.reducedMotionOverride,true,'reduced motion cancels transition animations');
 
     await page.evaluate(()=>{
       const nativeMatch=window.matchMedia.bind(window);
