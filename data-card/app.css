@@ -1131,27 +1131,3 @@ select {
   #performance-view dialog .perf-actions {grid-template-columns:minmax(0,1fr);}
   #sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions){grid-template-columns:minmax(0,1fr);}
 }
-
-/* Classic CRT glass: distort the entire rendered raster. Pointer routing uses
-   the same inverse radial map (k=0.045), leaving DOM layout and data intact. */
-.crt-optics-defs { position:absolute; width:0; height:0; overflow:hidden; pointer-events:none; }
-:is(.app,#startup,dialog[open]) { filter:url(#crt-glass-curve); }
-/* Disabled native controls must not swallow pointer events intended for a
-   displaced neighbouring control; they remain disabled and unfocusable. */
-:is(.app,dialog[open]) :disabled { pointer-events:none; }
-.crt-glass {
-  position:fixed; inset:0; z-index:60; pointer-events:none;
-  background:radial-gradient(ellipse at center, transparent 48%, rgb(0 0 0 / .035) 65%, rgb(0 0 0 / .21) 100%);
-  box-shadow:inset 0 0 clamp(12px,3vmin,34px) rgb(0 0 0 / .18);
-}
-/* Native top-layer dialogs keep their exact controls and contrast. */
-dialog::before {
-  content:''; position:absolute; inset:0; pointer-events:none; z-index:1;
-  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--crt-line-step,3px) - 1px),
-      rgb(0 0 0 / calc(var(--crt-line-strength,.19) * .65)) calc(var(--crt-line-step,3px) - 1px) var(--crt-line-step,3px)),
-    radial-gradient(ellipse at center,transparent 60%,rgb(0 0 0 / .12) 100%);
-}
-@media(forced-colors:active) {
-  .crt-glass, dialog::before { display:none; }
-  :is(.app,#startup,dialog[open]) { filter:none; }
-}

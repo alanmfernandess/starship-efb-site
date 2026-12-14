@@ -1,4 +1,3 @@
-import { crtClick } from './crt-click.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -30,10 +29,10 @@ try{
   await recording.waitFor();
   assert.equal(await recording.locator('[data-record-module=f5][data-record-value=off]').getAttribute('aria-pressed'),'true');
   assert.equal(await recording.locator('[data-record-module=f6][data-record-value=off]').getAttribute('aria-pressed'),'true');
-  await crtClick(recording.locator('[data-record-module=f6][data-record-value=on]'));
-  await crtClick(page.locator('#recording-confirm'));
+  await recording.locator('[data-record-module=f6][data-record-value=on]').click();
+  await page.locator('#recording-confirm').click();
     await page.locator('#pilot-id').fill('123');
-    await crtClick(page.locator('#uplink'));
+    await page.locator('#uplink').click();
     await page.locator('#led.valid').waitFor();
     await page.keyboard.press('F4');
     const mmel=page.locator('#mmel-view'),index=page.locator('#mmel-index'),detail=page.locator('#mmel-detail'),search=page.locator('#mmel-search');
@@ -66,14 +65,14 @@ try{
       await geometry();
       keys.push(...await index.locator('button[data-item]').evaluateAll(es=>es.map(e=>e.dataset.item)));
       if(await page.locator('#mmel-next').isDisabled())break;
-      await crtClick(page.locator('#mmel-next'));
+      await page.locator('#mmel-next').click();
     }
     assert.equal(keys.length,77);assert.equal(new Set(keys).size,77);
-    await crtClick(page.locator('#mmel-prev'));await geometry();
+    await page.locator('#mmel-prev').click();await geometry();
     async function open(query,key){
-      if(await page.locator('#mmel-back').isVisible())await crtClick(page.locator('#mmel-back'));
+      if(await page.locator('#mmel-back').isVisible())await page.locator('#mmel-back').click();
       await search.fill(query);await geometry();
-      await crtClick(index.locator('button[data-item="'+key+'"]'));
+      await index.locator('button[data-item="'+key+'"]').click();
       await detail.waitFor();await geometry();
       assert.ok((await detail.locator('.mmel-source a').getAttribute('href')).includes('be-2000-mmel-rev-0b.pdf#page='));
     }
@@ -81,14 +80,14 @@ try{
     assert.equal(await detail.locator('.mmel-option').count(),2);assert.equal(await detail.locator('.mmel-or').count(),1);
     assert.ok((await detail.locator('.mmel-remarks').first().textContent()).includes('unpressurized flight'));
     await open('Boom Microphones','23-05');
-    await crtClick(detail.locator('button[data-item="23-05(1)"]'));await geometry();
+    await detail.locator('button[data-item="23-05(1)"]').click();await geometry();
     assert.ok((await detail.locator('h2').textContent()).includes('Boom Microphones'));
     await open('GPWS','34-15');
     assert.ok(await detail.locator('.mmel-subitems button').count()>0);
     await open('anti-skid','32-02');
-    await crtClick(page.locator('#mmel-landing'));await page.locator('#landing-view').waitFor();
+    await page.locator('#mmel-landing').click();await page.locator('#landing-view').waitFor();
     await page.keyboard.press('F4');await mmel.waitFor();
-    if(await page.locator('#mmel-back').isVisible())await crtClick(page.locator('#mmel-back'));
+    if(await page.locator('#mmel-back').isVisible())await page.locator('#mmel-back').click();
     await search.fill('ZZZZNOTANITEM');assert.equal(await index.locator('#mmel-count').textContent(),'0 ITEMS');await geometry();
     await search.fill('32-02');await geometry();
     assert.deepEqual(errors,[]);
