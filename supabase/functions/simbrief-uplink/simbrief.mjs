@@ -1,4 +1,5 @@
 import { parseDepartureMetar } from './metar.mjs';
+import { importF6Navlog } from './f6-navlog.mjs';
 import { plannedEnrouteSeconds, projectSimBriefCruise } from './cruise.mjs';
 
 const code = value => typeof value === 'string' && /^[A-Z]{4}$/.test(value.toUpperCase()) ? value.toUpperCase() : null;
@@ -124,6 +125,7 @@ export function parseSimBrief(raw) {
     originIata: iataCode(raw.origin.iata_code),
     destinationIata: iataCode(raw.destination.iata_code),
     alternates: alternateAirports(raw),
+    f6Navlog: importF6Navlog(raw),
     generatedAt: generated,
     zeroFuelWeightLb: bounded(number(raw.weights?.est_zfw) / (['KGS', 'KG'].includes(units) ? 0.45359237 : 1), 1, weightLb),
     registration: /^[A-Z0-9][A-Z0-9-]{0,15}$/.test(text(raw.aircraft?.reg)?.toUpperCase() ?? '')
