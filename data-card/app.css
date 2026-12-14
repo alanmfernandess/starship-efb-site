@@ -1146,3 +1146,20 @@ select {
   #performance-view dialog .perf-actions {grid-template-columns:minmax(0,1fr);}
   #sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions){grid-template-columns:minmax(0,1fr);}
 }
+
+
+/* Gentle CRT glass curvature, restricted to desktop and tablet viewports. */
+.crt-glass { display:none; }
+@media (min-width:600px) and (min-height:600px), (min-width:1000px) {
+  :is(.app,#startup,dialog[open]) { filter:url(#crt-glass-curve); }
+  :is(.app,dialog[open]) :disabled { pointer-events:none; }
+  .crt-glass {
+    display:block;
+    position:fixed; inset:0; z-index:60; pointer-events:none;
+    box-shadow:inset 0 0 clamp(12px,3vmin,34px) rgb(0 0 0 / .18);
+  }
+}
+@media (forced-colors:active) {
+  .crt-glass { display:none; }
+  :is(.app,#startup,dialog[open]) { filter:none; }
+}
