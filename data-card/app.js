@@ -1,3 +1,4 @@
+import { bindCrtPointer } from './crt-pointer.js';
 import { createRecordingMode, bindRecordingControls } from './recording-mode.js';
 import { createAlerts } from './alerts.js';
 import { applyCruiseFactor } from './perf-model.js';
@@ -22,6 +23,7 @@ import { formatRunwayCrosswind, importTakeoffWind, runwayWindDirection } from '.
 const $ = id => document.getElementById(id);
 const form = $('takeoff');
 const alerts = createAlerts($('efb-alert'));
+bindCrtPointer(document);
 bindTerminalKeyboard($('terminal-keyboard'));
 const units = createUnitControls(document.querySelector('main'));
 const recording=createRecordingMode();

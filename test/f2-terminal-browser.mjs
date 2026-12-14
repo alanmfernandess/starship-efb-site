@@ -1,3 +1,4 @@
+import { crtClick } from './crt-click.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -29,10 +30,10 @@ try{
   await recording.waitFor();
   assert.equal(await recording.locator('[data-record-module=f5][data-record-value=off]').getAttribute('aria-pressed'),'true');
   assert.equal(await recording.locator('[data-record-module=f6][data-record-value=off]').getAttribute('aria-pressed'),'true');
-  await recording.locator('[data-record-module=f6][data-record-value=on]').click();
-  await page.locator('#recording-confirm').click();
+  await crtClick(recording.locator('[data-record-module=f6][data-record-value=on]'));
+  await crtClick(page.locator('#recording-confirm'));
     await page.locator('#pilot-id').fill('123');
-    await page.locator('#uplink').click();
+    await crtClick(page.locator('#uplink'));
     await page.locator('#led.valid').waitFor();
     await page.keyboard.press('F2');
     const crz=page.locator('#cruise-view');await crz.waitFor();
@@ -56,7 +57,7 @@ try{
     assert.equal(await page.locator('#rcp-recommendation').textContent(),'RECOMMENDED: RCP');
     assert.equal(await page.locator('#rcp-selected').textContent(),'MNOP');
     const before=await page.locator('#cruise-arrival').textContent();
-    await page.locator('#select-rcp').click();
+    await crtClick(page.locator('#select-rcp'));
     assert.equal(await page.locator('#rcp-selected').textContent(),'RCP');
     assert.equal(await page.locator('#rcp-factor').textContent(),'N/A');
     assert.equal(await page.locator('#rcp-tas').textContent(),'319');
@@ -69,11 +70,11 @@ try{
     assert.equal(await page.locator('#rcp-selected').textContent(),'RCP');
     await page.locator('input[name=cruiseAntiIce][value=off]').evaluate(e=>e.click());
     assert.equal(await page.locator('#rcp-tas').textContent(),'319');
-    await page.locator('#select-mnop').click();
+    await crtClick(page.locator('#select-mnop'));
     assert.equal(await page.locator('#cruise-arrival').textContent(),before);
     await geometry();
     const detail=page.locator('#cruise-detail');
-    if(await detail.isVisible()){await detail.locator('summary').click();await geometry();await detail.locator('summary').click();}
+    if(await detail.isVisible()){await crtClick(detail.locator('summary'));await geometry();await crtClick(detail.locator('summary'));}
     // Fixture-only multi-level table layout: actual mission fixture above tests the calculation path.
     for(const [detailId,bodyId] of [['cruise-detail','cruise-levels'],['rcp-detail','rcp-levels']]){
       await page.evaluate(([detailId,bodyId])=>{

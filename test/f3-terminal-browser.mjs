@@ -1,3 +1,4 @@
+import { crtClick } from './crt-click.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -29,10 +30,10 @@ try{
   await recording.waitFor();
   assert.equal(await recording.locator('[data-record-module=f5][data-record-value=off]').getAttribute('aria-pressed'),'true');
   assert.equal(await recording.locator('[data-record-module=f6][data-record-value=off]').getAttribute('aria-pressed'),'true');
-  await recording.locator('[data-record-module=f6][data-record-value=on]').click();
-  await page.locator('#recording-confirm').click();
+  await crtClick(recording.locator('[data-record-module=f6][data-record-value=on]'));
+  await crtClick(page.locator('#recording-confirm'));
     await page.locator('#pilot-id').fill('123');
-    await page.locator('#uplink').click();
+    await crtClick(page.locator('#uplink'));
     await page.locator('#led.valid').waitFor();
     await page.keyboard.press('F3');
     const ldg=page.locator('#landing-view'),oei=page.locator('#oei-arrival-review');
@@ -59,15 +60,15 @@ try{
       await page.locator('#'+id).fill(value);await page.locator('#'+id).press('Tab');
     }
     async function choose(title,label){
-      await ldg.getByRole('button',{name:title,exact:true}).click();
+      await crtClick(ldg.getByRole('button',{name:title,exact:true}));
       const menu=page.locator('#terminal-options');await menu.waitFor();
-      await menu.locator('[data-option-lines] button').filter({hasText:label}).click();
+      await crtClick(menu.locator('[data-option-lines] button').filter({hasText:label}));
       await menu.waitFor({state:'hidden'});
     }
     await choose('SURFACE','DRY PAVED');await geometry();
     const snapshot=async()=>Object.fromEntries(await Promise.all(['ldg-vref','ldg-distance','ldg-margin','ldg-oei-gradient','oei-chart-speed','oei-estimated-vs','ldg-balked-rate','ldg-balked-gradient'].map(async id=>[id,await page.locator('#'+id).textContent()])));
     assert.notEqual(await page.locator('#ldg-distance').textContent(),'—');
-    await page.locator('#landing-climb summary').click();
+    await crtClick(page.locator('#landing-climb summary'));
     await page.locator('#ldg-ext-height').fill('0');await page.locator('#ldg-ext-height').press('Tab');
     await geometry();
     const before=await snapshot();assert.equal(before['oei-chart-speed'],'112');assert.notEqual(before['ldg-oei-gradient'],'—');assert.notEqual(before['ldg-balked-rate'],'—');
@@ -80,14 +81,14 @@ try{
     for(const id of ['ldg-vref','ldg-distance','ldg-margin','ldg-balked-rate','ldg-balked-gradient'])assert.equal(ice[id],antiIce[id],id);
     await ldg.locator('input[name=landingAntiIce][value=off]').evaluate(e=>e.click());
     assert.equal(await page.locator('#oei-ice-penalty').textContent(),'0.00 PP');assert.deepEqual(await snapshot(),before);
-    await page.locator('#auto-arrival').click();await geometry();
+    await crtClick(page.locator('#auto-arrival'));await geometry();
     await page.locator('#ldg-ret-alt').fill('5500');await page.locator('#ldg-ret-oat').fill('32');await geometry();
     assert.equal(await page.locator('#ldg-oei-gradient').textContent(),before['ldg-oei-gradient']);
-    await page.locator('#auto-arrival').click();
-    await page.locator('#auto-extension').click();await geometry();
+    await crtClick(page.locator('#auto-arrival'));
+    await crtClick(page.locator('#auto-extension'));await geometry();
     await page.locator('#ldg-ext-alt').fill('5500');await page.locator('#ldg-ext-oat').fill('32');await geometry();
     assert.equal(await page.locator('#ldg-balked-rate').textContent(),before['ldg-balked-rate']);
-    await page.locator('#auto-extension').click();
+    await crtClick(page.locator('#auto-extension'));
     await choose('SURFACE','WET');await geometry();
     await choose('RWYCC','5 · GRV/PFC');await geometry();
     await choose('SURFACE','CONTAMINATED');await geometry();
