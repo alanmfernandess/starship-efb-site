@@ -2,6 +2,11 @@ name: CRT immersion candidate (no deploy)
 on:
   push:
     branches: [feature/crt-immersion-effects]
+    paths:
+      - '.github/workflows/crt-immersion-validation.yml'
+      - 'data-card/**'
+      - 'test/**'
+      - 'research/**'
 permissions:
   contents: read
 jobs:
