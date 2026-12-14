@@ -1,6 +1,6 @@
 # Starship EFB — estado vigente e continuidade
 
-Atualizado em 13/12/2026, 22:59 BRT. Este arquivo é o ponto de partida de cada novo chat. As regras vigentes estão em [AGENTS.md](AGENTS.md). O histórico integral anterior foi preservado, sem edição, em [docs/history/PROJECT-STATUS-2026-12-13.md](docs/history/PROJECT-STATUS-2026-12-13.md) e [docs/history/AGENTS-2026-12-13.md](docs/history/AGENTS-2026-12-13.md), copiados dos blobs do commit `241900df6c4b47af47ac34823c058f8c4aff6314`. Consultar o histórico somente para evidências, fontes, justificativas ou investigações específicas; instruções revogadas e pendências já concluídas não prevalecem sobre este estado.
+Atualizado em 14/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo chat. As regras vigentes estão em [AGENTS.md](AGENTS.md). O histórico integral anterior foi preservado, sem edição, em [docs/history/PROJECT-STATUS-2026-12-13.md](docs/history/PROJECT-STATUS-2026-12-13.md) e [docs/history/AGENTS-2026-12-13.md](docs/history/AGENTS-2026-12-13.md), copiados dos blobs do commit `241900df6c4b47af47ac34823c058f8c4aff6314`. Consultar o histórico somente para evidências, fontes, justificativas ou investigações específicas; instruções revogadas e pendências já concluídas não prevalecem sobre este estado.
 
 ## 1. Estado efetivo
 
@@ -51,6 +51,13 @@ Todos os workflows finais acima tiveram SUCCESS; 126/126 testes Node e seis reso
 - A pedido expresso do proprietário, a curvatura e o remapeamento de ponteiro foram removidos, retornando à geometria plana e à interação nativa do runtime original. Permanecem os efeitos de fósforo verde aprovados: halo, scanlines e persistência breve entre módulos. Não reintroduzir curvatura sem nova autorização expressa (regra vigente em AGENTS.md).
 - PR [#11](https://github.com/alanmfernandess/starship-efb-site/pull/11) squash-merged no SHA funcional `a7ce110d342983030e69fca07e72162d47be21f4`. [CI candidata 49195044157](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49195044157) SUCCESS; [Pages 49195257490](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49195257490) SUCCESS no mesmo SHA. Suíte Node e regressões F1–F6/METAR/fósforo passaram; validação plana em seis viewports passou. A tela pública foi aberta após o deploy. Sem teste em dispositivo físico/PWA. Nenhuma alteração de backend, calibrações ou dados.
 
+
+### 2.6 Imersão CRT — candidata aprovada, aguardando autorização de publicação
+
+- O proprietário aprovou em 14/12/2026 o storyboard dos quatro efeitos. A candidata adiciona estabilização de foco/luminosidade no boot aproveitando a janela existente de 3,8–5,8 s; bloom verde localizado em texto luminoso/seleção com núcleo legível; assentamento de sincronismo de até 1 px apenas no quadro antigo de transições, dentro de 240 ms; e bandas estáticas de intensidade suave no raster. O quadro operacional novo, hitboxes, geometria e dados não se movem; sem cintilação contínua. Respeita movimento reduzido e navegadores sem View Transitions.
+- Branch `feature/crt-immersion-effects`, base main `f8b4add32ffca4fc9bf7296910f56fdc17acbb7b`. Alterações funcionais limitadas a `data-card/app.css`; teste browser específico e workflow candidato. Sem mudanças em modelos, calibrações, dados, backend, serviço worker ou Supabase.
+- Estado: implementação candidata montada; CI e revisão de diff pendentes. Não integrar nem publicar até autorização específica do proprietário. Após CI, revisar comportamento e apresentar PR para aprovação de publicação.
+
 ## 3. Funcionalidades e invariantes atuais
 
 | Módulo | Comportamento preservado |
@@ -91,7 +98,7 @@ Todos os workflows finais acima tiveram SUCCESS; 126/126 testes Node e seis reso
 
 ## 5. Retomada e encerramento de chat
 
-Última reconciliação de runtime: SHA publicado `a7ce110d342983030e69fca07e72162d47be21f4`; Pages SUCCESS em `49195257490`; CI candidata SUCCESS em `49195044157`; PR #11 integrada. A documentação segue na `main` e sua atualização não aciona Pages. Sem mudança de Supabase/Edge.
+Último runtime efetivamente publicado: SHA `a7ce110d342983030e69fca07e72162d47be21f4`; Pages SUCCESS em `49195257490`. Candidata subsequente em `feature/crt-immersion-effects`, baseada em `f8b4add32ffca4fc9bf7296910f56fdc17acbb7b`, ainda sem integração/deploy; ver §2.6. Sem mudança de Supabase/Edge.
 
 O ciclo visual F1–F6, a fonte METAR uniforme e os efeitos de fósforo permanecem publicados; a curvatura CRT foi removida e o raster plano original está restaurado em desktop/tablet/celular, com interação nativa. Esta atualização registra o runtime vigente, as validações e a decisão explícita de não reintroduzir curvatura sem nova autorização. A candidata independente de limpeza de avisos continua pendente. As decisões e evidências estão no GitHub, dispensando recuperar este chat para retomar o projeto. Antes de excluir outros chats com fontes únicas, verificar a disponibilidade independente dessas fontes conforme AGENTS.md §10.
 
