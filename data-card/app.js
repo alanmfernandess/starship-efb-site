@@ -474,23 +474,31 @@ const phaseControls = [...document.querySelectorAll('.phase-control')];
 for (const control of phaseControls) {
   control.addEventListener('click', () => {
     if (control.getAttribute('aria-pressed') === 'true') return;
-    const phase = control.dataset.phase;
-    const cruise = phase === 'cruise';
-    $('takeoff-view').hidden = phase !== 'takeoff';
-    $('cruise-view').hidden = !cruise;
-    $('landing-view').hidden = phase !== 'landing';
-    $('mmel-view').hidden = phase !== 'mmel';
-    $('logbook-view').hidden = phase !== 'logbook';
-    $('performance-view').hidden = phase !== 'performance';
-    flightStrip.hidden = phase === 'mmel' || phase === 'logbook';
-    if (phase === 'performance') performance.open();
-    if (phase === 'logbook') logbook.openReport();
-    form.hidden = ['mmel','logbook','performance'].includes(phase);
-    main.scrollTop = 0;
-    for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
-    runwayPlot.render(runwayCourses);
-    oeiReview.showPhase(phase);
-    terminalRedraw.redraw(phase);
+    const updateModule = () => {
+      const phase = control.dataset.phase;
+      const cruise = phase === 'cruise';
+      $('takeoff-view').hidden = phase !== 'takeoff';
+      $('cruise-view').hidden = !cruise;
+      $('landing-view').hidden = phase !== 'landing';
+      $('mmel-view').hidden = phase !== 'mmel';
+      $('logbook-view').hidden = phase !== 'logbook';
+      $('performance-view').hidden = phase !== 'performance';
+      flightStrip.hidden = phase === 'mmel' || phase === 'logbook';
+      if (phase === 'performance') performance.open();
+      if (phase === 'logbook') logbook.openReport();
+      form.hidden = ['mmel','logbook','performance'].includes(phase);
+      main.scrollTop = 0;
+      for (const button of phaseControls) button.setAttribute('aria-pressed', String(button === control));
+      runwayPlot.render(runwayCourses);
+      oeiReview.showPhase(phase);
+      terminalRedraw.redraw(phase);
+
+    };
+    if (typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(updateModule);
+    } else {
+      updateModule();
+    }
   });
 }
 document.addEventListener('keydown', event => {

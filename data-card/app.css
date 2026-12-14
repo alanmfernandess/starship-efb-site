@@ -18,7 +18,7 @@
   --gap: 1ch;
   --target: 44px;
   --inset: 2ch;
-  --phosphor-halo: color-mix(in srgb, var(--beam) 31%, transparent);
+  --phosphor-halo: color-mix(in srgb, var(--beam) 38%, transparent);
   background: var(--tube);
   color: var(--text);
   font: normal 400 var(--cell)/var(--line) "Station Bitmap", "Courier New", monospace;
@@ -57,6 +57,7 @@ main {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  view-transition-name: starship-display;
 }
 
 [hidden] { display: none !important; }
@@ -66,7 +67,7 @@ main {
 }
 sub { vertical-align: baseline; }
 :is(h1,h2,h3,strong,output,input,select,kbd) { color: var(--beam); }
-:is(output, h1) { text-shadow: 0 0 0.38ch var(--phosphor-halo); }
+:is(h1,h2,h3,output) { text-shadow: 0 0 0.42ch var(--phosphor-halo); }
 :is(h1,h2,h3) { font-weight: 400; }
 :is(select,input,button,summary):focus-visible,
 .switches input:focus-visible + span {
@@ -309,7 +310,7 @@ footer {
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--crt-line-step, 3px) - 1px),
       rgb(0 0 0 / var(--crt-line-strength, .19)) calc(var(--crt-line-step, 3px) - 1px) var(--crt-line-step, 3px)),
     repeating-linear-gradient(to right, transparent 0 2px, #0001 2px 3px),
-    radial-gradient(ellipse at center, transparent 59%, #0003 100%);
+    radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .24) 100%);
 }
 .app::after, #startup::after {
   background: linear-gradient(transparent 2%, color-mix(in srgb, var(--beam) 10%, transparent) 80%, transparent 98%) no-repeat;
@@ -321,6 +322,19 @@ footer {
 @keyframes station-sweep {
   from { background-position: 0 -110px; }
   to { background-position: 0 calc(100% + 110px); }
+}
+
+/* A brief outgoing-frame afterglow, isolated to module changes. */
+::view-transition-group(starship-display) { animation-duration: 190ms; }
+::view-transition-old(starship-display) {
+  animation: phosphor-persistence 190ms ease-out both;
+  mix-blend-mode: screen;
+}
+::view-transition-new(starship-display) { animation: none; }
+@keyframes phosphor-persistence {
+  0% { opacity: .42; filter: brightness(1.12) blur(.2px); }
+  48% { opacity: .24; filter: brightness(1.08) blur(.4px); }
+  100% { opacity: 0; filter: brightness(1) blur(.8px); }
 }
 @keyframes station-cursor { 65%, 100% { opacity: .16; } }
 @media (max-width: 840px) {
@@ -343,6 +357,7 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .app::after, #startup::after { display: none; }
   .brand::before { animation: none; }
+  ::view-transition-old(starship-display), ::view-transition-new(starship-display) { animation: none !important; }
 }
 #nadp-title + .control legend {
   position: absolute;
