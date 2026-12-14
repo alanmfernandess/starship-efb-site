@@ -1,0 +1,46 @@
+name: CRT curvature candidate (no deploy)
+on:
+  push:
+    branches: [feature/crt-gentle-desktop-tablet]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: find data-card -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: node --test research/dual-regime/*.test.mjs test/*.test.mjs research/rcp/*.test.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [f1-terminal-browser, f2-terminal-browser, f3-terminal-browser, f4-terminal-browser, f5-f6-terminal-browser, metar-font-browser, crt-curvature-browser]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node test/${{ matrix.script }}.mjs
+  webkit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps webkit
+      - run: CRT_BROWSER=webkit node test/crt-curvature-browser.mjs
