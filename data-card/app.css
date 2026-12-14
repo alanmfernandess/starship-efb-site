@@ -1149,7 +1149,7 @@ select {
 
 
 /* Gentle CRT glass curvature, restricted to desktop and tablet viewports. */
-.crt-glass { display:none; }
+.crt-glass { display:none; pointer-events:none; }
 @media (min-width:600px) and (min-height:600px), (min-width:1000px) {
   :is(.app,#startup,dialog[open]) { filter:url(#crt-glass-curve); }
   :is(.app,dialog[open]) :disabled { pointer-events:none; }
