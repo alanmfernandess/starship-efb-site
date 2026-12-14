@@ -6,7 +6,7 @@ import { sourcePoint } from './crt-geometry.js';
 export function bindCrtPointer(document) {
   const win=document.defaultView;
   const selector='button,input,textarea,select,a,summary,[data-alert-link],label';
-  let press=null;
+  let press=null, suppressTouchClick=null;
   function owner(element) {
     const e=element?.closest?.(selector);
     return e?.matches('label')?(e.control||e):e||null;
@@ -52,21 +52,36 @@ export function bindCrtPointer(document) {
   }
   win.addEventListener('pointerdown',event=>{
     if(!event.isTrusted||!event.isPrimary||event.button!==0)return;
+    suppressTouchClick=null;
     const r=resolve(event);
-    press=r?{surface:r.surface,action:r.action,id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+    press=r?{surface:r.surface,action:r.action,id:event.pointerId,x:event.clientX,y:event.clientY,retargeted:r.action!==r.original}:null;
     if(r)forwardPointer(event,r);
   },true);
   win.addEventListener('pointerup',event=>{
     if(!event.isTrusted||!event.isPrimary||event.button!==0)return;
     const r=resolve(event);
     if(r)forwardPointer(event,r);
-    if(press?.id===event.pointerId&&(Math.hypot(event.clientX-press.x,event.clientY-press.y)>12||r?.action!==press.action||r?.surface!==press.surface))press.invalid=true;
+    if(press?.id!==event.pointerId)return;
+    if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>12||r?.action!==press.action||r?.surface!==press.surface)press.invalid=true;
+    // WebKit may omit its compatibility click when a displaced touch's
+    // pointerdown was cancelled. Deliver that activation once at pointerup.
+    if(event.pointerType==='touch'&&(press.retargeted||r?.action!==r?.original)){
+      suppressTouchClick={x:event.clientX,y:event.clientY,until:win.performance.now()+750};
+      if(!press.invalid&&r?.action&&!r.action.matches(':disabled')&&!r.action.matches('[data-keyboard]')&&r.node?.isConnected){
+        r.node.dispatchEvent(new win.MouseEvent('click',{...init(event,r.p),detail:1}));
+      }
+      press=null;
+    }
   },true);
   win.addEventListener('pointercancel',event=>{
     if(event.isTrusted&&press?.id===event.pointerId)press.invalid=true;
   },true);
   win.addEventListener('click',event=>{
-    if(!event.isTrusted||event.detail===0||event.button!==0)return;
+    if(!event.isTrusted)return;
+    if(suppressTouchClick&&win.performance.now()<=suppressTouchClick.until&&Math.hypot(event.clientX-suppressTouchClick.x,event.clientY-suppressTouchClick.y)<24){
+      suppressTouchClick=null;stop(event);return;
+    }
+    if(event.detail===0||event.button!==0)return;
     const r=resolve(event),down=press;press=null;
     if(down&&(down.invalid||r?.surface!==down.surface||r?.action!==down.action)){stop(event);return;}
     if(!r||r.action===r.original)return;
