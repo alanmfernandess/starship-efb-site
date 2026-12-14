@@ -18,7 +18,8 @@
   --gap: 1ch;
   --target: 44px;
   --inset: 2ch;
-  --phosphor-halo: color-mix(in srgb, var(--beam) 38%, transparent);
+  --phosphor-halo: color-mix(in srgb, var(--beam) 56%, transparent);
+  --phosphor-bloom: color-mix(in srgb, var(--beam) 24%, transparent);
   background: var(--tube);
   color: var(--text);
   font: normal 400 var(--cell)/var(--line) "Station Bitmap", "Courier New", monospace;
@@ -67,7 +68,7 @@ main {
 }
 sub { vertical-align: baseline; }
 :is(h1,h2,h3,strong,output,input,select,kbd) { color: var(--beam); }
-:is(h1,h2,h3,output) { text-shadow: 0 0 0.42ch var(--phosphor-halo); }
+:is(h1,h2,h3,output) { text-shadow: 0 0 0.42ch var(--phosphor-halo), 0 0 0.9ch var(--phosphor-bloom); }
 :is(h1,h2,h3) { font-weight: 400; }
 :is(select,input,button,summary):focus-visible,
 .switches input:focus-visible + span {
@@ -136,6 +137,7 @@ button:disabled { opacity: .55; cursor: wait; }
   text-shadow: none;
 }
 .phase-control[aria-pressed="true"] kbd { color: inherit; }
+.phase-control[aria-pressed="true"] { box-shadow: 0 0 0.7ch color-mix(in srgb, var(--beam) 24%, transparent); }
 .uplink-form {
   grid-area: uplink;
   display: grid;
@@ -309,6 +311,7 @@ footer {
 .app::before, #startup::before {
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--crt-line-step, 3px) - 1px),
       rgb(0 0 0 / var(--crt-line-strength, .19)) calc(var(--crt-line-step, 3px) - 1px) var(--crt-line-step, 3px)),
+    repeating-linear-gradient(to bottom, transparent 0 20px, rgb(0 0 0 / .055) 20px 22px, transparent 22px 44px),
     repeating-linear-gradient(to right, transparent 0 2px, #0001 2px 3px),
     radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .24) 100%);
 }
@@ -325,16 +328,21 @@ footer {
 }
 
 /* A brief outgoing-frame afterglow, isolated to module changes. */
-::view-transition-group(starship-display) { animation-duration: 190ms; }
+::view-transition-group(starship-display) { animation-duration: 240ms; }
 ::view-transition-old(starship-display) {
-  animation: phosphor-persistence 190ms ease-out both;
+  animation: phosphor-persistence 240ms ease-out both, crt-sync-settle 130ms ease-out both;
   mix-blend-mode: screen;
 }
 ::view-transition-new(starship-display) { animation: none; }
 @keyframes phosphor-persistence {
-  0% { opacity: .42; filter: brightness(1.12) blur(.2px); }
-  48% { opacity: .24; filter: brightness(1.08) blur(.4px); }
+  0% { opacity: .46; filter: brightness(1.12) blur(.2px); }
+  42% { opacity: .25; filter: brightness(1.08) blur(.4px); }
   100% { opacity: 0; filter: brightness(1) blur(.8px); }
+}
+@keyframes crt-sync-settle {
+  0% { transform: translateX(1px); }
+  40% { transform: translateX(-.4px); }
+  100% { transform: translateX(0); }
 }
 @keyframes station-cursor { 65%, 100% { opacity: .16; } }
 @media (max-width: 840px) {
@@ -568,25 +576,25 @@ select {
   padding: max(14px, env(safe-area-inset-top)) max(2ch, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left));
   background: radial-gradient(ellipse at 47% 45%,var(--field),var(--tube) 85%); }
 @keyframes startup-warm {
-  0% { opacity:0; filter:brightness(.15); }
-  35% { opacity:.05; filter:brightness(.28); }
-  65% { opacity:.35; filter:brightness(.65); }
-  100% { opacity:1; filter:brightness(1); }
+  0% { opacity:0; filter:brightness(.15) blur(1.4px); }
+  35% { opacity:.05; filter:brightness(.28) blur(1px); }
+  65% { opacity:.35; filter:brightness(.65) blur(.45px); }
+  100% { opacity:1; filter:brightness(1) blur(0); }
 }
 .startup-inner { width:min(100%,1024px); min-height:100%; display:grid; grid-template-rows:minmax(min-content,1fr) auto; animation:startup-warm var(--startup-warm, 4800ms) ease-in both; }
 #startup-diagnostics { padding-top:clamp(12px,5vh,44px); }
 #startup-terminal { margin:0; min-height:0; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere;
-  text-shadow:0 0 5px color-mix(in srgb,var(--beam) 27%,transparent); }
+  text-shadow:0 0 6px color-mix(in srgb,var(--beam) 38%,transparent), 0 0 12px var(--phosphor-bloom); }
 .startup-cursor { display:inline-block; width:.65em; height:.13em; background:var(--beam);
   animation:station-cursor 1s steps(1,end) infinite; }
 #startup-presentation { min-height:210px; display:grid; grid-template-rows:minmax(0,1fr) auto auto; }
 .startup-stage { position:relative; display:grid; place-items:center; min-height:0; overflow:hidden;
-  filter:drop-shadow(2px 0 0 color-mix(in srgb,var(--beam) 23%,transparent)) drop-shadow(0 0 7px var(--rule)); }
+  filter:drop-shadow(2px 0 0 color-mix(in srgb,var(--beam) 34%,transparent)) drop-shadow(0 0 9px var(--rule)) drop-shadow(0 0 16px var(--phosphor-bloom)); }
 #startup-mark { width:min(98%,155svh); clip-path:inset(0 0 100% 0); }
 .startup-label,.startup-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .startup-footer [data-utc-clock] { margin-inline-start:auto; }
 .startup-progress { height:4px; margin:8px 0 12px; background:color-mix(in srgb,var(--beam) 20%, var(--tube)); }
-.startup-progress span { display:block; height:100%; width:0; background:var(--beam); box-shadow:0 0 7px var(--beam); }
+.startup-progress span { display:block; height:100%; width:0; background:var(--beam); box-shadow:0 0 8px var(--beam), 0 0 14px var(--phosphor-halo); }
 @media (max-width:470px) { .phase-control { font-size:var(--cell); } }
 @media (max-height: 350px) and (max-width: 610px) {
   .app > footer { position: sticky; bottom: 0; z-index: 3; background: var(--tube); }
