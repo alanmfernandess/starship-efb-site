@@ -67,7 +67,7 @@ Todos os workflows finais acima tiveram SUCCESS; 126/126 testes Node e seis reso
 
 ## 5. Retomada e encerramento de chat
 
-Última reconciliação antes desta atualização documental: HEAD funcional e runtime publicado `48860539099bb06640b8431b460ce97c538212a4`; Pages SUCCESS em `49184186437`; CI de restauração SUCCESS em `49184007124`. Nenhuma alteração de runtime, Supabase ou Edge foi feita neste ciclo de continuidade. A atualização documental subsequente deve registrar seu próprio SHA como HEAD documental, sem confundi-lo com o SHA funcional publicado.
+Última reconciliação antes desta atualização documental: HEAD funcional e runtime publicado `48860539099bb06640b8431b460ce97c538212a4`; Pages SUCCESS em `49184186437`; CI de restauração SUCCESS em `49184007124`. Nenhuma alteração de runtime, Supabase ou Edge foi feita neste ciclo de continuidade. A documentação vigente permanece na `main`; confirme seu HEAD diretamente e mantenha-o separado do SHA funcional publicado.
 
 O ciclo visual F1–F6 e a uniformização global da fonte METAR foram concluídos e publicados. Esta atualização documental registra o runtime publicado e mantém a candidata independente de limpeza de avisos pendente, preservando os documentos históricos. As decisões deste ciclo e as evidências de CI/deploy estão no GitHub; não é necessário recuperar a conversa para retomar o trabalho. Não se presume que anexos de conversas históricas estejam preservados fora delas: antes de apagar outros chats que contenham fontes únicas, verificar a disponibilidade independente dessas fontes conforme AGENTS.md §10.
 
