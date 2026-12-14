@@ -1,4 +1,3 @@
-import { crtClick } from './crt-click.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -30,10 +29,10 @@ try{
   await recording.waitFor();
   assert.equal(await recording.locator('[data-record-module=f5][data-record-value=off]').getAttribute('aria-pressed'),'true');
   assert.equal(await recording.locator('[data-record-module=f6][data-record-value=off]').getAttribute('aria-pressed'),'true');
-  await crtClick(recording.locator('[data-record-module=f6][data-record-value=on]'));
-  await crtClick(page.locator('#recording-confirm'));
+  await recording.locator('[data-record-module=f6][data-record-value=on]').click();
+  await page.locator('#recording-confirm').click();
     await page.locator('#pilot-id').fill('123');
-    await crtClick(page.locator('#uplink'));
+    await page.locator('#uplink').click();
     await page.locator('#led.valid').waitFor();
     await page.keyboard.press('F1');
     const to=page.locator('#takeoff-view'),oei=page.locator('#oei-departure-review');
@@ -69,13 +68,13 @@ try{
       await to.locator('input[name='+name+'][value='+selected+']').evaluate(e=>e.click());
     }
     assert.deepEqual(await snapshot(),before);
-    for(const step of await oei.locator('[data-step]').all()){await crtClick(step);await geometry();}
-    await crtClick(oei.getByRole('button',{name:'OBSTACLE',exact:true}));
+    for(const step of await oei.locator('[data-step]').all()){await step.click();await geometry();}
+    await oei.getByRole('button',{name:'OBSTACLE',exact:true}).click();
     await page.locator('#obstacle-height').fill('100');await page.locator('#obstacle-distance').fill('8000');
     await geometry();
-    await crtClick(oei.getByRole('button',{name:'CEILING',exact:true}));
+    await oei.getByRole('button',{name:'CEILING',exact:true}).click();
     await page.locator('#ceiling-oat').fill('-10');await geometry();
-    await crtClick(oei.getByRole('button',{name:'FLIGHT PATH',exact:true}));
+    await oei.getByRole('button',{name:'FLIGHT PATH',exact:true}).click();
     await geometry();
     assert.deepEqual(await snapshot(),before);
     await page.keyboard.press('F3');await page.locator('#landing-view').waitFor();assert.equal(await oei.isVisible(),false);

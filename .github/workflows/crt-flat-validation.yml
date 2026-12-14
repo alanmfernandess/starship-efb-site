@@ -1,7 +1,7 @@
-name: CRT curvature candidate (no deploy)
+name: Flat CRT restoration candidate (no deploy)
 on:
   push:
-    branches: [feature/crt-gentle-desktop-tablet]
+    branches: [feature/restore-flat-crt]
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [f1-terminal-browser, f2-terminal-browser, f3-terminal-browser, f4-terminal-browser, f5-f6-terminal-browser, metar-font-browser, crt-curvature-browser]
+        script: [f1-terminal-browser, f2-terminal-browser, f3-terminal-browser, f4-terminal-browser, f5-f6-terminal-browser, metar-font-browser, crt-phosphor-browser, crt-flat-browser]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -32,15 +32,3 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node test/${{ matrix.script }}.mjs
-  webkit:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm install --no-save --no-package-lock playwright@1.51.1
-      - run: npx playwright install --with-deps webkit
-      - run: CRT_BROWSER=webkit node test/crt-curvature-browser.mjs
