@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classifyF6Leg,createF6LegProjector} from '../data-card/f6-leg-performance.js';
+import {classifyF6Leg,createF6LegProjector,LEVEL_OFF_CRUISE_PROFILE} from '../data-card/f6-leg-performance.js';
 import {createFuelBaseline,forecastFuel} from '../data-card/f6-fuel-tracking.js';
 import {CLIMB_CHART_PROFILE,climbChart,descentChart} from '../data-card/f6-phase-charts.js';
 import {projectSimBriefCruise} from '../data-card/cruise.js';
@@ -103,4 +103,42 @@ test('climb with unknown profile, missing OAT or quarantined low region remains 
   assert.equal(make('RCP',pts,p).rows[1].reason,'CLIMB_WEIGHT_GUIDES_OCCLUDED');
   assert.equal(make('RCP',pts,createF6LegProjector(baseOptions)).rows[1].reason,'CLIMB_PROFILE_UNCONFIRMED');
   assert.equal(make('RCP',route({...pts[0],oatC:null},pts[1]),p).rows[1].reason,'CLIMB_OAT_UNAVAILABLE');
+});
+
+test('explicit nominal level-off profile reuses selected cruise evaluator but preserves phase',()=>{
+  const p=createF6LegProjector({...baseOptions,levelOffProfileForLeg:()=>LEVEL_OFF_CRUISE_PROFILE});
+  for(const regime of ['MNOP','RCP'])for(const stage of ['CLB','DSC'])for(const antiIce of ['off','on']){
+    const project=createF6LegProjector({...baseOptions,antiIce,levelOffProfileForLeg:()=>LEVEL_OFF_CRUISE_PROFILE});
+    const from={...cruisePoint,stage},to={...from,distanceNm:12,timeLegSeconds:9999};
+    const leg={from,to,regime,startFuelLb:2400};
+    const x=project(leg),y=project({...leg,to:{...to,stage:'CRZ'}});
+    assert.equal(x.phase,stage==='CLB'?'CLIMB_LEVEL_OFF':'DESCENT_LEVEL_OFF');
+    assert.equal(x.status,'AVAILABLE',x.reason);near(x.burnLb,y.burnLb);near(x.timeMinutes,y.timeMinutes);
+    assert.ok(x.burnLb>0);
+    near(x.burnLb,project({...leg,to:{...to,timeLegSeconds:1}}).burnLb);
+    assert.equal(createF6LegProjector(baseOptions)(leg).reason,'LEVEL_OFF_PROFILE_UNAVAILABLE');
+    assert.equal(p({...leg,to:{...to,windKt:null}}).burnLb,null);
+  }
+});
+test('level-off confirmation is not a domain override or confirmation of terminal/vertical phases',()=>{
+  const p=createF6LegProjector({...baseOptions,levelOffProfileForLeg:()=>LEVEL_OFF_CRUISE_PROFILE});
+  const leg=(from,to,regime='RCP')=>p({from,to,regime,startFuelLb:2400});
+  const gap={...cruisePoint,stage:'CLB',altitudeFt:11000};
+  assert.equal(leg(gap,gap).reason,'TRANSITION_UNRESOLVED');
+  const outside={...cruisePoint,stage:'DSC',altitudeFt:42000};
+  assert.equal(leg(outside,outside,'MNOP').burnLb,null);
+  const from={...cruisePoint,stage:'CLB'};
+  assert.equal(leg(from,{...from,altitudeFt:31000}).reason,'CLIMB_PROFILE_UNCONFIRMED');
+  assert.equal(leg(from,{...from,stage:'APP'}).reason,'TERMINAL_FUEL_MODEL_UNAVAILABLE');
+  assert.equal(createF6LegProjector({...baseOptions,levelOffProfileForLeg:()=>true})({from,to:from,regime:'MNOP',startFuelLb:2400}).reason,'LEVEL_OFF_PROFILE_UNAVAILABLE');
+  assert.throws(()=>createF6LegProjector({...baseOptions,levelOffProfileForLeg:null}),/INVALID PROFILE RESOLVER/);
+});
+test('level-off after latest actual allows forward projection without changing immutable baseline',()=>{
+  const pts=route({...cruisePoint,stage:'CLB'},{...cruisePoint,stage:'CLB',distanceNm:12},{...cruisePoint,stage:'CRZ',distanceNm:30});
+  for(const regime of ['MNOP','RCP']){
+    const p=createF6LegProjector({...baseOptions,levelOffProfileForLeg:()=>LEVEL_OFF_CRUISE_PROFILE});
+    const b=make(regime,pts,p,null),f=forecastFuel(b,new Map([[0,2400]]),p);
+    assert.ok(f[1].pfobLb<2400);assert.ok(f[2].pfobLb<f[1].pfobLb);
+    assert.ok(b.rows.every(x=>x.efobLb===null));assert.ok(f.every(x=>x.efobLb===null));
+  }
 });
