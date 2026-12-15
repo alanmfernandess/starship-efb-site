@@ -103,8 +103,8 @@ begin
     if r->>'status' is distinct from 'AVAILABLE' or n not between 1 and 1000
       or raw->>'status' is distinct from 'AVAILABLE' or jsonb_typeof(raw->'points') is distinct from 'array'
       or jsonb_array_length(raw->'points')<>n
-      or r->>'origin' is distinct from case when k='MAIN' then input->>'origin' else input->>'destination' end
-      or r->>'destination' is distinct from case when k='MAIN' then input->>'destination' else raw->>'destination' end
+      or r->>'origin' is distinct from (case when k='MAIN' then input->>'origin' else input->>'destination' end)
+      or r->>'destination' is distinct from (case when k='MAIN' then input->>'destination' else raw->>'destination' end)
       or coalesce(r->>'modelVersion','') not in ('f6-leg-v1','f6-hybrid-v1','f6-diversion-v1')
       or jsonb_typeof(r->'actuals') is distinct from 'array' then raise exception 'INVALID AVAILABLE ROUTE';end if;
     prev:=null;
