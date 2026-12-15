@@ -1177,3 +1177,56 @@ select {
 #sl-flight-records-dialog nav.perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
 #sl-flight-records-dialog #perf-new,#sl-flight-records-dialog #perf-apply{display:none!important;}
 @media(max-width:350px){#sl-flight-records-dialog nav.perf-actions{grid-template-columns:minmax(0,1fr);}}
+
+/* Unified CRT panel organization — visual only, existing controls and models unchanged. */
+:root { --panel-gap: 8px; --panel-inset: 8px; }
+
+/* Frame existing operational groups without introducing new DOM or interaction. */
+.app :is(#takeoff-view,#cruise-view,#landing-view) :is(.phase-card,.panel,.disclosure),
+.app #mmel-view :is(#mmel-index,#mmel-detail),
+.app #logbook-view :is(.log-flight,.log-index,.log-content>.log-detail,#sl-aircraft-panel,#sl-maintenance-page,#sl-sync-page,#sl-export-page,#sl-note-page),
+.app #performance-view :is(.perf-header,.wp-route,[aria-label="Waypoint planning regime"],[aria-label="Waypoint planning anti-ice"],[aria-label="F6 recording"]),
+.app #logbook-view [aria-label="F5 recording"],
+.app #sl-flight-records-dialog :is(nav.perf-actions,[data-perf-screen]){
+  outline: 1px solid var(--rule);
+  outline-offset: 2px;
+  min-width: 0;
+}
+.app :is(#takeoff-view,#cruise-view,#landing-view) :is(.phase-card,.panel,.disclosure){
+  margin-block: var(--panel-gap);
+}
+.app :is(#takeoff-view,#cruise-view,#landing-view) :is(.card-heading,.panel>h2,.disclosure>summary){
+  color:var(--beam);
+  border-bottom:1px solid var(--rule);
+}
+.app :is(#takeoff-view,#cruise-view,#landing-view) .disclosure:not([open])>summary{border-bottom:0;}
+.app :is(#takeoff-view,#cruise-view,#landing-view) :is(.card-row,.metric)>dd{
+  text-align:right;
+}
+.app #cruise-view .rcp-comparison>table :is(th,td):not(:first-child){text-align:right;}
+.app #mmel-view .mmel-layout{row-gap:16px;}
+.app #logbook-view .log-flight{margin-block:var(--panel-gap);}
+.app #logbook-view .log-content{row-gap:16px;}
+.app #performance-view .wp-route{margin-block:16px;}
+.app #performance-view #wp-editor{margin-block:16px;}
+.app #performance-view .wp-route>h4{padding-block:var(--panel-gap);border-bottom:1px solid var(--rule);}
+.app #performance-view .wp-route>dl{border-top:1px solid var(--rule);margin-top:var(--panel-gap);}
+.app #performance-view .wp-head{color:var(--beam);}
+.app #performance-view .wp-row>span:not(:first-child){text-align:right;}
+.app #sl-flight-records-dialog [data-perf-screen]{margin-block:16px;}
+/* Use the available desktop width; preserve the tested compact layouts. */
+@media(min-width:1280px){
+  .app #cruise-view{grid-template:'primary details' auto / minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;}
+  .app #cruise-view .cruise-card .card-body{grid-template-columns:minmax(0,1fr);gap:0;}
+  .app #cruise-view .cruise-meta{grid-template-columns:minmax(0,1fr);}
+  .app :is(#takeoff-view,#cruise-view,#landing-view) :is(.phase-card,.panel,.disclosure),
+  .app #mmel-view :is(#mmel-index,#mmel-detail),
+  .app #logbook-view :is(.log-flight,.log-index,.log-content>.log-detail,#sl-aircraft-panel,#sl-maintenance-page),
+  .app #performance-view .wp-route{padding:var(--panel-inset);}
+  .app #performance-view #wp-content{display:grid;gap:var(--panel-gap);}
+}
+/* On narrow viewports keep the existing control widths and label wraps. */
+@media(max-width:650px){
+  .app #mmel-view #mmel-detail{margin-block:16px;}
+  .app #logbook-view .log-content{gap:16px;}
+}
