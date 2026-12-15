@@ -1,0 +1,58 @@
+name: F6 historical Supabase integration (isolated only)
+on:
+  push:
+    branches: [feature/f6-automatic-initial-anchor]
+    paths:
+      - 'supabase/drafts/f6_history_v1.sql'
+      - 'test/f6-history-supabase.mjs'
+      - '.github/workflows/f6-history-supabase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Start disposable stack with reviewed migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/f6-history-local"
+          cd "$RUNNER_TEMP/f6-history-local"
+          supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          supabase start
+      - name: Test candidate via local Data API
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/f6-history-local"
+          set -a
+          source <(supabase status -o env)
+          set +a
+          case "$DB_URL" in postgresql://*@127.0.0.1:*/*|postgresql://*@localhost:*/*) ;; *) echo 'Non-local database refused'; exit 1;; esac
+          case "$API_URL" in http://127.0.0.1:*|http://localhost:*) ;; *) echo 'Non-local API refused'; exit 1;; esac
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/drafts/f6_history_v1.sql"
+          supabase db advisors --help
+          supabase db advisors --local
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema'"
+          cd "$GITHUB_WORKSPACE"
+          node test/f6-history-supabase.mjs
+      - name: Stop disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/f6-history-local" ]; then
+            cd "$RUNNER_TEMP/f6-history-local"
+            supabase stop --no-backup
+          fi
