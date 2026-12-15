@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true});
 try {
- for(const viewport of [{width:1100,height:930},{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1024,height:768},{width:320,height:568}]){
+ for(const viewport of [{width:1440,height:900},{width:1100,height:930},{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1024,height:768},{width:320,height:568}]){
   const context=await browser.newContext({viewport,reducedMotion:'reduce',serviceWorkers:'block'});
   await context.addInitScript(()=>localStorage.setItem('starship.efb.logbook.sync.v1',JSON.stringify({book:'fixture',deviceKey:'a'.repeat(64),generation:0,performanceGeneration:0})));
   const page=await context.newPage(),errors=[],saved=[];
