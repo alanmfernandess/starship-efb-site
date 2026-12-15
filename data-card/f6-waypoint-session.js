@@ -33,6 +33,7 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
   const legacy={...data.f6Navlog,origin:data.origin,destination:data.destination,routeKind:'MAIN'};
   const sources={MAIN:modern?data.f6Routes.main:legacy,ALTERNATE:modern?data.f6Routes.alternate:null};
   const routes=new Map();
+  let basisLocked=false;
   for(const kind of kinds){
     const raw=sources[kind],origin=kind==='MAIN'?data.origin:data.destination;
     if(raw?.schema!=='F6_NAVLOG_V1'||raw.status!=='AVAILABLE'){
@@ -57,12 +58,12 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     const diversion=kind==='ALTERNATE'&&options.diversion!=null?Object.freeze({...options.diversion}):null;
     if(diversion&&fuel!=null)throw Error('DIVERSION CONFLICTS WITH MANUAL FIRST FIX FOB');
     const main=routes.get('MAIN');
-    const declaredFor=startFuelLb=>diversion?{
+    const declaredFor=(startFuelLb,connection)=>connection?{
       source:'EXPERIMENTAL_DIVERSION_CONNECTOR',routeId,sequence:0,fixIdent:points[0].ident,
-      connector:{confirmation:diversion,from:main?.plan?.baseline.points.at(-1),origin,
+      connector:{confirmation:connection,from:main?.plan?.baseline.points.at(-1),origin,
         fieldElevationFt:main?.destinationElevationFt,startFuelLb}
     }:fuel==null?automatic:{source:'MANUAL_PLANNED_AT_FIX',routeId,sequence:0,fixIdent:points[0].ident,fuel,unit:'LB'};
-    const makePlan=startFuelLb=>createF6FuelPlan(points,{routeId,regime,modelVersion:'f6-leg-v1',declared:declaredFor(startFuelLb),
+    const makePlan=(startFuelLb,connection=diversion)=>createF6FuelPlan(points,{routeId,regime,modelVersion:'f6-leg-v1',declared:declaredFor(startFuelLb,connection),
       zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce,experimentalInitialClimb:kind==='MAIN'&&fuel==null,
       destination:raw.destination,destinationElevationFt:raw.destinationElevationFt,
       climbProfileForLeg:({to})=>climb.has(to.sequence)?CLIMB_CHART_PROFILE:null,
@@ -71,7 +72,7 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     const plan=makePlan(main?.plan?.baseline.rows.at(-1).efobLb);
     if(fuel!=null&&plan.anchor.status!=='AVAILABLE')throw Error(plan.anchor.reason);
     routes.set(kind,{status:'AVAILABLE',origin,destination:raw.destination,destinationElevationFt:raw.destinationElevationFt,
-      plan,makePlan,diversion,actuals:new Map()});
+      plan,makePlan,diversion,diversionPlan:diversion?plan:null,everMeasured:false,actuals:new Map()});
   }
   function snapshot(kind){
     if(!kinds.includes(kind))throw Error('INVALID ROUTE KIND');
@@ -81,9 +82,9 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     // recompute its forecast from the latest MAIN PFOB through the connector.
     // Once alternate actuals exist they dominate forward prediction, not main.
     const main=routes.get('MAIN');
-    const active=r.diversion?r.makePlan(main?.plan?.forecast(main.actuals).at(-1).pfobLb):r.plan;
+    const active=r.diversion?r.makePlan(main?.plan?.forecast(main.actuals).at(-1).pfobLb,r.diversion):r.plan;
     const plannedRows=r.plan.forecast(r.actuals);
-    const forecastRows=r.diversion&&r.actuals.size>0?plannedRows:active.forecast(r.actuals);
+    const forecastRows=r.diversion&&r.actuals.size>0?(r.diversionPlan??r.plan).forecast(r.actuals):active.forecast(r.actuals);
     const rows=plannedRows.map((row,i)=>{
       const forecast=forecastRows[i];
       row={...row,pfobLb:forecast.pfobLb,forecastBurnLb:forecast.forecastBurnLb,
@@ -115,7 +116,37 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     if(!Number.isInteger(sequence)||sequence<0||sequence>=r.plan.baseline.points.length)throw Error('INVALID FIX');
     r.plan.forecast(candidate); // validate all actuals before committing.
     r.actuals=candidate;
+    if(fuelLb!==null){basisLocked=true;r.everMeasured=true;}
     return snapshot(kind);
   }
-  return Object.freeze({flightId,regime,antiIce,snapshot,setActual});
+  function candidateDiversion(confirmation){
+    const main=routes.get('MAIN'),alt=routes.get('ALTERNATE');
+    if(main.status!=='AVAILABLE'||alt.status!=='AVAILABLE')throw Error('DIVERSION ROUTE UNAVAILABLE');
+    if(alt.diversion)throw Error('DIVERSION ALREADY ACTIVE');
+    if(alt.everMeasured)throw Error('ALTERNATE AFOB ALREADY RECORDED');
+    if(alt.plan.anchor.source==='MANUAL_PLANNED_AT_FIX')throw Error('CLEAR MANUAL ALTERNATE PLAN FOB FIRST');
+    const config=Object.freeze({...confirmation});
+    const current=main.plan.forecast(main.actuals).at(-1).pfobLb;
+    const forecast=alt.makePlan(current,config);
+    if(forecast.anchor.status!=='AVAILABLE')throw Error(forecast.anchor.reason);
+    const forecastRows=forecast.forecast(new Map());
+    const touchdown=experimentalTouchdown({last:forecast.baseline.points.at(-1),destination:alt.destination,
+      destinationElevationFt:alt.destinationElevationFt,startFuelLb:forecastRows.at(-1).pfobLb,zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce});
+    return {alt,config,forecast,touchdown};
+  }
+  function previewDiversion(confirmation){
+    const {forecast,touchdown}=candidateDiversion(confirmation);
+    return Object.freeze({anchor:forecast.anchor,touchdown});
+  }
+  function activateDiversion(confirmation){
+    const {alt,config,forecast}=candidateDiversion(confirmation);
+    const main=routes.get('MAIN');
+    // Before any measurement a linked plan may become the reference. After
+    // the first measurement (even if cleared), leave ALL EFOB rows untouched.
+    const nextPlan=basisLocked?alt.plan:alt.makePlan(main.plan.baseline.rows.at(-1).efobLb,config);
+    alt.plan=nextPlan;alt.diversion=config;alt.diversionPlan=forecast;
+    basisLocked=true; // lock scenario as well; no destructive reconstruction.
+    return snapshot('ALTERNATE');
+  }
+  return Object.freeze({flightId,regime,antiIce,snapshot,setActual,previewDiversion,activateDiversion});
 }

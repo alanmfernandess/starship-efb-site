@@ -73,3 +73,39 @@ test('absent planned main fuel may recover alternate forecast but never rewrite 
   assert.equal(a.rows[0].afobLb,null);
   assert.equal(data.f6Routes.alternate.destinationElevationFt,2170);
 });
+
+test('runtime diversion preview and activation after AFOB lock preserve both original EFOBs',()=>{
+  for(const regime of ['MNOP','RCP']){
+    const s=createF6WaypointSession(data,{regime,antiIce:'off',routeOptions:{MAIN:{initialFuelLb:1000}}});
+    const a=s.snapshot('ALTERNATE');
+    s.setActual('MAIN',0,900);
+    const m=s.snapshot('MAIN'),p=s.previewDiversion(confirmation);
+    assert.ok(p.anchor.connector.firstFixFuelLb<900);
+    assert.deepEqual(s.snapshot('ALTERNATE'),a);
+    assert.throws(()=>s.activateDiversion({...confirmation,timeSeconds:0}),/OUTSIDE_SCOPE/);
+    assert.deepEqual(s.snapshot('ALTERNATE'),a);
+    const active=s.activateDiversion(confirmation);
+    assert.deepEqual(active.rows.map(x=>x.efobLb),a.rows.map(x=>x.efobLb));
+    assert.equal(active.rows[0].pfobLb,p.anchor.connector.firstFixFuelLb);
+    assert.equal(active.rows[0].afobLb,null);
+    assert.deepEqual(s.snapshot('MAIN'),m);
+    s.setActual('ALTERNATE',0,850);
+    assert.equal(s.snapshot('ALTERNATE').rows[0].pfobLb,850);
+    assert.ok(s.snapshot('ALTERNATE').rows[1].pfobLb<850);
+    s.setActual('MAIN',0,800);
+    assert.equal(s.snapshot('ALTERNATE').rows[0].pfobLb,850);
+    assert.throws(()=>s.activateDiversion(confirmation),/ALREADY ACTIVE/);
+    s.setActual('ALTERNATE',0,null);
+    assert.ok(s.snapshot('ALTERNATE').rows[0].pfobLb<800);
+    assert.deepEqual(s.snapshot('ALTERNATE').rows.map(x=>x.efobLb),a.rows.map(x=>x.efobLb));
+  }
+});
+test('before AFOB activation may set alternate EFOB; cleared AFOB still freezes baseline',()=>{
+  const run=()=>createF6WaypointSession(data,{regime:'MNOP',antiIce:'off',routeOptions:{MAIN:{initialFuelLb:1000}}});
+  const s=run(),a=s.activateDiversion(confirmation);
+  assert.ok(a.rows[0].efobLb>0);assert.equal(a.rows[0].efobLb,a.rows[0].pfobLb);
+  const t=run();t.setActual('MAIN',0,900);t.setActual('MAIN',0,null);
+  assert.equal(t.activateDiversion(confirmation).rows[0].efobLb,null);
+  const u=run();u.setActual('ALTERNATE',0,850);u.setActual('ALTERNATE',0,null);
+  assert.throws(()=>u.activateDiversion(confirmation),/AFOB ALREADY RECORDED/);
+});

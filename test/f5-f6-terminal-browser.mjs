@@ -5,8 +5,13 @@ import { resolve, extname } from 'node:path';
 import assert from 'node:assert/strict';
 import { parseSimBrief } from '../supabase/functions/simbrief-uplink/simbrief.mjs';
 import { projectRcpSidecar } from '../supabase/functions/simbrief-uplink/rcp-entry.mjs';
+import {importF6Routes} from '../supabase/functions/simbrief-uplink/f6-navlog.mjs';
 const raw={aircraft:{icaocode:'STAR',reg:'N2000T'},params:{units:'LBS',time_generated:Math.floor(Date.now()/1000)},origin:{icao_code:'KSEA',iata_code:'SEA',elevation:433,plan_rwy:'16L'},destination:{icao_code:'KSFO',iata_code:'SFO',elevation:13,plan_rwy:'28R'},weather:{orig_metar:'KSEA 121900Z 09005KT 10SM CLR 10/05 A2992',dest_metar:'KSFO 121900Z 09005KT 10SM CLR 10/05 A2992'},weights:{est_zfw:10600,est_tow:13600,max_tow:14900,max_ldw:14500},fuel:{plan_takeoff:3000,plan_ramp:3100,taxi:100,plan_landing:1300,enroute_burn:1700,min_takeoff:2300,extra_optional:700,max_tanks:3752},times:{est_time_enroute:7200},navlog:{fix:[{ident:'TOC',type:'ltlg',altitude_feet:29000,fuel_plan_onboard:2700,time_total:900},{ident:'TOD',type:'ltlg',altitude_feet:29000,fuel_plan_onboard:1500,distance:500,stage:'CRZ',oat_isa_dev:0,track_true:90,wind_dir:90,wind_spd:0,time_leg:5400,time_total:6300}]}};
-const payload={ok:true,data:{...parseSimBrief(raw),rcp:projectRcpSidecar(raw)}};
+const f6Fix=(ident,type,stage,altitude_feet,distance,time_leg)=>({ident,type,stage,altitude_feet,distance,time_leg,oat_isa_dev:0,track_true:90,wind_dir:90,wind_spd:0});
+const f6Routes=importF6Routes({...raw,alternate:{icao_code:'KLAX',elevation:125},
+  navlog:{fix:[raw.navlog.fix[0],f6Fix('KSFO','apt','DSC',5000,100,1200)]},
+  alternate_navlog:{fix:[f6Fix('FIRST','wpt','CLB',5100,6,111),f6Fix('KLAX','apt','DSC',5000,12,240)]}});
+const payload={ok:true,data:{...parseSimBrief(raw),rcp:projectRcpSidecar(raw),f6Routes}};
 const root=resolve('data-card'), mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.woff':'font/woff','.woff2':'font/woff2','.png':'image/png','.wav':'audio/wav','.pdf':'application/pdf'};
 const server=createServer(async(req,res)=>{
   try{const pathname=new URL(req.url,'http://localhost').pathname, file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
@@ -96,7 +101,23 @@ try {
   assert.ok(await page.locator('[data-wp-regime=RCP]').isDisabled());
   await page.locator('#wp-actual').fill('2300');await page.locator('#wp-save-actual').click();
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2300');
+  await page.locator('#wp-main-rows .wp-row button').last().click();
+  await page.locator('#wp-actual').fill('1800');await page.locator('#wp-save-actual').click();
+  const mainBefore=await page.locator('#wp-main-rows').innerText();
   await page.locator('#wp-toggle-alternate').click();await page.locator('#wp-alternate').waitFor();
+  await recordGeometry('#performance-view');
+  assert.ok(await page.locator('#wp-diversion-activate').isDisabled());
+  await page.locator('#wp-diversion-distance').fill('6');await page.locator('#wp-diversion-time').fill('111');
+  await page.locator('#wp-diversion-confirm').click();
+  assert.ok(await page.locator('#wp-diversion-activate').isEnabled());
+  await page.locator('#wp-diversion-time').fill('112');
+  assert.ok(await page.locator('#wp-diversion-activate').isDisabled());
+  await page.locator('#wp-diversion-time').fill('111');
+  await page.locator('#wp-diversion-confirm').click();await page.locator('#wp-diversion-activate').click();
+  assert.equal(await page.locator('#wp-diversion-activate').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#wp-main-rows').innerText(),mainBefore);
+  assert.equal(await page.locator('#wp-alternate-rows .wp-row').first().locator('span').nth(1).textContent(),'—');
+  assert.notEqual(await page.locator('#wp-alternate-rows .wp-row').first().locator('span').nth(2).textContent(),'—');
   await recordGeometry('#performance-view');
   await page.locator('#wp-toggle-alternate').click();
   assert.equal(await page.locator('#performance-view [data-perf-screen]').count(),1);

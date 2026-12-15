@@ -649,6 +649,22 @@
       <button id="wp-toggle-alternate" type="button" aria-expanded="false" aria-controls="wp-alternate">ALTN</button>
     <section id="wp-alternate" class="wp-route" hidden>
       <h4 id="wp-alternate-title">ALTERNATE</h4>
+      <section id="wp-diversion" hidden aria-label="Diversion performance">
+        <dl><div><dt>DIVERSION POINT</dt><dd id="wp-diversion-from">—</dd></div>
+          <div><dt>FIRST FIX</dt><dd id="wp-diversion-to">—</dd></div></dl>
+        <div class="perf-fields">
+          <label>CONNECT DIST · NM <input id="wp-diversion-distance" type="text" inputmode="none" data-keyboard="decimal" maxlength="7" autocomplete="off"></label>
+          <label>CONNECT TIME · SEC <input id="wp-diversion-time" type="text" inputmode="none" data-keyboard="digits" maxlength="3" autocomplete="off"></label>
+        </div>
+        <p class="footnote">AIRBORNE CLEAN · SHALLOW CLIMB · NOT GO-AROUND</p>
+        <div class="perf-actions"><button type="button" id="wp-diversion-confirm" aria-pressed="false">CONFIRM DIVERSION PROFILE</button></div>
+        <dl><div><dt>DIVERSION FOB</dt><dd id="wp-diversion-fob">—</dd></div>
+          <div><dt>CONNECT FUEL BURN</dt><dd id="wp-diversion-burn">—</dd></div>
+          <div><dt>FIRST FIX PFOB</dt><dd id="wp-diversion-first">—</dd></div>
+          <div><dt>TOUCHDOWN PFOB</dt><dd id="wp-diversion-touchdown">—</dd></div></dl>
+        <div class="perf-actions"><button type="button" id="wp-diversion-activate" aria-pressed="false" disabled>ACTIVATE DIVERSION</button></div>
+        <p id="wp-diversion-status" role="status">EXPERIMENTAL MODEL · DIVERSION INACTIVE</p>
+      </section>
       <div class="wp-head wp-grid" aria-hidden="true"><span>FIX</span><span>EFOB</span><span>AFOB</span><span>PFOB</span></div>
       <div id="wp-alternate-rows"></div>
       <dl><div><dt>LAST FIX PFOB</dt><dd id="wp-alternate-last">—</dd></div></dl>
