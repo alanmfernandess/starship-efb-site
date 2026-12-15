@@ -1,0 +1,10 @@
+# F6 final — mockup para aprovação do proprietário
+
+Status: proposta, NÃO aprovada e NÃO implementada no HTML/CSS do EFB. A prévia HTML e as duas capturas sintéticas foram apresentadas no chat de 15/12/2026. Conservar o HTML da prévia até registrar a aprovação e a implementação correspondente.
+
+- Cabeçalho PERF e matrícula, estado F6 RECORDING e comandos OFF/ON existentes. Dois comandos de navegação: WAYPOINTS (padrão) e HISTORY; inversão CRT para seleção. Navegação F1–F6 e UTC existentes.
+- WAYPOINTS: rota do OFP, regime/anti-ice de planejamento, estado da base EFOB e sincronização; tabela FIX/EFOB/AFOB/PFOB, números à direita. Rota principal à esquerda e detalhe do ponto selecionado à direita no desktop. No celular, tabela antes do detalhe; campo AFOB, SET/CLEAR AFOB, controles de referência e perfis existentes conforme aplicabilidade. Não remover controles operacionais por causa da simplificação da prévia.
+- LAST FIX PFOB separado de TOUCHDOWN EFOB/PFOB, com motivo se indisponível e rótulo experimental quando aplicável. ALTN recolhida por padrão, mantém ligação/ativação física e controles já existentes. Sem gráfico.
+- HISTORY: seleção de matrícula independente, lista de registros por ID de OFP (data UTC de geração, não hora de voo), indicador de amostra legada coincidente e paginação. Painel de detalhes do voo/intervalos medidos e condições efetivas; confirmar/limpar evidência apenas por ação explícita, formulário contextual a partir do contrato V2, sem inferir condições a partir do OFP. Sem aplicar fator, sem somar amostras legadas, sem assumir identidade física entre OFPs. OFF permite consulta sem novas confirmações. Indicar conflitos, pendências e dados indisponíveis.
+- Preservar Station Bitmap e tamanho global, paleta CRT verde, geometria plana, alvos 44 px, 8 px, teclado terminal, cache e PWA. A prévia independente usa Courier New aproximado e dados fictícios N123TEST/SBGL–SBGR, sem conexão. Não é validação da UI de produção.
+- Após aprovação, implementar exclusivamente a ligação dos controles visuais aos componentes já existentes e executar gates finais; sem refinamentos de modelos ou novos fatores.

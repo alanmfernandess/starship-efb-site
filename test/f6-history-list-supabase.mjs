@@ -33,6 +33,14 @@ assert.equal(result.book,first.book);assert.equal(result.performanceGeneration,0
 assert.deepEqual(result.rows.map(x=>x.flightId),[newer.flightId,original.flightId]);
 assert.ok(result.rows.every(x=>x.revision===1&&x.legacySample===false&&typeof x.updatedAt==='string'));
 assert.equal(result.nextCursor,null);
+// Positive exact-overlap flag: seed only the disposable synthetic legacy row.
+// A second OFP for the same route must not inherit the flag.
+const db=new URL(process.env.DB_URL||'');assert.ok(['127.0.0.1','localhost'].includes(db.hostname));
+execFileSync('psql',[db.href,'-X','-v','ON_ERROR_STOP=1','-v','book='+first.book,'-v','tail='+data.registration,'-v','flight='+original.flightId,'-v','sample_id='+randomUUID()],{
+ input:"insert into starship_private.performance_samples(book,tail,id,sample) values (:'book'::uuid,:'tail',:'sample_id'::uuid,jsonb_build_object('flight',:'flight','tail',:'tail'));\n",
+ stdio:['pipe','pipe','pipe']});
+assert.deepEqual((await list(a)).rows.map(x=>[x.flightId,x.legacySample]),[[newer.flightId,false],[original.flightId,true]]);
+assert.equal((await list(c)).rows[0].legacySample,false);
 assert.deepEqual((await list(a,data.registration,newer.flightId)).rows.map(x=>x.flightId),[original.flightId]);
 assert.deepEqual((await list(a,'OTHER')).rows,[]);
 assert.deepEqual((await list(c)).rows.map(x=>x.flightId),[original.flightId]);
