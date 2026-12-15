@@ -37,6 +37,9 @@ jobs:
           cd "$RUNNER_TEMP/f6-local"
           supabase init
           cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          # This workflow validates the predecessor in isolation; dependent
+          # history migrations must not run before waypoint V1 is installed.
+          rm -f supabase/migrations/*_f6_history_v1.sql
           rm supabase/migrations/20261215182822_f6_waypoints_v1.sql
           supabase start
       - name: Apply reviewed migration and validate through Data API
