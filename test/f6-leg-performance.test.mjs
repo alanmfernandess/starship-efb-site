@@ -9,7 +9,7 @@ import {createRcpPrototype} from '../data-card/rcp-calibration-model.js';
 import rcpData from '../data-card/rcp-calibration-data.js';
 import {importF6Navlog} from '../supabase/functions/simbrief-uplink/f6-navlog.mjs';
 const near=(a,b)=>assert.ok(Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-7,`${a} != ${b}`);
-const route=(...ps)=>ps.map((p,sequence)=>({sequence,ident:'FIX'+sequence,...p}));
+const route=(...ps)=>ps.map((p,sequence)=>({...p,sequence,ident:p.ident??'FIX'+sequence}));
 const make=(regime,points,projectLeg,initialFuelLb=2400)=>createFuelBaseline(points,{routeId:'synthetic',regime,modelVersion:'f6-leg-v1',initialFuelLb,projectLeg});
 const baseOptions={zeroFuelWeightLb:10600,antiIce:'off'};
 const cruisePoint={stage:'CRZ',altitudeFt:29000,isaDeviationC:0,trackTrue:90,windFrom:90,windKt:0,distanceNm:100,timeLegSeconds:1200};
@@ -19,6 +19,7 @@ test('automatic phase identification preserves order, rejects missing/conflictin
   const p={stage:'CRZ',altitudeFt:24000};
   assert.equal(classifyF6Leg(p,{stage:'CLB',altitudeFt:26000}),'CLIMB');
   assert.equal(classifyF6Leg(p,{stage:'CRZ',altitudeFt:26000}),'STEP_CLIMB');
+  assert.equal(classifyF6Leg({...p,stage:'CLB'},{ident:'TOC',type:'ltlg',stage:'CRZ',altitudeFt:26000}),'CLIMB');
   assert.equal(classifyF6Leg(p,{stage:'DSC',altitudeFt:22000}),'DESCENT');
   assert.equal(classifyF6Leg(p,{stage:'CRZ',altitudeFt:22000}),'STEP_DESCENT');
   assert.equal(classifyF6Leg(p,{stage:'CRZ',altitudeFt:24000}),'CRUISE');
@@ -63,6 +64,7 @@ test('unsupported RCP transition, MNOP altitude/weight, missing weather and fuel
     assert.equal(leg(to,to,regime).burnLb,null);
   }
   assert.equal(leg(cruisePoint,cruisePoint,'MNOP',100).burnLb,null);
+  assert.equal(createF6LegProjector({...baseOptions,iceAccumulation:true})({from:cruisePoint,to:cruisePoint,regime:'RCP',startFuelLb:2400}).reason,'ICE_ACCUMULATION_UNSUPPORTED');
   const z={...cruisePoint,distanceNm:0,timeLegSeconds:0};
   assert.equal(leg(z,z).burnLb,0);
   assert.equal(leg(z,{...z,timeLegSeconds:1}).burnLb,null);

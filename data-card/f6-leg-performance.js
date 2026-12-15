@@ -22,6 +22,8 @@ export function classifyF6Leg(from,to){
   if(s==='DSC'&&delta<0)return 'DESCENT';
   if(s==='CRZ'){
     if(delta===0)return 'CRUISE';
+    // Preserve initial climb into a genuine OFP TOC marker, not a user fix named TOC.
+    if(delta>0&&to.type==='ltlg'&&to.ident==='TOC'&&stage(from)==='CLB')return 'CLIMB';
     // A net altitude change does not prove a pure step-climb/descent profile.
     return delta>0?'STEP_CLIMB':'STEP_DESCENT';
   }
@@ -85,7 +87,7 @@ function climbStart(leg){
   return fuelAtSequence(start);
 }
 
-export function createF6LegProjector({zeroFuelWeightLb=null,antiIce,
+export function createF6LegProjector({zeroFuelWeightLb=null,antiIce,iceAccumulation=false,
   climbProfileForLeg=()=>null,descentProfileForLeg=()=>null}={}){
   if(typeof climbProfileForLeg!=='function'||typeof descentProfileForLeg!=='function')throw TypeError('INVALID PROFILE RESOLVER');
   return leg=>{
@@ -97,6 +99,7 @@ export function createF6LegProjector({zeroFuelWeightLb=null,antiIce,
     if(phase==='TERMINAL_UNSUPPORTED')return unavailable('TERMINAL_FUEL_MODEL_UNAVAILABLE');
     if(phase==='UNKNOWN')return unavailable('PHASE_UNAVAILABLE');
     if(!['on','off'].includes(antiIce))return unavailable('ANTI_ICE_UNCONFIRMED');
+    if(iceAccumulation!==false)return unavailable('ICE_ACCUMULATION_UNSUPPORTED');
     let result;
     if(descending(phase)){
       result=descentChart({fromAltitudeFt:from.altitudeFt,toAltitudeFt:to.altitudeFt,profile:descentProfileForLeg(leg)});
