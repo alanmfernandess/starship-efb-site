@@ -11,7 +11,13 @@ export function validF6HistoricalConfirmation(c,contractVersion=1){
  if(Object.keys(c).some(k=>!allowed.includes(k)))return false;
  if(!Object.hasOwn(c,'phaseReplay'))return true;
  if(contractVersion!==2||Object.hasOwn(c,'cruiseReplay'))return false;
- const e=c.phaseReplay,phase=c.conditions?.phase;
+ const e=c.phaseReplay,phase=c.conditions?.phase,x=c.conditions;
+ const h0=x?.startPressureAltitudeFt,h1=x?.endPressureAltitudeFt;
+ const num=v=>Number.isFinite(v)&&Math.abs(v)<=1e9;
+ if(!x||x.homogeneousProfile!==true||!['on','off'].includes(x.antiIce)||
+   ![h0,h1,x.meanIsaDeviationC,x.meanAlongTrackWindKt].every(num)||
+   ![x.elapsedSeconds,x.distanceNm,x.zeroFuelWeightLb].every(v=>num(v)&&v>0)||
+   !['fromFuelLb','toFuelLb','elapsedSeconds'].every(k=>num(c.uncertainty?.[k])&&c.uncertainty[k]>=0))return false;
  if(!e||typeof e!=='object'||Array.isArray(e)||e.version!=='F6_PHASE_EVIDENCE_V1'||
     e.confirmed!==true||e.iceAccumulation!==false)return false;
  const fields=['version','confirmed','iceAccumulation','uncertainty'];
@@ -19,17 +25,17 @@ export function validF6HistoricalConfirmation(c,contractVersion=1){
  if(['CLIMB_LEVEL_OFF','DESCENT_LEVEL_OFF'].includes(phase)){
    fields.push('rpm','representativeConstantConditions','nominalPowerConfirmed','pressureAltitudeFt');
    bounds.push('zeroFuelWeightLb','pressureAltitudeFt','isaDeviationC');
-   if(e.rpm!==1600||e.representativeConstantConditions!==true||e.nominalPowerConfirmed!==true||
+   if(!['MNOP','RCP'].includes(x.regime)||x.profile!=='SELECTED_NOMINAL_CRUISE_1600_RPM'||e.rpm!==1600||e.representativeConstantConditions!==true||e.nominalPowerConfirmed!==true||
      !Number.isFinite(e.pressureAltitudeFt)||e.pressureAltitudeFt!==c.conditions.startPressureAltitudeFt||
      e.pressureAltitudeFt!==c.conditions.endPressureAltitudeFt)return false;
  }else if(['CLIMB','STEP_CLIMB','DESCENT','STEP_DESCENT','ARRIVAL_FIX_DESCENT'].includes(phase)){
    fields.push('uninterruptedProfile','cleanConfiguration');
    bounds.push('startPressureAltitudeFt','endPressureAltitudeFt');
-   if(e.uninterruptedProfile!==true||e.cleanConfiguration!==true)return false;
+   if(x.regime!=='NOT_APPLICABLE'||e.uninterruptedProfile!==true||e.cleanConfiguration!==true)return false;
    if(['CLIMB','STEP_CLIMB'].includes(phase)){
      fields.push('rpm','ittC','chartSpeedScheduleConfirmed','fromOatC','toOatC','phaseStartFuelLb');
      bounds.push('zeroFuelWeightLb','fromOatC','toOatC');
-     if(e.rpm!==1600||e.ittC!==800||e.chartSpeedScheduleConfirmed!==true||
+     if(x.profile!=='ITT_800_1600_RPM'||h0<0||h1<=h0||h1>41000||h1<4000||(h0>0&&h0<4000)||e.rpm!==1600||e.ittC!==800||e.chartSpeedScheduleConfirmed!==true||
        ![e.fromOatC,e.toOatC,e.phaseStartFuelLb].every(Number.isFinite)||e.phaseStartFuelLb<=0)return false;
      if(phase==='CLIMB'){
        fields.push('seaLevelChartOriginConfirmed');
@@ -37,11 +43,11 @@ export function validF6HistoricalConfirmation(c,contractVersion=1){
        if(c.conditions.startPressureAltitudeFt!==0)bounds.push('phaseStartFuelLb');
      }else{
        fields.push('experimentalStepScenarioConfirmed');
-       if(e.experimentalStepScenarioConfirmed!==true)return false;
+       if(h0<4000||e.experimentalStepScenarioConfirmed!==true)return false;
      }
    }else{
      fields.push('chartDescentProfileConfirmed');
-     if(e.chartDescentProfileConfirmed!==true)return false;
+     if(x.profile!=='VMO_MINUS_25_CLEAN'||x.antiIce!=='off'||h0<=h1||h1<5000||h0>39000||e.chartDescentProfileConfirmed!==true)return false;
      if(phase==='STEP_DESCENT'){
        fields.push('experimentalStepScenarioConfirmed');
        if(e.experimentalStepScenarioConfirmed!==true)return false;
