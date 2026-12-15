@@ -1,57 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {importF6Navlog} from '../supabase/functions/simbrief-uplink/f6-navlog.mjs';
+import {importF6Navlog,importF6Routes} from '../supabase/functions/simbrief-uplink/f6-navlog.mjs';
 import {classifyF6Leg,createF6LegProjector} from '../data-card/f6-leg-performance.js';
 import {createF6FuelPlan} from '../data-card/f6-initial-anchor.js';
 // Minimal technical transcription of the owner-supplied SBGL-SBGR / SBKP
-// flight plan text (15 Dec 2026 UTC). Not the original XML structure.
+// original XML (15 Dec 2026 UTC), verified top-level route containers.
 // No account, registration, actual FOB, SimBrief predicted fuel or burn fields.
 // Explicit separate arrays: never concatenate or infer a branch point.
 const main=[
- ['VURUK','wpt','CLB',6600,11,97,17,211,7,236],
- ['NUXIS','wpt','CLB',9800,5,100,18,200,6,112],
- ['EVRAD','wpt','CLB',14900,8,3,19,244,4,178],
- ['UGROK','wpt','CLB',19000,14,312,17,294,1,216],
- ['ILNIB','wpt','CLB',19000,12,279,17,296,1,126],
- ['LOBEM','wpt','CLB',19000,7,279,17,310,6,74],
- ['LIXEP','wpt','CLB',21300,5,279,18,286,9,81],
- ['TOC','ltlg','CLB',26000,12,279,17,250,12,166],
- ['SIDUR','wpt','CRZ',26000,19,278,17,250,12,188],
- ['ESORU','wpt','CRZ',26000,30,260,17,262,12,297],
- ['TOD','ltlg','CRZ',26000,23,279,17,262,12,228],
- ['EDMUS','wpt','DSC',21900,17,278,17,294,13,170],
- ['NIBVO','wpt','DSC',19600,10,279,17,298,16,100],
- ['POLYP','wpt','DSC',15000,20,276,18,312,11,200],
- ['GR284','wpt','DSC',13500,23,275,18,304,10,252],
- ['GR286','wpt','DSC',11000,11,325,17,290,9,110],
- ['GR283','wpt','DSC',10000,8,325,17,293,11,86],
- ['GR287','wpt','DSC',9000,6,311,17,290,13,67],
- ['GR288','wpt','DSC',8000,6,281,17,291,13,68],
- ['GR289','wpt','DSC',7000,6,250,17,295,13,67],
- ['LOMEN','wpt','DSC',7000,12,145,17,295,13,144],
- ['SBGR','apt','DSC',5000,15,114,18,343,3,304]
+ ['VURUK','wpt','CLB',6600,11,73,17,211,7,236],
+ ['NUXIS','wpt','CLB',9800,5,77,18,200,6,112],
+ ['EVRAD','wpt','CLB',14900,8,340,19,244,4,178],
+ ['UGROK','wpt','CLB',19000,14,289,17,294,1,216],
+ ['ILNIB','wpt','CLB',19000,12,255,17,296,1,126],
+ ['LOBEM','wpt','CLB',19000,7,255,17,310,6,74],
+ ['LIXEP','wpt','CLB',21300,5,255,18,286,9,81],
+ ['TOC','ltlg','CLB',26000,12,255,17,250,12,166],
+ ['SIDUR','wpt','CRZ',26000,19,255,17,250,12,188],
+ ['ESORU','wpt','CRZ',26000,30,236,17,262,12,297],
+ ['TOD','ltlg','CRZ',26000,23,256,17,262,12,228],
+ ['EDMUS','wpt','DSC',21900,17,256,17,294,13,170],
+ ['NIBVO','wpt','DSC',19600,10,256,17,298,16,100],
+ ['POLYP','wpt','DSC',15000,20,253,18,312,11,200],
+ ['GR284','wpt','DSC',13500,23,252,18,304,10,252],
+ ['GR286','wpt','DSC',11000,11,303,17,290,9,110],
+ ['GR283','wpt','DSC',10000,8,303,17,293,11,86],
+ ['GR287','wpt','DSC',9000,6,288,17,290,13,67],
+ ['GR288','wpt','DSC',8000,6,258,17,291,13,68],
+ ['GR289','wpt','DSC',7000,6,228,17,295,13,67],
+ ['LOMEN','wpt','DSC',7000,12,123,17,295,13,144],
+ ['SBGR','apt','DSC',5000,15,92,18,343,3,304]
 ];
 const alt=[
- ['REORI','wpt','CLB',5100,6,95,18,342,2,111],
- ['GR222','wpt','CLB',7900,4,77,18,283,5,81],
- ['GR217','wpt','CLB',20100,18,79,17,296,17,353],
- ['GR321','wpt','CLB',22700,6,41,16,292,19,76],
- ['TOC','ltlg','CLB',24000,3,28,17,291,19,39],
- ['VUMEV','wpt','CRZ',24000,11,28,17,291,19,136],
- ['TOD','ltlg','CRZ',24000,31,328,17,290,19,402],
- ['ENTIT','wpt','DSC',20200,16,328,17,317,13,170],
- ['KP204','wpt','DSC',15000,23,254,18,304,12,244],
- ['KP226','wpt','DSC',13700,4,227,18,300,10,42],
- ['KP227','wpt','DSC',10600,13,227,17,294,9,138],
- ['KP228','wpt','DSC',8500,7,150,17,288,14,74],
- ['KP209','wpt','DSC',6900,5,150,18,295,13,53],
- ['SBKP','apt','DSC',4700,15,295,17,318,8,323]
+ ['REORI','wpt','CLB',5100,6,73,18,342,2,111],
+ ['GR222','wpt','CLB',7900,4,55,18,283,5,81],
+ ['GR217','wpt','CLB',20100,18,57,17,296,17,353],
+ ['GR321','wpt','CLB',22700,6,19,16,292,19,76],
+ ['TOC','ltlg','CLB',24000,3,6,17,291,19,39],
+ ['VUMEV','wpt','CRZ',24000,11,6,17,291,19,136],
+ ['TOD','ltlg','CRZ',24000,31,306,17,290,19,402],
+ ['ENTIT','wpt','DSC',20200,16,306,17,317,13,170],
+ ['KP204','wpt','DSC',15000,23,232,18,304,12,244],
+ ['KP226','wpt','DSC',13700,4,205,18,300,10,42],
+ ['KP227','wpt','DSC',10600,13,205,17,294,9,138],
+ ['KP228','wpt','DSC',8500,7,128,17,288,14,74],
+ ['KP209','wpt','DSC',6900,5,128,18,295,13,53],
+ ['SBKP','apt','DSC',4700,15,273,17,318,8,323]
 ];
-const normalize=rows=>importF6Navlog({navlog:{fix:rows.map(([ident,type,stage,altitude_feet,distance,track_true,oat_isa_dev,wind_dir,wind_spd,time_leg])=>({ident,type,stage,altitude_feet,distance,track_true,oat_isa_dev,wind_dir,wind_spd,time_leg}))}}).points;
-const route=normalize(main),alternate=normalize(alt);
+const asFixes=rows=>rows.map(([ident,type,stage,altitude_feet,distance,track_true,oat_isa_dev,wind_dir,wind_spd,time_leg])=>({ident,type,stage,altitude_feet:String(altitude_feet),distance:String(distance),track_true:String(track_true).padStart(3,'0'),oat_isa_dev:String(oat_isa_dev),wind_dir:String(wind_dir),wind_spd:String(wind_spd),time_leg:String(time_leg)}));
+const raw={origin:{icao_code:'SBGL'},destination:{icao_code:'SBGR'},alternate:{icao_code:'SBKP'},navlog:{fix:asFixes(main)},alternate_navlog:{fix:asFixes(alt)}};
+const imported=importF6Routes(raw),route=imported.main.points,alternate=imported.alternate.points;
 const zfw=5388/0.45359237;
 const options={routeId:'ofp-main-test',modelVersion:'f6-leg-v1',zeroFuelWeightLb:zfw,antiIce:'off'};
-test('transcribed main and alternate navlogs retain independent markers and endpoints',()=>{
+test('XML-derived main and alternate navlogs retain independent markers and endpoints',()=>{
+  assert.equal(imported.main.status,'AVAILABLE');assert.equal(imported.alternate.status,'AVAILABLE');
+  assert.equal(imported.alternate.origin,'SBGR');assert.equal(imported.alternate.destination,'SBKP');
+  assert.deepEqual(imported.main.points,importF6Navlog(raw).points);
+  assert.equal(route[8].trackTrue,255);assert.equal(route[9].trackTrue,236);assert.equal(alternate[6].trackTrue,306);
+  assert.equal(route.reduce((a,b)=>a+b.distanceNm,0),280);assert.equal(alternate.reduce((a,b)=>a+b.distanceNm,0),162);
   assert.equal(route.length,22);assert.equal(alternate.length,14);
   assert.equal(route[7].ident,'TOC');assert.equal(route[10].ident,'TOD');
   assert.equal(alternate[4].ident,'TOC');assert.equal(alternate[6].ident,'TOD');
@@ -92,5 +98,27 @@ test('hypothetical TOC measurement (not OFP fuel) restores both cruise regimes a
     assert.ok(f.every(x=>x.efobLb===null));
     const correction=p.forecast(new Map([[7,1400]]));
     assert.ok(correction[10].pfobLb<f[10].pfobLb);
+  }
+});
+
+test('alternate absence and endpoint mismatch remain isolated from primary route',()=>{
+  for(const patch of [{alternate_navlog:undefined},{alternate_navlog:{fix:[]}},{alternate:{icao_code:'XXXX'}},{alternate:undefined}]){
+    const x=importF6Routes({...raw,...patch});assert.deepEqual(x.main,imported.main);assert.equal(x.alternate.status,'UNAVAILABLE');assert.deepEqual(x.alternate.points,[]);
+  }
+  const x=importF6Routes({...raw,alternate_navlog:raw.navlog});
+  assert.equal(x.alternate.reason,'OFP_ALTERNATE_ENDPOINT_MISMATCH');
+  const a=importF6Routes({...raw,alternate_navlog:raw.alternate_navlog.fix});assert.deepEqual(a,imported);
+});
+test('both groups ignore OFP planned fuel, magnetic track and estimates',()=>{
+  const poison=fix=>({...fix,track_mag:'999',fuel_flow:'999999',fuel_leg:'999999',fuel_plan_onboard:'999999',fuel_totalused:'999999',fuel_min_onboard:'999999',true_airspeed:'999',groundspeed:'999'});
+  const x=importF6Routes({...raw,navlog:{fix:raw.navlog.fix.map(poison)},alternate_navlog:{fix:raw.alternate_navlog.fix.map(poison)}});
+  assert.deepEqual(x,imported);
+});
+test('alternate independent hypothetical AFOB at TOC restores cruise without connecting routes',()=>{
+  for(const regime of ['MNOP','RCP']){
+    const p=createF6FuelPlan(alternate,{...options,routeId:'ofp-alt-test',regime});
+    const f=p.forecast(new Map([[4,1500]]));
+    assert.equal(f[4].pfobLb,1500);assert.ok(f[5].pfobLb<1500);assert.ok(f[6].pfobLb<f[5].pfobLb);
+    assert.equal(f[7].pfobLb,null);assert.equal(f[13].pfobLb,null);assert.ok(f.every(x=>x.efobLb===null));
   }
 });
