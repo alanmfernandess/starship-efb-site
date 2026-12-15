@@ -6,6 +6,7 @@ on:
       - 'supabase/drafts/f6_history_phase_v2.sql'
       - 'supabase/migrations/*_f6_history_phase_v2.sql'
       - 'test/f6-history-phase-v2-supabase.mjs'
+      - 'test/sql/f6-backup-restore-rehearsal.sh'
       - '.github/workflows/f6-history-phase-v2-supabase.yml'
   workflow_dispatch:
 permissions:
@@ -73,6 +74,7 @@ jobs:
           # Keep journal, archive and generations intact. Resume privileges
           # before ending the rehearsal; no destructive down migration.
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f test/sql/f6-history-phase-v2-rollback.sql
+          bash test/sql/f6-backup-restore-rehearsal.sh
       - name: Retain reviewed migration candidate (no deployment)
         uses: actions/upload-artifact@v4
         with:
