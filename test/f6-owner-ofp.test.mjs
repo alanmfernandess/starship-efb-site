@@ -164,10 +164,10 @@ test('actual owner route with declared takeoff fuel cannot automatically seed VU
   assert.ok(f.rows.every(x=>x.efobLb===null));
 });
 
-test('owner route kinematics with low-field elevation fixture yield experimental initial climb EFOB',async()=>{
+test('owner route kinematics with elevation fixtures yield experimental EFOB to last imported fix',async()=>{
   const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
   // Low-field elevation supplied as a test input, not an observed measurement.
-  const payload={...raw,origin:{...raw.origin,elevation:28},aircraft:{icaocode:'STAR',reg:'N123TEST'},
+  const payload={...raw,origin:{...raw.origin,elevation:28},destination:{...raw.destination,elevation:2461},aircraft:{icaocode:'STAR',reg:'N123TEST'},
     params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},weights:{est_zfw:'5388',est_tow:'6185'},
     fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
   for(const regime of ['MNOP','RCP']){
@@ -183,9 +183,19 @@ test('owner route kinematics with low-field elevation fixture yield experimental
       assert.equal(before.rows[i].experimentalPlanLeg,true);
     }
     for(let i=8;i<=10;i++)assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
-    assert.equal(before.rows[11].reason,'DESCENT_PROFILE_UNCONFIRMED');
+    for(let i=11;i<before.rows.length;i++){
+      assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
+      assert.ok(before.rows[i].efobLb<before.rows[i-1].efobLb);
+      assert.equal(before.rows[i].experimentalPlanLeg,true);
+    }
+    assert.equal(before.rows.at(-1).phase,'ARRIVAL_FIX_DESCENT');
+    assert.equal(before.rows.at(-1).plannedBasis,'EXPERIMENTAL_ARRIVAL_FIX_DESCENT_V1');
+    assert.equal(before.lastFixPfobLb,before.rows.at(-1).efobLb);
     const forecast=s.setActual('MAIN',7,1500);
     assert.ok(Number.isFinite(forecast.rows[10].pfobLb));
+    assert.ok(Number.isFinite(forecast.lastFixPfobLb));
+    assert.equal(forecast.rows[10].experimentalPfob,false);
+    assert.equal(forecast.rows.at(-1).experimentalPfob,true);
     assert.deepEqual(forecast.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));
     assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
   }

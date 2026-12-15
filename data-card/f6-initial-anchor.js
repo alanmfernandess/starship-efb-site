@@ -2,6 +2,7 @@
 // Explicit experimental first-fix projection uses declared takeoff FOB and elapsed planning time only.
 import {createFuelBaseline,forecastFuel} from './f6-fuel-tracking.js';
 import {createInitialClimbBridge} from './f6-initial-climb-bridge.js';
+import {createDescentBridge} from './f6-descent-bridge.js';
 import {experimentalFirstFixFuel} from './f6-initial-climb-time.js';
 import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
 const finite=Number.isFinite;
@@ -61,9 +62,10 @@ export function resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared
 
 // Encapsulate one model basis and preserve EFOB even when actuals are corrected.
 // An unavailable baseline may recover a forward PFOB from a subsequent AFOB.
-export function createF6FuelPlan(points,{routeId,regime,modelVersion,declared,zeroFuelWeightLb,experimentalInitialClimb=false,...modelOptions}={}){
+export function createF6FuelPlan(points,{routeId,regime,modelVersion,declared,zeroFuelWeightLb,experimentalInitialClimb=false,destination,destinationElevationFt,...modelOptions}={}){
   const anchor=resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared,experimentalInitialClimb,antiIce:modelOptions.antiIce});
-  const projectLeg=createInitialClimbBridge({points,anchor,zeroFuelWeightLb,...modelOptions});
-  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion,initialFuelLb:anchor.initialFuelLb,initialExperimental:anchor.experimental===true,projectLeg});
+  const initialProject=createInitialClimbBridge({points,anchor,zeroFuelWeightLb,...modelOptions});
+  const projectLeg=createDescentBridge({points,anchor,destination,destinationElevationFt,projectLeg:initialProject,zeroFuelWeightLb,...modelOptions});
+  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion:anchor.experimental?'f6-hybrid-v1':modelVersion,initialFuelLb:anchor.initialFuelLb,initialExperimental:anchor.experimental===true,projectLeg});
   return Object.freeze({anchor,baseline,forecast:actuals=>forecastFuel(baseline,actuals,projectLeg)});
 }

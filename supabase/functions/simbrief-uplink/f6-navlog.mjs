@@ -58,6 +58,9 @@ export function importF6Routes(raw){
     }else alternate=unavailable(result.reason==='OFP_NAVLOG_UNAVAILABLE'?'OFP_ALTERNATE_NAVLOG_UNAVAILABLE':result.reason);
   }else if(raw?.alternate_navlog)alternate=unavailable('OFP_ALTERNATE_DESTINATION_UNAVAILABLE');
   const takeoff=declaredTakeoff(raw,main,origin);
-  return {schema:'F6_ROUTES_V1',main:{...main,routeKind:'MAIN',origin,destination,...(takeoff?{declaredTakeoff:takeoff}:{})},
+  const e=raw?.destination?.elevation;
+  const elevation=typeof e==='number'?e:typeof e==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(e.trim())?Number(e):NaN;
+  return {schema:'F6_ROUTES_V1',main:{...main,routeKind:'MAIN',origin,destination,
+    ...(Number.isFinite(elevation)?{destinationElevationFt:elevation}:{}),...(takeoff?{declaredTakeoff:takeoff}:{})},
     alternate:{...alternate,routeKind:'ALTERNATE',origin:destination,destination:alternateDestination}};
 }

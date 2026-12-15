@@ -65,7 +65,7 @@ export function createWaypointView(root,units,recording){
       ['PHASE',readable(x.phase)],['ALTITUDE',Number.isFinite(x.altitudeFt)?Math.round(units.display(x.altitudeFt,'length'))+' '+units.label('length'):'—'],
       ['LEG DISTANCE',Number.isFinite(x.distanceNm)?x.distanceNm+' NM':'—'],
       ['EFOB',weight(x.efobLb)],['AFOB',weight(x.afobLb)],['PFOB',weight(x.pfobLb)],
-      ...(x.experimentalEfob?[['EFOB BASIS','EXPERIMENTAL INITIAL CLIMB']]:[]),
+      ...(x.experimentalEfob?[['EFOB BASIS','EXPERIMENTAL HYBRID']]:[]),
       ...(x.plannedBasis?[['LEG MODEL',readable(x.plannedBasis)]]:[]),
       ...(x.experimentalPfob?[['PFOB BASIS','EXPERIMENTAL']]:[]),
       ...(x.forecastBasis?[['FORECAST MODEL',readable(x.forecastBasis)]]:[]),
@@ -95,7 +95,7 @@ export function createWaypointView(root,units,recording){
     if(!session)return;
     const experimental=snap('MAIN')?.anchor?.experimental===true;
     get('basis').textContent=experimental
-      ?'EXPERIMENTAL EFOB · INITIAL CLIMB · NOT VALIDATED · '+(locked?'BASIS LOCKED':'LOCKS AT FIRST AFOB')
+      ?'EXPERIMENTAL EFOB · NOT VALIDATED · '+(locked?'BASIS LOCKED':'LOCKS AT FIRST AFOB')
       :locked?'EFOB BASIS LOCKED':'SET PLAN AT FIRST FIX · EFOB LOCKS AT FIRST AFOB';
     for(const b of root.querySelectorAll('[data-wp-regime],[data-wp-ice]')){
       b.disabled=locked;b.setAttribute('aria-pressed',String(b.dataset.wpRegime===regime||b.dataset.wpIce===antiIce));
