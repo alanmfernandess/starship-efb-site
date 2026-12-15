@@ -162,6 +162,13 @@ Todos os workflows finais acima tiveram SUCCESS; 126/126 testes Node e seis reso
 - API SimBrief: endpoint atual usa json=1. Documentação oficial https://developers.navigraph.com/docs/simbrief/fetching-ofp-data e aviso Navigraph https://forum.navigraph.com/t/fetching-a-users-latest-ofp-data/5297 confirmam JSON legado e recomendam json=v2 para novas integrações; não alterar uplink existente sem fixture real comparativo. JSON ao vivo do OFP STAR ainda não capturado. Não consultar/pollar contas de terceiros.
 - Pendências: fonte nítida da carta de subida, perfil/consumo de nivelamento quando não nominal, fonte terminal e ligação física de desvio, JSON real sanitizado; sem UI/persistência até validação. Workspace local, voo simulado e aparelho físico não verificados.
 
+### F6 — confirmação de CI e disponibilidade das fontes (15/12/2026 UTC)
+
+- Candidata funcional `d3c55468ecefaf76b5790b4482c80d2c64a7d79a`: [CI 49435297488](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49435297488) COMPLETED/SUCCESS, 174/174 Node (job 152170540727, log conferido, zero falhas/skip), 9/9 Chromium. Nenhuma publicação ou integração na main.
+- Proprietário confirmou que as cartas já fornecidas não têm versão de maior resolução disponível e que não há dados de consumo de aproximação/arremetida nos manuais disponíveis. Não insistir em novas cópias nem tratar as lacunas como dados conhecidos. Manter quarentena da subida ocluída e consumo terminal indisponível. Alternativa futura: ensaios controlados no Black Square Starship, com registro de FOB, tempo, perfil, massa, configuração e condições, modelo experimental separado e validação independente; não implementar coeficientes sem evidências e aprovação. Até lá, projeções parciais e retomada por AFOB, sem inventar consumo ou fixes.
+- Proprietário pode verificar JSON do SimBrief. Priorizar payload real do endpoint atual json=1, do mesmo OFP SBGL–SBGR/SBKP se disponível, mantendo tipos, estrutura navlog/alternate_navlog e unidades; remover identificadores pessoais de fixtures e não publicar payload bruto. Referência: https://developers.navigraph.com/docs/simbrief/fetching-ofp-data. Nenhum dado de consumo estimado do OFP será usado no F6. JSON real ainda pendente; não afirmar equivalência XML/JSON.
+- Alteração exclusivamente documental na branch; main e runtime publicado preservados. Não implica autorização de publicação, mudança de modelos ou UI.
+
 ## 5. Retomada e encerramento de chat
 
 Último runtime efetivamente publicado: SHA `3381ef54413d3fca8a1533f82fcb47e6ba35bba8`; Pages SUCCESS em `49203705831`. PR #12 integrada. Sem mudança de Supabase/Edge.
