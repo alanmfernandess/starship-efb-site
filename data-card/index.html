@@ -604,18 +604,9 @@
   </div>
 </section>
 <section id="performance-view" aria-labelledby="perf-title" hidden>
-  <header class="perf-header"><h2 id="perf-title">PERF FACTOR</h2><output id="perf-aircraft"></output></header>
+  <header class="perf-header"><h2 id="perf-title">PERF</h2><output id="perf-aircraft"></output></header>
   <div class="perf-actions" role="group" aria-label="F6 recording"><span data-record-status="f6">F6 RECORDING OFF</span><button type="button" data-record-module="f6" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f6" data-record-value="on" aria-pressed="false">ON</button></div>
-  <p class="footnote">FLIGHT POINTS AVAILABLE WHEN F5 OR F6 IS ON.</p>
-  <button type="button" id="wp-page" data-perf-page="waypoints" aria-pressed="false">WAYPOINTS</button>
-  <nav class="perf-actions" aria-label="Calibration workflow">
-    <button type="button" data-perf-page="phases" aria-pressed="true">FLIGHT POINTS</button>
-    <button type="button" data-perf-page="start" aria-pressed="false" disabled>1=START</button>
-    <button type="button" data-perf-page="end" aria-pressed="false" disabled>2=END</button>
-    <button type="button" data-perf-page="review" aria-pressed="false" disabled>3=REVIEW</button>
-    <button type="button" data-perf-page="history" aria-pressed="false">4=HISTORY</button>
-  </nav>
-  <section data-perf-screen="waypoints" hidden>
+  <section data-perf-screen="waypoints">
     <h3>WAYPOINT PERFORMANCE</h3>
     <p id="wp-route-label"></p>
     <p id="wp-status" role="status">IMPORT OFP</p>
@@ -666,129 +657,12 @@
       <p id="wp-alternate-note" hidden>INDEPENDENT ROUTE · NO AUTOMATIC DIVERSION FUEL TRANSFER</p>
     </div>
   </section>
-  <section data-perf-screen="phases">
-    <h3>OFF → TOC → TOD → ON</h3>
-    <p id="perf-flight-state" role="status">IMPORT OFP TO SELECT AIRCRAFT</p>
-    <div id="perf-flight-points">
-      <section data-flight-point="off" aria-labelledby="perf-point-off">
-        <h4 id="perf-point-off">OFF · TAKEOFF</h4>
-        <div class="perf-fields">
-          <label>OFF UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
-          <label>OFF FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
-        </div>
-        <button type="button" data-confirm-point>CONFIRM OFF</button>
-        <output data-phase-error aria-live="polite"></output>
-      </section>
-      <section data-flight-point="toc" aria-labelledby="perf-point-toc">
-        <h4 id="perf-point-toc">TOC · TOP OF CLIMB</h4>
-        <div class="perf-fields">
-          <label>TOC UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
-          <label>TOC FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
-        </div>
-        <button type="button" data-phase-event="CLIMB EVENT" aria-pressed="false">CLIMB EVENT · NO</button>
-        <button type="button" data-confirm-point>CONFIRM TOC</button>
-        <output data-phase-error aria-live="polite"></output>
-      </section>
-      <section data-flight-point="tod" aria-labelledby="perf-point-tod">
-        <h4 id="perf-point-tod">TOD · TOP OF DESCENT</h4>
-        <div class="perf-fields">
-          <label>TOD UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
-          <label>TOD FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
-        </div>
-        <button type="button" data-phase-event="CRUISE ROUTE CHANGE" aria-pressed="false">CRUISE ROUTE CHANGE · NO</button>
-        <button type="button" data-confirm-point>CONFIRM TOD</button>
-        <output data-phase-error aria-live="polite"></output>
-      </section>
-      <section data-flight-point="on" aria-labelledby="perf-point-on">
-        <h4 id="perf-point-on">ON · LANDING</h4>
-        <div class="perf-fields">
-          <label>ON UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
-          <label>ON FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
-        </div>
-        <button type="button" data-phase-event="HOLD / GO-AROUND" aria-pressed="false">HOLD / GO-AROUND · NO</button>
-        <button type="button" data-confirm-point>CONFIRM ON</button>
-        <output data-phase-error aria-live="polite"></output>
-      </section>
-    </div>
-    <div id="perf-flight-summary"></div>
-  </section>
-  <section data-perf-screen="start" hidden>
-    <h3>START · STABILIZED CRUISE</h3>
-    <div class="perf-actions" aria-label="Actual cruise regime"><button type="button" data-perf-regime="MNOP" aria-pressed="false">MNOP</button><button type="button" data-perf-regime="RCP" aria-pressed="false">RCP</button></div>
-    <p id="perf-regime-confirmation" class="footnote">CONFIRM ACTUAL REGIME BEFORE SAMPLE</p>
-    <div class="perf-fields">
-      <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
-      <label><span>START FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="startFuel" inputmode="none" data-keyboard="digits"></label>
-      <label>FLIGHT LEVEL <input name="level" inputmode="none" data-keyboard="digits"></label>
-      <label>ISA DEVIATION · °C <input name="isa" inputmode="none" data-keyboard="decimal"></label>
-      <label>PROP RPM <input name="rpm" inputmode="none" data-keyboard="digits" value="1600"></label>
-      <label>TORQUE · % <input name="torque" inputmode="none" data-keyboard="decimal"></label>
-      <label><span>L FUEL FLOW · <span data-unit-label="weight" data-unit-suffix="/h">lb/h</span></span> <input data-input-unit="weight" data-round-input="round" name="flowLeft" inputmode="none" data-keyboard="digits" placeholder="OPTIONAL"></label>
-      <label><span>R FUEL FLOW · <span data-unit-label="weight" data-unit-suffix="/h">lb/h</span></span> <input data-input-unit="weight" data-round-input="round" name="flowRight" inputmode="none" data-keyboard="digits" placeholder="OPTIONAL"></label>
-    </div>
-    <div class="perf-actions" aria-label="Anti-ice">
-      <span>ANTI-ICE</span>
-      <button type="button" data-perf-ice="off" aria-pressed="true">OFF</button>
-      <button type="button" data-perf-ice="on" aria-pressed="false">ON</button>
-    </div>
-    <button type="button" data-perf-page="end">ENTER → END</button>
-  </section>
-  <section data-perf-screen="end" hidden>
-    <h3>END · SAME CRUISE SEGMENT</h3>
-    <div class="perf-fields">
-      <label>END UTC <input name="end" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
-      <label><span>END FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="endFuel" inputmode="none" data-keyboard="digits"></label>
-    </div>
-    <div class="perf-actions">
-      <button type="button" id="perf-stable" aria-pressed="false">CONDITIONS UNCHANGED · NO</button>
-      <button type="button" data-perf-page="review">ENTER → REVIEW</button>
-    </div>
-  </section>
-  <section data-perf-screen="review" hidden>
-    <div class="perf-result" id="perf-result" aria-live="polite"></div>
-    <div class="perf-actions">
-      <button type="button" id="perf-save" disabled>SAVE SAMPLE</button>
-      <button type="button" id="perf-new" hidden>NEW SAMPLE</button>
-    </div>
-    <p>TOLERANCE ±2.0% · APPLICATION LIMIT ±5.0%</p>
-  </section>
-  <section data-perf-screen="history" hidden>
-    <h3>CALIBRATION HISTORY</h3>
-    <p id="perf-factors"></p>
-    <div class="perf-actions" aria-label="Calibration regime"><button type="button" data-perf-history-regime="MNOP" aria-pressed="true">MNOP</button><button type="button" data-perf-history-regime="RCP" aria-pressed="false">RCP</button></div>
-    <p id="perf-suggestion"></p>
-    <div class="perf-actions">
-      <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>
-      <button type="button" id="perf-reset" hidden>RESTORE MNOP 0.0%</button>
-      <button type="button" id="perf-master-reset" hidden>MASTER RESET</button>
-    </div>
-    <div id="perf-history"></div>
-  </section>
-  <dialog id="perf-attention" aria-labelledby="perf-attention-title">
-    <h3 id="perf-attention-title"></h3>
-    <p id="perf-attention-copy"></p>
-    <p><strong>REASON</strong> <span id="perf-attention-reason"></span></p>
-    <p><strong>ACTION</strong> <span id="perf-attention-action"></span></p>
-    <div class="perf-actions">
-      <button type="button" id="perf-attention-back" autofocus>REVIEW</button>
-      <button type="button" id="perf-attention-confirm">CONFIRM TOD</button>
-    </div>
-  </dialog>
-  <dialog id="perf-master-dialog" aria-labelledby="perf-master-title">
-    <h3 id="perf-master-title">MASTER RESET</h3>
-    <p id="perf-master-copy"></p>
-    <div class="perf-actions">
-      <button type="button" id="perf-master-cancel" autofocus>CANCEL</button>
-      <button type="button" id="perf-master-confirm">CONFIRM MASTER RESET</button>
-    </div>
-  </dialog>
-  <p id="perf-rcp-lock" class="footnote" hidden>DUAL REGIME DATABASE NOT READY · FLIGHT POINTS AND HISTORY AVAILABLE.</p>
-  <output id="perf-message" aria-live="polite"></output>
+
 </section>
 <section id="logbook-view" aria-label="Aircraft technical logbook" hidden>
   <div class="log-title"><h1>F5 · TECHNICAL LOGBOOK</h1><span></span></div>
   <div class="perf-actions" role="group" aria-label="F5 recording"><span data-record-status="f5">F5 RECORDING OFF</span><button type="button" data-record-module="f5" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f5" data-record-value="on" aria-pressed="false">ON</button></div>
-  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button><button type="button" id="sl-log-event">9=LOG EVENT</button><button type="button" id="sl-maintenance">11=MAINTENANCE</button></div></div>
+  <div class="log-flight"><div><small>CURRENT FLIGHT</small><strong id="sl-flight">NO OFP IMPORTED</strong></div><div class="log-actions"><button type="button" id="sl-new">1=LOG FAILURE</button><button type="button" id="sl-open-items">5=OPEN ITEMS</button><button type="button" id="sl-aircraft">6=AIRCRAFT</button><button type="button" id="sl-sync">7=SYNC</button><button type="button" id="sl-export">8=EXPORT</button><button type="button" id="sl-log-event">9=LOG EVENT</button><button type="button" id="sl-maintenance">11=MAINTENANCE</button><button type="button" id="sl-flight-records" aria-haspopup="dialog">12=FLIGHT RECORDS</button></div></div>
   <div class="sl-command"><label for="sl-main-command">OPTION ===&gt;</label><input id="sl-main-command" type="text" autocomplete="off" spellcheck="false" maxlength="3" inputmode="none" data-keyboard="digits"><button id="sl-main-enter" type="button">ENTER</button></div>
   <div class="log-content">
     <section id="sl-aircraft-panel" class="log-wide" aria-label="Aircraft flight records" hidden>
@@ -953,6 +827,136 @@
   </section>
   <div class="log-footer"><output id="sl-message" aria-live="polite"></output><output id="sl-sync-status" aria-live="polite"></output></div>
 </section>
+<dialog id="sl-flight-records-dialog" aria-labelledby="sl-flight-records-title">
+  <h2 id="sl-flight-records-title">F5 · FLIGHT RECORDS</h2>
+  <p class="footnote">OFF/ON HOURS · EXISTING FLIGHT RECORDS · NOT WAYPOINT CALIBRATION</p>
+  <div class="perf-actions"><button type="button" id="sl-flight-records-close">PF3=END</button></div>
+  <nav class="perf-actions" aria-label="Flight records">
+    <button type="button" data-perf-page="phases" aria-pressed="true">FLIGHT EVENTS</button>
+    <button type="button" data-perf-page="history" aria-pressed="false">LEGACY HISTORY</button>
+    <button type="button" data-perf-page="start" hidden disabled>1=START</button>
+    <button type="button" data-perf-page="end" hidden disabled>2=END</button>
+    <button type="button" data-perf-page="review" hidden disabled>RECOVER SAMPLE</button>
+  </nav>
+  <section data-perf-screen="phases">
+    <h3>OFF → TOC → TOD → ON</h3>
+    <p id="perf-flight-state" role="status">IMPORT OFP TO SELECT AIRCRAFT</p>
+    <div id="perf-flight-points">
+      <section data-flight-point="off" aria-labelledby="perf-point-off">
+        <h4 id="perf-point-off">OFF · TAKEOFF</h4>
+        <div class="perf-fields">
+          <label>OFF UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
+          <label>OFF FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <button type="button" data-confirm-point>CONFIRM OFF</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+      <section data-flight-point="toc" aria-labelledby="perf-point-toc">
+        <h4 id="perf-point-toc">TOC · TOP OF CLIMB</h4>
+        <div class="perf-fields">
+          <label>TOC UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
+          <label>TOC FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <button type="button" data-phase-event="CLIMB EVENT" aria-pressed="false">CLIMB EVENT · NO</button>
+        <button type="button" data-confirm-point>CONFIRM TOC</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+      <section data-flight-point="tod" aria-labelledby="perf-point-tod">
+        <h4 id="perf-point-tod">TOD · TOP OF DESCENT</h4>
+        <div class="perf-fields">
+          <label>TOD UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
+          <label>TOD FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <button type="button" data-phase-event="CRUISE ROUTE CHANGE" aria-pressed="false">CRUISE ROUTE CHANGE · NO</button>
+        <button type="button" data-confirm-point>CONFIRM TOD</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+      <section data-flight-point="on" aria-labelledby="perf-point-on">
+        <h4 id="perf-point-on">ON · LANDING</h4>
+        <div class="perf-fields">
+          <label>ON UTC <input inputmode="none" data-keyboard="time" data-phase-utc maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
+          <label>ON FOB · <span data-unit-label="weight">lb</span> <input data-input-unit="weight" data-round-input="round" inputmode="none" data-keyboard="digits" data-phase-fuel maxlength="5"></label>
+        </div>
+        <button type="button" data-phase-event="HOLD / GO-AROUND" aria-pressed="false">HOLD / GO-AROUND · NO</button>
+        <button type="button" data-confirm-point>CONFIRM ON</button>
+        <output data-phase-error aria-live="polite"></output>
+      </section>
+    </div>
+    <div id="perf-flight-summary"></div>
+  </section>
+  <section data-perf-screen="start" hidden>
+    <h3>START · STABILIZED CRUISE</h3>
+    <div class="perf-actions" aria-label="Actual cruise regime"><button type="button" data-perf-regime="MNOP" aria-pressed="false">MNOP</button><button type="button" data-perf-regime="RCP" aria-pressed="false">RCP</button></div>
+    <p id="perf-regime-confirmation" class="footnote">CONFIRM ACTUAL REGIME BEFORE SAMPLE</p>
+    <div class="perf-fields">
+      <label>START UTC <input name="start" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
+      <label><span>START FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="startFuel" inputmode="none" data-keyboard="digits"></label>
+      <label>FLIGHT LEVEL <input name="level" inputmode="none" data-keyboard="digits"></label>
+      <label>ISA DEVIATION · °C <input name="isa" inputmode="none" data-keyboard="decimal"></label>
+      <label>PROP RPM <input name="rpm" inputmode="none" data-keyboard="digits" value="1600"></label>
+      <label>TORQUE · % <input name="torque" inputmode="none" data-keyboard="decimal"></label>
+      <label><span>L FUEL FLOW · <span data-unit-label="weight" data-unit-suffix="/h">lb/h</span></span> <input data-input-unit="weight" data-round-input="round" name="flowLeft" inputmode="none" data-keyboard="digits" placeholder="OPTIONAL"></label>
+      <label><span>R FUEL FLOW · <span data-unit-label="weight" data-unit-suffix="/h">lb/h</span></span> <input data-input-unit="weight" data-round-input="round" name="flowRight" inputmode="none" data-keyboard="digits" placeholder="OPTIONAL"></label>
+    </div>
+    <div class="perf-actions" aria-label="Anti-ice">
+      <span>ANTI-ICE</span>
+      <button type="button" data-perf-ice="off" aria-pressed="true">OFF</button>
+      <button type="button" data-perf-ice="on" aria-pressed="false">ON</button>
+    </div>
+    <button type="button" data-perf-page="end">ENTER → END</button>
+  </section>
+  <section data-perf-screen="end" hidden>
+    <h3>END · SAME CRUISE SEGMENT</h3>
+    <div class="perf-fields">
+      <label>END UTC <input name="end" inputmode="none" data-keyboard="time" maxlength="5" placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"></label>
+      <label><span>END FOB · <span data-unit-label="weight">lb</span></span> <input data-input-unit="weight" data-round-input="round" name="endFuel" inputmode="none" data-keyboard="digits"></label>
+    </div>
+    <div class="perf-actions">
+      <button type="button" id="perf-stable" aria-pressed="false">CONDITIONS UNCHANGED · NO</button>
+      <button type="button" data-perf-page="review">ENTER → REVIEW</button>
+    </div>
+  </section>
+  <section data-perf-screen="review" hidden>
+    <div class="perf-result" id="perf-result" aria-live="polite"></div>
+    <div class="perf-actions">
+      <button type="button" id="perf-save" disabled>SAVE SAMPLE</button>
+      <button type="button" id="perf-new" hidden disabled>NEW SAMPLE</button>
+    </div>
+    <p>TOLERANCE ±2.0% · APPLICATION LIMIT ±5.0%</p>
+  </section>
+  <section data-perf-screen="history" hidden>
+    <h3>LEGACY CALIBRATION HISTORY</h3>
+    <p id="perf-factors"></p>
+    <div class="perf-actions" aria-label="Calibration regime"><button type="button" data-perf-history-regime="MNOP" aria-pressed="true">MNOP</button><button type="button" data-perf-history-regime="RCP" aria-pressed="false">RCP</button></div>
+    <p id="perf-suggestion"></p>
+    <div class="perf-actions">
+      <button type="button" id="perf-apply" hidden>APPLY SUGGESTED FACTOR</button>
+      <button type="button" id="perf-reset" hidden>RESTORE MNOP 0.0%</button>
+      <button type="button" id="perf-master-reset" hidden>MASTER RESET</button>
+    </div>
+    <div id="perf-history"></div>
+  </section>
+  <dialog id="perf-attention" aria-labelledby="perf-attention-title">
+    <h3 id="perf-attention-title"></h3>
+    <p id="perf-attention-copy"></p>
+    <p><strong>REASON</strong> <span id="perf-attention-reason"></span></p>
+    <p><strong>ACTION</strong> <span id="perf-attention-action"></span></p>
+    <div class="perf-actions">
+      <button type="button" id="perf-attention-back" autofocus>REVIEW</button>
+      <button type="button" id="perf-attention-confirm">CONFIRM TOD</button>
+    </div>
+  </dialog>
+  <dialog id="perf-master-dialog" aria-labelledby="perf-master-title">
+    <h3 id="perf-master-title">MASTER RESET</h3>
+    <p id="perf-master-copy"></p>
+    <div class="perf-actions">
+      <button type="button" id="perf-master-cancel" autofocus>CANCEL</button>
+      <button type="button" id="perf-master-confirm">CONFIRM MASTER RESET</button>
+    </div>
+  </dialog>
+  <p id="perf-rcp-lock" class="footnote" hidden>DUAL REGIME DATABASE NOT READY · FLIGHT POINTS AND HISTORY AVAILABLE.</p>
+  <output id="perf-message" aria-live="polite"></output>
+</dialog>
   <section id="terminal-options" class="terminal-options terminal-overlay" role="dialog" aria-labelledby="global-option-catalog-title" hidden>
     <header class="sl-catalog-header"><h3 id="global-option-catalog-title" data-option-title></h3><output id="global-option-page" data-option-page aria-live="polite"></output></header>
     <ol id="global-option-catalog-lines" data-option-lines aria-label="Numbered options"></ol>
@@ -983,7 +987,7 @@
     <p>SELECT RECORDING MODE BEFORE FLIGHT. BOTH START OFF.</p>
     <p>F5 · EVENTS / FAILURES / AIRFRAME TIME</p>
     <div class="perf-actions" role="group" aria-label="F5 recording"><span data-record-status="f5">F5 RECORDING OFF</span><button type="button" data-record-module="f5" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f5" data-record-value="on" aria-pressed="false">ON</button></div>
-    <p>F6 · FLIGHT POINTS / PERFORMANCE CALIBRATION</p>
+    <p>F6 · WAYPOINT PERFORMANCE</p>
     <div class="perf-actions" role="group" aria-label="F6 recording"><span data-record-status="f6">F6 RECORDING OFF</span><button type="button" data-record-module="f6" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f6" data-record-value="on" aria-pressed="false">ON</button></div>
     <p data-record-status="both" role="status">F5 OFF · F6 OFF</p>
     <p>F5 AIRFRAME TIME REQUIRES F5 ON AT OFF AND ON. F6 ONLY DOES NOT ADD MAINTENANCE TIME.</p>

@@ -85,8 +85,8 @@ try{
       await page.evaluate(id=>{const e=document.getElementById(id);e.open=false;e.hidden=true;},detailId);
     }
     await page.keyboard.press('F6');
-    await page.locator('#perf-rcp-lock').waitFor();
-    assert.ok(await page.locator('[data-perf-page=start]').first().isDisabled());
+    await page.locator('[data-perf-screen=waypoints]').waitFor();
+    assert.equal(await page.locator('#performance-view [data-perf-screen]').count(),1);
     for(const key of ['F1','F2','F3','F4','F5','F6'])await page.keyboard.press(key);
     await page.keyboard.press('F2');
     assert.ok(await page.evaluate(()=>document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth+1));

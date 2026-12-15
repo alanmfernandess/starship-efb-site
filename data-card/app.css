@@ -727,21 +727,21 @@ select {
 
 .phase-nav { grid-template-columns: repeat(6,minmax(0,1fr)); }
 @media(max-width:520px){ .phase-nav { grid-template-columns: repeat(3,minmax(0,1fr)); } }
-#performance-view :is(.perf-header,.perf-actions) { display:flex; flex-wrap:wrap; align-items:center; gap:.65ch; margin-block:8px; }
-#performance-view .perf-header { justify-content:space-between; border-bottom:1px solid var(--rule); }
-#performance-view button { min-height:var(--target); }
-#performance-view button[aria-pressed="true"] { background:var(--beam); color:var(--tube); text-shadow:none; }
-#performance-view .perf-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 1.5ch; }
-#performance-view .perf-fields label { display:grid; gap:2px; min-width:0; }
-#performance-view .perf-fields input { min-width:0; width:100%; }
-#performance-view .perf-result { max-width:68ch; }
-#performance-view dl { margin:0; }
-#performance-view dl div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 1ch; border-bottom:1px solid var(--rule); }
-#performance-view dd { margin:0; color:var(--beam); }
-#performance-view .perf-flight { border-top:1px solid var(--rule); padding-block:6px; }
-#performance-view .perf-sample { margin:6px 0 0; }
+:is(#performance-view,#sl-flight-records-dialog) :is(.perf-header,.perf-actions) { display:flex; flex-wrap:wrap; align-items:center; gap:.65ch; margin-block:8px; }
+:is(#performance-view,#sl-flight-records-dialog) .perf-header { justify-content:space-between; border-bottom:1px solid var(--rule); }
+:is(#performance-view,#sl-flight-records-dialog) button { min-height:var(--target); }
+:is(#performance-view,#sl-flight-records-dialog) button[aria-pressed="true"] { background:var(--beam); color:var(--tube); text-shadow:none; }
+:is(#performance-view,#sl-flight-records-dialog) .perf-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 1.5ch; }
+:is(#performance-view,#sl-flight-records-dialog) .perf-fields label { display:grid; gap:2px; min-width:0; }
+:is(#performance-view,#sl-flight-records-dialog) .perf-fields input { min-width:0; width:100%; }
+:is(#performance-view,#sl-flight-records-dialog) .perf-result { max-width:68ch; }
+:is(#performance-view,#sl-flight-records-dialog) dl { margin:0; }
+:is(#performance-view,#sl-flight-records-dialog) dl div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 1ch; border-bottom:1px solid var(--rule); }
+:is(#performance-view,#sl-flight-records-dialog) dd { margin:0; color:var(--beam); }
+:is(#performance-view,#sl-flight-records-dialog) .perf-flight { border-top:1px solid var(--rule); padding-block:6px; }
+:is(#performance-view,#sl-flight-records-dialog) .perf-sample { margin:6px 0 0; }
 #perf-message { display:block; margin-top:10px; }
-@media(max-width:460px){ #performance-view .perf-fields { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:460px){ :is(#performance-view,#sl-flight-records-dialog) .perf-fields { grid-template-columns:minmax(0,1fr); } }
 
 #perf-flight-points { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 2ch; }
 #perf-flight-points section { border-top:1px solid var(--rule); padding-top:7px; }
@@ -1028,11 +1028,11 @@ select {
 }
 
 /* F5 STATUS / F6 PERF: terminal standard, isolated from all other modules and the approved AMM pilot. */
-#logbook-view,#performance-view{--record-control:var(--target);--record-gap:8px;min-width:0;}
+#logbook-view,:is(#performance-view,#sl-flight-records-dialog){--record-control:var(--target);--record-gap:8px;min-width:0;}
 #logbook-view:not(:has(#sl-maintenance-page:not([hidden]))){padding-inline:1ch;}
-#logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:var(--cell);line-height:1.35;}
-#performance-view{padding:12px 1ch;}
-#logbook-view :is(h2,h3,h4):not(#sl-maintenance-content *),#performance-view :is(h2,h3,h4){font:inherit;color:var(--beam);}
+#logbook-view>:not(#sl-maintenance-page),:is(#performance-view,#sl-flight-records-dialog){font-size:var(--cell);line-height:1.35;}
+:is(#performance-view,#sl-flight-records-dialog){padding:12px 1ch;}
+#logbook-view :is(h2,h3,h4):not(#sl-maintenance-content *),:is(#performance-view,#sl-flight-records-dialog) :is(h2,h3,h4){font:inherit;color:var(--beam);}
 #logbook-view :is(.log-title,.log-flight,.log-footer,.log-detail>header){gap:var(--record-gap);}
 #logbook-view .log-flight{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;}
 #logbook-view .log-content{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding-block:12px;}
@@ -1044,8 +1044,8 @@ select {
 #logbook-view :is(button,input:not([type=hidden]):not([type=file])):not(#sl-maintenance-content *):not(#sl-list button):not(#sl-catalog-lines button){height:var(--record-control);min-height:var(--record-control);font:inherit;line-height:1.15;padding:4px 6px;box-sizing:border-box;border-radius:0;}
 #logbook-view button:not(#sl-maintenance-content *){white-space:normal;overflow-wrap:anywhere;}
 #logbook-view :is(.log-actions,nav,.sl-function-row,.sl-short-field) button:not(#sl-maintenance-content *){width:100%;}
-#logbook-view [aria-label="F5 recording"],#performance-view [aria-label="F6 recording"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);width:100%;}
-:is(#logbook-view,#performance-view) [data-record-status]{grid-column:1/-1;}
+#logbook-view [aria-label="F5 recording"],:is(#performance-view,#sl-flight-records-dialog) [aria-label="F6 recording"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);width:100%;}
+:is(#logbook-view,:is(#performance-view,#sl-flight-records-dialog)) [data-record-status]{grid-column:1/-1;}
 #logbook-view .log-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);align-items:end;}
 #logbook-view :is(.log-fields label,.sl-short-field){display:grid;grid-template-rows:minmax(2.7em,auto) var(--record-control);align-items:end;gap:4px;font:inherit;}
 #logbook-view .log-fields label:has(textarea){grid-template-rows:auto 88px;}
@@ -1070,46 +1070,46 @@ select {
 #logbook-view :is(#sl-sync-page,#sl-note-page,#sl-export-page)>button{width:100%;margin-block:var(--record-gap);}
 #logbook-view #sl-legacy label{font:inherit;margin-block:var(--record-gap);}
 #logbook-view #sl-note-page>label{font:inherit;}
-#performance-view :is(.perf-header,.perf-actions){gap:var(--record-gap);margin-block:var(--record-gap);}
-#performance-view .perf-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
-#performance-view .perf-actions>span{grid-column:1/-1;}
-#performance-view [data-perf-screen="end"] .perf-actions{grid-template-columns:minmax(0,1fr);}
-@media(max-width:470px){#performance-view #perf-stable{font-size:var(--cell);padding-inline:3px;}}
-#performance-view nav.perf-actions{grid-template-columns:repeat(5,minmax(0,1fr));}
-#performance-view button{width:100%;height:var(--record-control);min-height:var(--record-control);padding:4px 6px;font:inherit;line-height:1.15;white-space:normal;overflow-wrap:anywhere;border-radius:0;}
-#performance-view .perf-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);align-items:end;}
-#performance-view .perf-fields label,#performance-view #perf-flight-points label{display:grid;grid-template-rows:minmax(2.7em,auto) var(--record-control);align-items:end;gap:4px;margin:0;font:inherit;}
-#performance-view .perf-fields input{height:var(--record-control);min-height:var(--record-control);border:1px solid var(--rule);border-radius:0;padding:4px 6px;font:inherit;line-height:1.15;text-align:right;}
-#performance-view #perf-flight-points{gap:var(--record-gap) 16px;}
-#performance-view #perf-flight-points section{display:grid;align-content:start;gap:var(--record-gap);min-width:0;}
-#performance-view #perf-flight-points h4{margin:0;}
-#performance-view #perf-flight-points output:empty{display:none;}
-#performance-view .perf-result{max-width:none;}
-#performance-view dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--record-gap);min-height:32px;padding:5px 4px;}
-#performance-view dl dd{text-align:right;overflow-wrap:anywhere;}
-#performance-view .perf-flight{padding:8px 0;overflow-wrap:anywhere;}
-#performance-view .perf-flight>button{margin-block:4px;}
-#performance-view #perf-history .perf-flight>br{display:none;}
-#performance-view #perf-flight-summary,#performance-view #perf-factors,#performance-view #perf-suggestion{margin-block:var(--record-gap);}
+:is(#performance-view,#sl-flight-records-dialog) :is(.perf-header,.perf-actions){gap:var(--record-gap);margin-block:var(--record-gap);}
+:is(#performance-view,#sl-flight-records-dialog) .perf-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+:is(#performance-view,#sl-flight-records-dialog) .perf-actions>span{grid-column:1/-1;}
+:is(#performance-view,#sl-flight-records-dialog) [data-perf-screen="end"] .perf-actions{grid-template-columns:minmax(0,1fr);}
+@media(max-width:470px){:is(#performance-view,#sl-flight-records-dialog) #perf-stable{font-size:var(--cell);padding-inline:3px;}}
+:is(#performance-view,#sl-flight-records-dialog) nav.perf-actions{grid-template-columns:repeat(5,minmax(0,1fr));}
+:is(#performance-view,#sl-flight-records-dialog) button{width:100%;height:var(--record-control);min-height:var(--record-control);padding:4px 6px;font:inherit;line-height:1.15;white-space:normal;overflow-wrap:anywhere;border-radius:0;}
+:is(#performance-view,#sl-flight-records-dialog) .perf-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-gap);align-items:end;}
+:is(#performance-view,#sl-flight-records-dialog) .perf-fields label,:is(#performance-view,#sl-flight-records-dialog) #perf-flight-points label{display:grid;grid-template-rows:minmax(2.7em,auto) var(--record-control);align-items:end;gap:4px;margin:0;font:inherit;}
+:is(#performance-view,#sl-flight-records-dialog) .perf-fields input{height:var(--record-control);min-height:var(--record-control);border:1px solid var(--rule);border-radius:0;padding:4px 6px;font:inherit;line-height:1.15;text-align:right;}
+:is(#performance-view,#sl-flight-records-dialog) #perf-flight-points{gap:var(--record-gap) 16px;}
+:is(#performance-view,#sl-flight-records-dialog) #perf-flight-points section{display:grid;align-content:start;gap:var(--record-gap);min-width:0;}
+:is(#performance-view,#sl-flight-records-dialog) #perf-flight-points h4{margin:0;}
+:is(#performance-view,#sl-flight-records-dialog) #perf-flight-points output:empty{display:none;}
+:is(#performance-view,#sl-flight-records-dialog) .perf-result{max-width:none;}
+:is(#performance-view,#sl-flight-records-dialog) dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--record-gap);min-height:32px;padding:5px 4px;}
+:is(#performance-view,#sl-flight-records-dialog) dl dd{text-align:right;overflow-wrap:anywhere;}
+:is(#performance-view,#sl-flight-records-dialog) .perf-flight{padding:8px 0;overflow-wrap:anywhere;}
+:is(#performance-view,#sl-flight-records-dialog) .perf-flight>button{margin-block:4px;}
+:is(#performance-view,#sl-flight-records-dialog) #perf-history .perf-flight>br{display:none;}
+:is(#performance-view,#sl-flight-records-dialog) #perf-flight-summary,:is(#performance-view,#sl-flight-records-dialog) #perf-factors,:is(#performance-view,#sl-flight-records-dialog) #perf-suggestion{margin-block:var(--record-gap);}
 @media(max-width:1080px){
  #logbook-view .log-flight .log-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
  #logbook-view .log-content{grid-template-columns:minmax(0,1fr);}
  #logbook-view .log-detail{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0;}
- #performance-view nav.perf-actions{grid-template-columns:repeat(3,minmax(0,1fr));}
+ :is(#performance-view,#sl-flight-records-dialog) nav.perf-actions{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 @media(max-width:470px){
- #logbook-view>:not(#sl-maintenance-page),#performance-view{font-size:var(--cell);}
- #logbook-view .log-fields,#performance-view .perf-fields{grid-template-columns:minmax(0,1fr);}
- #logbook-view :is(.log-fields label,.sl-short-field),#performance-view .perf-fields label,#performance-view #perf-flight-points label{grid-template-rows:auto var(--record-control);}
+ #logbook-view>:not(#sl-maintenance-page),:is(#performance-view,#sl-flight-records-dialog){font-size:var(--cell);}
+ #logbook-view .log-fields,:is(#performance-view,#sl-flight-records-dialog) .perf-fields{grid-template-columns:minmax(0,1fr);}
+ #logbook-view :is(.log-fields label,.sl-short-field),:is(#performance-view,#sl-flight-records-dialog) .perf-fields label,:is(#performance-view,#sl-flight-records-dialog) #perf-flight-points label{grid-template-rows:auto var(--record-control);}
  #logbook-view .log-fields label:has(textarea){grid-template-rows:auto 88px;}
- #performance-view nav.perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+ :is(#performance-view,#sl-flight-records-dialog) nav.perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
 @media(max-width:350px){
  #logbook-view :is(.log-actions,nav,.sl-function-row):not(#sl-maintenance-page *){grid-template-columns:minmax(0,1fr);}
  #logbook-view .log-flight .log-actions{grid-template-columns:minmax(0,1fr);}
  #logbook-view #sl-pair-join{grid-template-columns:minmax(0,1fr);}
- #performance-view [data-perf-screen="history"] .perf-actions:not([aria-label]){grid-template-columns:minmax(0,1fr);}
+ :is(#performance-view,#sl-flight-records-dialog) [data-perf-screen="history"] .perf-actions:not([aria-label]){grid-template-columns:minmax(0,1fr);}
 }
 
 /* Uniform typography: METAR and every text-bearing UI use the viewport's --cell. */
@@ -1119,7 +1119,7 @@ select {
 .app .phase-control { white-space:normal; line-height:1; padding-block:1px; }
 /* Keep two-line control labels legible at every breakpoint. */
 @media all {
-  #logbook-view :is(button,input):not(#sl-maintenance-content *), #performance-view button,
+  #logbook-view :is(button,input):not(#sl-maintenance-content *), :is(#performance-view,#sl-flight-records-dialog) button,
   #logbook-view #sl-maintenance-content button, #mmel-view :is(#mmel-prev,#mmel-next,#mmel-back,#mmel-landing),
   :is(#takeoff-view,#landing-view,#oei-departure-review,#oei-arrival-review) .switches input+span,
   .app :is(#landing-view,#oei-arrival-review) .auto-setting, #landing-view .terminal-select {
@@ -1128,7 +1128,7 @@ select {
 }
 @media(max-width:350px) {
   #takeoff-view [aria-labelledby="nadp-title"] .switches { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #performance-view nav.perf-actions { grid-template-columns:minmax(0,1fr); }
+  :is(#performance-view,#sl-flight-records-dialog) nav.perf-actions { grid-template-columns:minmax(0,1fr); }
 }
 
 /* Wider equal-width groups for full technical labels at METAR size. */
@@ -1147,26 +1147,33 @@ select {
 
 /* The complete RCP stability confirmation needs three lines on very narrow displays. */
 @media(max-width:350px) {
-  #performance-view #perf-stable {height:auto;min-height:var(--record-control);line-height:1.15;padding-block:4px;}
+  :is(#performance-view,#sl-flight-records-dialog) #perf-stable {height:auto;min-height:var(--record-control);line-height:1.15;padding-block:4px;}
 }
 
 @media(max-width:350px) {
-  #performance-view dialog .perf-actions {grid-template-columns:minmax(0,1fr);}
+  :is(#performance-view,#sl-flight-records-dialog) dialog .perf-actions {grid-template-columns:minmax(0,1fr);}
   #sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions){grid-template-columns:minmax(0,1fr);}
 }
 
 /* F6 approved flat CRT waypoint list. Reuse global type, unit and target. */
-#performance-view #wp-content{min-width:0;}
-#performance-view .wp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:center;text-align:right;}
-#performance-view .wp-grid>:first-child{text-align:left;overflow-wrap:anywhere;}
-#performance-view .wp-head{border-bottom:1px solid var(--rule);padding:6px 0;}
-#performance-view .wp-row{border-bottom:1px solid var(--rule);min-height:var(--record-control);}
-#performance-view .wp-row button{border:1px solid var(--rule);padding-inline:2px;text-align:right;}
-#performance-view .wp-row button[aria-pressed=true]{background:var(--beam);color:var(--tube);}
-#performance-view .wp-row>span{min-width:0;overflow-wrap:anywhere;}
-#performance-view #wp-editor{border:1px solid var(--rule);padding:8px;margin-block:8px;min-width:0;}
-#performance-view #wp-editor .perf-fields label{grid-template-rows:auto var(--record-control);}
-#performance-view #wp-editor .perf-fields label[hidden],#performance-view #wp-content [hidden]{display:none!important;}
-#performance-view #wp-error{display:block;overflow-wrap:anywhere;}
-#performance-view #wp-content :is(p,h4){overflow-wrap:anywhere;}
-#performance-view #wp-toggle-alternate{margin-block:8px;}
+:is(#performance-view,#sl-flight-records-dialog) #wp-content{min-width:0;}
+:is(#performance-view,#sl-flight-records-dialog) .wp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:center;text-align:right;}
+:is(#performance-view,#sl-flight-records-dialog) .wp-grid>:first-child{text-align:left;overflow-wrap:anywhere;}
+:is(#performance-view,#sl-flight-records-dialog) .wp-head{border-bottom:1px solid var(--rule);padding:6px 0;}
+:is(#performance-view,#sl-flight-records-dialog) .wp-row{border-bottom:1px solid var(--rule);min-height:var(--record-control);}
+:is(#performance-view,#sl-flight-records-dialog) .wp-row button{border:1px solid var(--rule);padding-inline:2px;text-align:right;}
+:is(#performance-view,#sl-flight-records-dialog) .wp-row button[aria-pressed=true]{background:var(--beam);color:var(--tube);}
+:is(#performance-view,#sl-flight-records-dialog) .wp-row>span{min-width:0;overflow-wrap:anywhere;}
+:is(#performance-view,#sl-flight-records-dialog) #wp-editor{border:1px solid var(--rule);padding:8px;margin-block:8px;min-width:0;}
+:is(#performance-view,#sl-flight-records-dialog) #wp-editor .perf-fields label{grid-template-rows:auto var(--record-control);}
+:is(#performance-view,#sl-flight-records-dialog) #wp-editor .perf-fields label[hidden],:is(#performance-view,#sl-flight-records-dialog) #wp-content [hidden]{display:none!important;}
+:is(#performance-view,#sl-flight-records-dialog) #wp-error{display:block;overflow-wrap:anywhere;}
+:is(#performance-view,#sl-flight-records-dialog) #wp-content :is(p,h4){overflow-wrap:anywhere;}
+:is(#performance-view,#sl-flight-records-dialog) #wp-toggle-alternate{margin-block:8px;}
+
+/* F5 flight records reuse the existing CRT performance controls, outside the F6 screen. */
+#sl-flight-records-dialog{box-sizing:border-box;width:min(60ch,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:var(--text);background:var(--tube);border:1px solid var(--beam);font:inherit;}
+#sl-flight-records-dialog [hidden]{display:none!important;}
+#sl-flight-records-dialog nav.perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+#sl-flight-records-dialog #perf-new,#sl-flight-records-dialog #perf-apply{display:none!important;}
+@media(max-width:350px){#sl-flight-records-dialog nav.perf-actions{grid-template-columns:minmax(0,1fr);}}

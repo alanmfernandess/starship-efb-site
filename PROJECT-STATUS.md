@@ -203,9 +203,16 @@ Todos os workflows finais acima tiveram SUCCESS; 126/126 testes Node e seis reso
 - Supabase Starship EFB Uplink: v20 ACTIVE, JWT true, bundle SHA256 c3cb47c1b4dd2c000718c36943530f5152710caa9d1cd15d3099acab4faff903, todos os 12 arquivos iguais à main antes da publicação. Deploy aditivo simbrief-uplink v21 ACTIVE, JWT true, SHA256 8f0cf77d39a188d9c65028a54a7d0e2f04bc6572ba887eb75aeb988ff4e8331a; releitura dos 13 arquivos comprovou igualdade com candidata. Somente simbrief.mjs e novo f6-navlog.mjs diferem do v20. Nenhuma migração aplicada; última 20261213144048 f5_f6_recording_modes. Nenhuma alteração de autenticação, fatores, dados ou outros projetos. Uplink ao vivo autenticado ainda não testado neste ciclo.
 - Integração frontend autorizada; confirmar workflow Pages antes de declarar publicação efetiva. Mantidos limites da candidata: sessão sem persistência histórica, âncora manual no primeiro fix, consumo de terminal e lacunas indisponíveis, alternativa independente; não utilizar estimativas de combustível SimBrief no F6 novo.
 
+### F6 — WAYPOINTS como método exclusivo (15/12/2026 UTC)
+
+- Publicação anterior confirmada: Pages 49442086385 COMPLETED/SUCCESS no SHA `ce8136a2452df81f3445d526dee7e6c71132a27f`. Edge v21 já verificada; nenhuma alteração de banco nesta candidata.
+- Proprietário determinou que F6 adote somente WAYPOINTS em vez de FLIGHT POINTS. Interface F6 dedicada à lista, inclusive sem OFP; legado OFF/TOC/TOD/ON transferido para F5, opção 12=FLIGHT RECORDS, reutilizando os controles aprovados e a mesma fonte de horas/identidade/RPC. Não criar fixes artificiais, apagar pontos históricos ou duplicar eventos.
+- Histórico/fatores legados acessíveis no mesmo diálogo F5, sem iniciar novas amostras START/END nem aplicar novas sugestões de fator legado. Recuperação explícita de amostra local pendente preservada, sob as guardas existentes. Reset explícito de fator permanece separado. F2 mantém leitura e aplicação dos fatores existentes; não alterar modelos AFM.
+- Novo método de WAYPOINTS registra AFOB/PFOB e desvios na sessão; calibração histórica persistente e modelos faltantes ainda pendentes. Não equiparar desvio a fator validado. Testes de navegador revisados para exclusividade, guardas de gravação F5/F6, histórico legado e manutenção; nova CI ainda não confirmada. Branch isolada, nenhuma publicação autorizada para esta nova alteração.
+
 ## 5. Retomada e encerramento de chat
 
-Último runtime efetivamente publicado: SHA `3381ef54413d3fca8a1533f82fcb47e6ba35bba8`; Pages SUCCESS em `49203705831`. PR #12 integrada. Sem mudança de Supabase/Edge.
+Último runtime efetivamente publicado: SHA `ce8136a2452df81f3445d526dee7e6c71132a27f`; Pages SUCCESS em `49442086385`; simbrief-uplink v21 ACTIVE, JWT obrigatório. Sem migração nova.
 
 O ciclo visual F1–F6, a fonte METAR uniforme e os efeitos de fósforo permanecem publicados; a curvatura CRT foi removida e o raster plano original está restaurado em desktop/tablet/celular, com interação nativa. Esta atualização registra o runtime vigente, as validações e a decisão explícita de não reintroduzir curvatura sem nova autorização. A candidata independente de limpeza de avisos continua pendente. As decisões e evidências estão no GitHub, dispensando recuperar este chat para retomar o projeto. Antes de excluir outros chats com fontes únicas, verificar a disponibilidade independente dessas fontes conforme AGENTS.md §10.
 

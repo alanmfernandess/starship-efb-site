@@ -13,6 +13,8 @@ export const formatFactor = (x = 0) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
 
 export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0}), recording={canSample:()=>true,canPoints:()=>true,subscribe:()=>{}}) {
+  const waypointRoot=root;
+  root=document.getElementById('sl-flight-records-dialog');
   const find = selector => root.querySelector(selector);
   const get = id => find('#perf-' + id);
   const fields = [...root.querySelectorAll('input[name]')];
@@ -30,7 +32,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   const key=(tail,regime)=>tail?factorKey(tail,regime):null;
   const state=(tail,regime='MNOP')=>active.get(key(tail,regime));
   const sampleInhibited=()=>!dualReady;
-  const canCollectSample=()=>recording.canSample()&&phases.canCollect()&&!sampleInhibited();
+  const canCollectSample=()=>Boolean(pendingSample&&!saved)&&recording.canSample()&&phases.canCollect()&&!sampleInhibited();
   let flight, draftFlight, snapshot, draftId, pendingSample, saved, stable = false, ice = 'off';
   let page = 'phases', sample, rows = [], phaseRows = [], suggestion, generation = 0, busy = false, committed = false;
   let resetReloadNeeded=false;
@@ -55,7 +57,12 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     get('message').textContent = text;
   };
 
-  const waypoints=createWaypointView(root,units,recording);
+  const waypoints=createWaypointView(waypointRoot,units,recording);
+  document.getElementById('sl-flight-records').addEventListener('click',()=>{
+    show('phases');phases.retry();if(!root.open)root.showModal();
+  });
+  get('new').disabled=true;
+  document.getElementById('sl-flight-records-close').addEventListener('click',()=>root.close());
   const cruisePages = ['start','end','review'];
   const phases = createPerformancePhases(root,request,{ units,weight,
     onChange:points=>{
@@ -75,7 +82,10 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     get('rcp-lock').hidden=!inhibited;
     get('rcp-lock').textContent='DUAL REGIME DATABASE NOT READY · FLIGHT POINTS AND HISTORY AVAILABLE';
     for(const button of root.querySelectorAll('nav [data-perf-page]')){
-      if(cruisePages.includes(button.dataset.perfPage))button.disabled=!open||inhibited||recordingOff;
+      if(cruisePages.includes(button.dataset.perfPage)){
+        const recovery=Boolean(pendingSample&&!saved)&&button.dataset.perfPage===(regimeConfirmed?'review':'start');
+        button.hidden=!recovery;button.disabled=!recovery||!open||inhibited||recordingOff;
+      }
     }
     if(inhibited||recordingOff)get('save').disabled=true;
     if((!open||inhibited||recordingOff)&&cruisePages.includes(page))show('phases');
@@ -142,7 +152,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
       }
       dualReady=true;
       applyState(tail,'MNOP',mnop);applyState(tail,'RCP',rcp);updateSampleAccess();
-      if(!history&&pendingSample&&draftFlight?.id===flight?.id&&phases.canCollect())show(regimeConfirmed?'review':'start');
+      // Retained legacy samples may be recovered explicitly in F5; never switch F6 away from waypoints.
       if (!history) return;
       const data=regime==='MNOP'?mnop:rcp;
       rows = data?.rows ?? [];
@@ -155,7 +165,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
       }
       if (token === generation) renderHistory();
     } catch (error) {
-      if(token===generation){dualReady=false;updateSampleAccess();if(!root.hidden)status(error.message.toUpperCase(),true);}
+      if(token===generation){dualReady=false;updateSampleAccess();if(root.open)status(error.message.toUpperCase(),true);}
     }
   }
 
@@ -229,7 +239,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     get('suggestion').textContent = !flight?.tail ? 'IMPORT OFP TO SELECT AIRCRAFT'
       : historyRegime+' ACTIVE '+formatFactor(current?.factor)+' · '+suggestion.count+' QUALIFIED FLIGHTS · '+
         (suggestion.factor===null ? 'NO FACTOR SUGGESTED' : 'SUGGESTED '+formatFactor(suggestion.factor));
-    get('apply').hidden = !dualReady || busy || suggestion.factor===null || suggestion.factor===current?.factor;
+    get('apply').hidden = true;
     get('reset').hidden = !dualReady || busy || !current?.factor;
     get('master-reset').hidden = !flight?.tail;
     get('master-reset').disabled = busy || !dualReady;
@@ -286,13 +296,13 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     page=next;
     for (const panel of root.querySelectorAll('[data-perf-screen]')) panel.hidden=panel.dataset.perfScreen!==next;
     for (const item of root.querySelectorAll('nav [data-perf-page],#wp-page')) item.setAttribute('aria-pressed',String(item.dataset.perfPage===next));
-    if(next==='waypoints')waypoints.render();
+    // Legacy navigation is scoped to the F5 dialog only.
     if (next==='review') review();
     if (next==='history') { rows=[]; phaseRows=[]; renderHistory(); load(true); }
   }
 
   async function save() {
-    if (!sample || saved || busy || !canCollectSample() || draftFlight?.id!==flight?.id) return;
+    if (!pendingSample || !sample || saved || busy || !canCollectSample() || draftFlight?.id!==flight?.id) return;
     busy=true; get('save').disabled=true;
     pendingSample ??= sample;
     try { localStorage.setItem(pendingKey,JSON.stringify({ id:draftId,sample:pendingSample,context:performanceContext() })); }
@@ -348,11 +358,11 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if (item.dataset.perfIce && !pendingSample) { ice=item.dataset.perfIce; committed=true; updateToggles(); }
   });
   root.addEventListener('input',event=>{ if(fields.includes(event.target))committed=true; units.forget(event.target); });
+  waypointRoot.addEventListener('input',event=>units.forget(event.target));
   get('stable').addEventListener('click',()=>{ if (!pendingSample) { stable=!stable; updateToggles(); } });
   get('save').addEventListener('click',save);
-  get('new').hidden = false;
-  get('new').addEventListener('click',()=>{ if (!busy && !sampleInhibited()) { if(pendingSample&&!saved){status('PENDING SAMPLE · SAVE BEFORE NEW SAMPLE',true);return;} draft(); committed=false; status(''); show('start'); } });
-  get('apply').addEventListener('click',()=>setFactor(suggestion?.factor));
+  get('new').hidden = true;
+  // Archived suggestions are not applied by the retired calibration workflow.
   get('reset').addEventListener('click',()=>setFactor(0));
 
   const resetDialog = get('master-dialog');
@@ -391,8 +401,8 @@ export function createPerformanceView(root, request, onFactor, units, performanc
 
 
   function setFlight(data,planning) {
-    const newWaypoints=waypoints.setFlight(data,planning);
-    if(newWaypoints&&waypoints.available()&&page==='phases')show('waypoints');
+    waypoints.setFlight(data,planning);
+    if(root.open)root.close();
     resetReloadNeeded=false;dualReady=false;
     if (resetDialog.open) resetDialog.close();
     flight=data?.registration ? { tail:data.registration, zfw:data.zeroFuelWeightLb,
@@ -401,7 +411,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if ((!committed || saved) && !busy) { draft(); committed=false; }
     phases.setFlight(flight);
     updateSampleAccess();
-    get('aircraft').textContent=flight ? flight.tail : 'NO SIMBRIEF AIRCRAFT';
+    waypointRoot.querySelector('#perf-aircraft').textContent=flight ? flight.tail : 'NO SIMBRIEF AIRCRAFT';
     if (draftFlight && draftFlight.id!==flight?.id && committed) status('DRAFT RETAINED · '+draftFlight.tail+' · '+draftFlight.route);
     return load(page==='history');
   }
@@ -424,7 +434,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if(resetReloadNeeded){resetReloadNeeded=false;phases.setFlight(flight);load(false);status('');}
     else {phases.retry();load(page==='history');}
     if (!draftFlight) draft();
-    show(page);
+    waypoints.render();
   }
   recording.subscribe(()=>{phases.refreshUnits();updateSampleAccess();waypoints.render();});
   return { setFlight,open,resetAll,markRcpSelection,unitChanged(){ waypoints.render(); phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };

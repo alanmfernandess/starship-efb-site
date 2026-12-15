@@ -883,7 +883,7 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
   const command=get('main-command');
   function executeMain() {
     const controls = {'1':get('new'),'2':app.querySelector('[data-view=flight]'),'3':app.querySelector('[data-view=history]'),
-      '4':view==='events'?null:get('filter-key'),'5':get('open-items'),'6':get('aircraft'),'7':get('sync'),'8':get('export'),'9':get('log-event'),'10':app.querySelector('[data-view=events]'),'11':get('maintenance')};
+      '4':view==='events'?null:get('filter-key'),'5':get('open-items'),'6':get('aircraft'),'7':get('sync'),'8':get('export'),'9':get('log-event'),'10':app.querySelector('[data-view=events]'),'11':get('maintenance'),'12':get('flight-records')};
     const code=command.value.trim();
     if(!Object.hasOwn(controls,code)||!controls[code]){get('message').textContent='INVALID OPTION';return;}
     command.value='';controls[code].click();
