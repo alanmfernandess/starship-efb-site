@@ -285,3 +285,7 @@ Prompt mínimo para o próximo chat:
 ### F6 — correção de geometria do comando de desvio (15/12/2026 UTC)
 
 - Candidata 1f070cc56df1915679f7746dfb20c13dfd1aff3d, CI 49561505907: 9/10 jobs SUCCESS, unit SUCCESS; falha exclusivamente de geometria observada no job 152602183939, CONFIRM DIVERSION PROFILE recortado a 390×844 após desktop 1100×930 aprovado. Correção localizada: ações únicas de desvio ocupam toda a linha, preservando altura 44 px, tipografia, demais controles e teste original. Nova CI pendente. Não publicar.
+
+### F6 — preparação da persistência por waypoint (15/12/2026 UTC)
+
+- Contrato técnico V1 registrado em docs/performance/f6-waypoint-persistence.md. Revisadas as RPC/migrações existentes 20261213144048_f5_f6_recording_modes e 20261211220000_f5_full_data_reset: lock por livro, dispositivo ativo e generation F6 são invariantes. Proposta de snapshot congelado, chave por rota/sequência, eventos idempotentes e revisão otimista, condições efetivas separadas de planejamento, proteção de resets e compatibilidade. Somente documentação; nenhuma tabela, RPC, migração ou persistência implementada neste checkpoint. CI da correção visual 49561890714 ainda em execução na preparação. Não publicar nem iniciar calibração.
