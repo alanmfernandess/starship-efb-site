@@ -45,6 +45,12 @@ export function createWaypointView(root,units,recording){
     get(prefix+'-status').textContent=s?.status==='AVAILABLE'?(s.anchor.reason?readable(s.anchor.reason):
       (s.anchor.experimental?'EXPERIMENTAL FIRST FIX FOB · ':'FIRST FIX PLAN FOB · ')+weight(s.anchor.initialFuelLb)+(s.anchor.source==='OFP_DECLARED_TAKEOFF'?' · OFP TAKEOFF':'')):readable(s?.reason??'ROUTE UNAVAILABLE');
     get(prefix+'-last').textContent=weight(s?.lastFixPfobLb);
+    const terminal=s?.touchdown,forecast=terminal?.forecast;
+    const terminalText=forecast?.status==='AVAILABLE'
+      ?'TOUCHDOWN EFOB '+weight(terminal.planned.touchdownFuelLb)+' · PFOB '+weight(forecast.touchdownFuelLb)+' · EXPERIMENTAL CLEAN MNOP FLOW PROXY · 3° CALM WIND'
+      :'TOUCHDOWN PFOB UNAVAILABLE · '+readable(forecast?.reason??'ROUTE UNAVAILABLE');
+    if(kind==='MAIN')get('main-terminal-note').textContent=terminalText;
+    else get('alternate-note').textContent='INDEPENDENT ROUTE · NO AUTOMATIC DIVERSION FUEL TRANSFER · '+terminalText;
     for(const x of s?.rows??[]){
       const line=make('div','');line.className='wp-grid wp-row';
       line.dataset.wpSequence=String(x.sequence);

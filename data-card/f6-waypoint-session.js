@@ -4,6 +4,7 @@ import {createF6FuelPlan} from './f6-initial-anchor.js';
 import {classifyF6Leg,LEVEL_OFF_CRUISE_PROFILE} from './f6-leg-performance.js';
 import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
 import {ARRIVAL_FIX_BASIS} from './f6-descent-bridge.js';
+import {experimentalTouchdown} from './f6-terminal-approach.js';
 
 const kinds=['MAIN','ALTERNATE'];
 const icao=v=>typeof v==='string'&&/^[A-Z]{4}$/.test(v);
@@ -60,7 +61,7 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
       descentProfileForLeg:({to})=>descent.has(to.sequence)?'VMO_MINUS_25_CLEAN':null,
       levelOffProfileForLeg:({to})=>level.has(to.sequence)?LEVEL_OFF_CRUISE_PROFILE:null});
     if(fuel!=null&&plan.anchor.status!=='AVAILABLE')throw Error(plan.anchor.reason);
-    routes.set(kind,{status:'AVAILABLE',origin,destination:raw.destination,plan,actuals:new Map()});
+    routes.set(kind,{status:'AVAILABLE',origin,destination:raw.destination,destinationElevationFt:raw.destinationElevationFt,plan,actuals:new Map()});
   }
   function snapshot(kind){
     if(!kinds.includes(kind))throw Error('INVALID ROUTE KIND');
@@ -72,9 +73,16 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
         altitudeFt:point.altitudeFt,distanceNm:point.distanceNm,
         phase:i===0?'FIRST_FIX':row.plannedBasis===ARRIVAL_FIX_BASIS||row.forecastBasis===ARRIVAL_FIX_BASIS?'ARRIVAL_FIX_DESCENT':classifyF6Leg(r.plan.baseline.points[i-1],point)};
     });
+    const lastRow=rows.at(-1);
+    const terminalInput={last:r.plan.baseline.points.at(-1),destination:r.destination,
+      destinationElevationFt:r.destinationElevationFt,zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce};
+    const touchdown=Object.freeze({
+      planned:experimentalTouchdown({...terminalInput,startFuelLb:lastRow.efobLb}),
+      forecast:experimentalTouchdown({...terminalInput,startFuelLb:lastRow.pfobLb})
+    });
     return {status:r.status,origin:r.origin,destination:r.destination,anchor:r.plan.anchor,rows,
-      // The last imported airport fix is not an actual landing event.
-      lastFixPfobLb:rows.at(-1).pfobLb};
+      // Separate research projection, never a waypoint or actual landing event.
+      lastFixPfobLb:lastRow.pfobLb,touchdown};
   }
   function setActual(kind,sequence,fuelLb){
     if(!kinds.includes(kind))throw Error('INVALID ROUTE KIND');

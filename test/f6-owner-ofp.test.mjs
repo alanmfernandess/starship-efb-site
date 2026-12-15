@@ -191,11 +191,23 @@ test('owner route kinematics with elevation fixtures yield experimental EFOB to 
     assert.equal(before.rows.at(-1).phase,'ARRIVAL_FIX_DESCENT');
     assert.equal(before.rows.at(-1).plannedBasis,'EXPERIMENTAL_ARRIVAL_FIX_DESCENT_V1');
     assert.equal(before.lastFixPfobLb,before.rows.at(-1).efobLb);
+    assert.equal(before.touchdown.planned.status,'AVAILABLE',before.touchdown.planned.reason);
+    assert.deepEqual(before.touchdown.planned,before.touchdown.forecast);
+    assert.ok(before.touchdown.planned.touchdownFuelLb<before.lastFixPfobLb);
     const forecast=s.setActual('MAIN',7,1500);
     assert.ok(Number.isFinite(forecast.rows[10].pfobLb));
     assert.ok(Number.isFinite(forecast.lastFixPfobLb));
     assert.equal(forecast.rows[10].experimentalPfob,false);
     assert.equal(forecast.rows.at(-1).experimentalPfob,true);
+    assert.deepEqual(forecast.touchdown.planned,before.touchdown.planned);
+    assert.equal(forecast.touchdown.forecast.status,'AVAILABLE',forecast.touchdown.forecast.reason);
+    assert.ok(forecast.touchdown.forecast.touchdownFuelLb<forecast.lastFixPfobLb);
+    const corrected=s.setActual('MAIN',21,800);
+    assert.deepEqual(corrected.touchdown.planned,before.touchdown.planned);
+    assert.equal(corrected.touchdown.forecast.startFuelLb,800);
+    assert.ok(corrected.touchdown.forecast.touchdownFuelLb<800);
+    assert.equal(corrected.rows.length,22);
+    assert.equal(s.snapshot('ALTERNATE').touchdown.forecast.status,'UNAVAILABLE');
     assert.deepEqual(forecast.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));
     assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
   }
