@@ -1,15 +1,15 @@
 // Candidate only: private historical confirmation coordinator, no UI import.
 // Storage is a same-tab recovery journal, not an offline authoritative database.
 import {cloneF6,sameF6} from './f6-waypoint-archive.js';
-import {decodeF6HistoricalReceipt,createF6HistoricalMutation} from './f6-historical-receipt.js';
+import {decodeF6HistoricalReceipt,createF6HistoricalMutation,validF6HistoricalConfirmation} from './f6-historical-receipt.js';
 const prefix='starship.efb.f6.history.pending.v1/';
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const validScope=s=>typeof s?.book==='string'&&s.book.length>0&&integer(s.generation);
 const sameScope=(a,b)=>a?.book===b?.book&&a?.generation===b?.generation;
 const stem=s=>prefix+encodeURIComponent(s.book)+'/'+s.generation+'/';
 const key=s=>stem(s)+encodeURIComponent(s.flightId);
-const conflict=new Set(['HISTORICAL REVISION CONFLICT','HISTORICAL INTERVAL STALE','OPERATION ID ALREADY USED']);
-function validatePayload(p,s){
+const conflict=new Set(['HISTORICAL REVISION CONFLICT','HISTORICAL INTERVAL STALE','OPERATION ID ALREADY USED','HISTORICAL CLIENT UPDATE REQUIRED']);
+function validatePayload(p,s,contractVersion){
  const keys=['action','tail','flight','performanceGeneration','recordingF6','expectedSourceRevision','expectedHistoryRevision','operationId','route','from','to','fromRevision','toRevision'];
  if(!p||!['confirm','clear'].includes(p.action)||p.tail!==s.tail||p.flight!==s.flightId||p.performanceGeneration!==s.generation||p.recordingF6!==true||
    !sameF6(Object.keys(p).sort(),[...keys,...(p.action==='confirm'?['confirmation']:[])].sort())||
@@ -18,12 +18,14 @@ function validatePayload(p,s){
    p.fromRevision>p.expectedSourceRevision||p.toRevision>p.expectedSourceRevision||
    !['MAIN','ALTERNATE'].includes(p.route)||typeof p.operationId!=='string'||
    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.operationId)||
-   (p.action==='confirm'&&(!p.confirmation||p.confirmation.confirmed!==true||
-   Object.keys(p.confirmation).some(k=>!['confirmed','conditions','uncertainty','cruiseReplay'].includes(k)))))
+   (p.action==='confirm'&&!validF6HistoricalConfirmation(p.confirmation,contractVersion)))
    throw Error('INVALID HISTORICAL RECOVERY RECORD');
  return cloneF6(p);
 }
-export function createF6HistoricalOutbox(storage){
+export function createF6HistoricalOutbox(storage,{contractVersion=1}={}){
+ if(![1,2].includes(contractVersion))throw Error('INVALID HISTORICAL CONTRACT');
+ // Share the existing journal key: V2 recovers legacy UUID/payload exactly;
+ // V1 rejects pending phase evidence rather than overwriting or deleting it.
  function requireStorage(){if(!storage)throw Error('HISTORICAL RECOVERY STORAGE UNAVAILABLE');}
  function prune(s){
    requireStorage();const keep=validScope(s)?stem(s):null;const remove=[];
@@ -35,19 +37,20 @@ export function createF6HistoricalOutbox(storage){
    const raw=storage.getItem(key(s));if(raw===null)return null;
    let record;try{record=JSON.parse(raw);}catch{throw Error('INVALID HISTORICAL RECOVERY RECORD');}
    if(!record||!sameScope(record,s))throw Error('INVALID HISTORICAL RECOVERY RECORD');
-   return validatePayload(record.payload,s);
+   return validatePayload(record.payload,s,contractVersion);
  }
  function put(s,p){
    requireStorage();if(!validScope(s))throw Error('INVALID HISTORICAL RECOVERY CONTEXT');
-   const payload=validatePayload(p,s);const previous=load(s);
+   const payload=validatePayload(p,s,contractVersion);const previous=load(s);
    if(previous&&!sameF6(previous,payload))throw Error('HISTORICAL RECOVERY ALREADY PENDING');
    storage.setItem(key(s),JSON.stringify({book:s.book,generation:s.generation,payload}));
    if(!sameF6(load(s),payload))throw Error('HISTORICAL RECOVERY STORAGE UNAVAILABLE');
  }
  function remove(s,p){if(sameF6(load(s),p))storage.removeItem(key(s));}
- return Object.freeze({prune,load,put,remove});
+ return Object.freeze({prune,load,put,remove,contractVersion});
 }
-export function createF6HistoricalSync({request,context,canWrite,outbox,onState=()=>{},onReceipt=()=>{},makeId=()=>crypto.randomUUID()}){
+export function createF6HistoricalSync({request,context,canWrite,outbox,onState=()=>{},onReceipt=()=>{},makeId=()=>crypto.randomUUID(),contractVersion=1}){
+ if(![1,2].includes(contractVersion)||((outbox?.contractVersion??1)!==contractVersion))throw Error('INVALID HISTORICAL CONTRACT');
  let scope=null,flight=null,epoch=0,decoded=null,pending=null,busy=false,phase='IDLE',message='',recoveryError='';
  const state=()=>({phase,message,busy,pending:!!pending,ready:phase==='READY'&&!busy&&!pending,revision:decoded?.receipt.revision??0,historyRevision:decoded?.receipt.historyRevision??0});
  const emit=(p,m='')=>{phase=p;message=m;onState(state());};
@@ -66,7 +69,7 @@ export function createF6HistoricalSync({request,context,canWrite,outbox,onState=
  function accept(result,token,expected=null){
    if(token!==epoch||!reconcile())return false;
    if(result?.performanceReset===true)throw Error('HISTORICAL GENERATION CHANGED');
-   const next=decodeF6HistoricalReceipt(result,scope,decoded?.receipt);
+   const next=decodeF6HistoricalReceipt(result,scope,decoded?.receipt,contractVersion);
    if(expected){
      if(result.saved!==true||result.historyRevision<expected.expectedHistoryRevision+1||
         result.revision<expected.expectedSourceRevision||
@@ -113,7 +116,7 @@ export function createF6HistoricalSync({request,context,canWrite,outbox,onState=
  }
  async function save(id,confirmation=null){
    if(!reconcile()||!state().ready||!canWrite()||!decoded)throw Error('HISTORICAL SYNC NOT READY');
-   const next=createF6HistoricalMutation(decoded,id,{operationId:makeId(),confirmation,recordingF6:true});
+   const next=createF6HistoricalMutation(decoded,id,{operationId:makeId(),confirmation,recordingF6:true,contractVersion});
    try{outbox.put(scope,next);}catch(e){emit('ERROR',e.message);throw e;}
    pending=next;return send();
  }
