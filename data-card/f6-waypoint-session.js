@@ -1,5 +1,5 @@
 // F6 waypoint UI state, separate from F5 flight events and AFM calibration.
-// No storage, RPC, automatic route joining or SimBrief fuel estimates.
+// No storage, RPC, implicit route joining or SimBrief fuel estimates.
 import {createF6FuelPlan} from './f6-initial-anchor.js';
 import {classifyF6Leg,LEVEL_OFF_CRUISE_PROFILE} from './f6-leg-performance.js';
 import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
@@ -53,21 +53,41 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     // Manual first-fix planning override remains explicit; alternate never inherits takeoff FOB.
     const automatic=kind==='MAIN'&&modern&&raw.declaredTakeoff?.source==='OFP_DECLARED_TAKEOFF'&&raw.declaredTakeoff.origin===origin
       ? {...raw.declaredTakeoff,routeId,sequence:0,fixIdent:points[0].ident}:undefined;
-    const declared=fuel==null?automatic:{source:'MANUAL_PLANNED_AT_FIX',routeId,sequence:0,fixIdent:points[0].ident,fuel,unit:'LB'};
-    const plan=createF6FuelPlan(points,{routeId,regime,modelVersion:'f6-leg-v1',declared,
+    const diversion=kind==='ALTERNATE'&&options.diversion!=null?Object.freeze({...options.diversion}):null;
+    if(diversion&&fuel!=null)throw Error('DIVERSION CONFLICTS WITH MANUAL FIRST FIX FOB');
+    const main=routes.get('MAIN');
+    const declaredFor=startFuelLb=>diversion?{
+      source:'EXPERIMENTAL_DIVERSION_CONNECTOR',routeId,sequence:0,fixIdent:points[0].ident,
+      connector:{confirmation:diversion,from:main?.plan?.baseline.points.at(-1),origin,
+        fieldElevationFt:main?.destinationElevationFt,startFuelLb}
+    }:fuel==null?automatic:{source:'MANUAL_PLANNED_AT_FIX',routeId,sequence:0,fixIdent:points[0].ident,fuel,unit:'LB'};
+    const makePlan=startFuelLb=>createF6FuelPlan(points,{routeId,regime,modelVersion:'f6-leg-v1',declared:declaredFor(startFuelLb),
       zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce,experimentalInitialClimb:kind==='MAIN'&&fuel==null,
       destination:raw.destination,destinationElevationFt:raw.destinationElevationFt,
       climbProfileForLeg:({to})=>climb.has(to.sequence)?CLIMB_CHART_PROFILE:null,
       descentProfileForLeg:({to})=>descent.has(to.sequence)?'VMO_MINUS_25_CLEAN':null,
       levelOffProfileForLeg:({to})=>level.has(to.sequence)?LEVEL_OFF_CRUISE_PROFILE:null});
+    const plan=makePlan(main?.plan?.baseline.rows.at(-1).efobLb);
     if(fuel!=null&&plan.anchor.status!=='AVAILABLE')throw Error(plan.anchor.reason);
-    routes.set(kind,{status:'AVAILABLE',origin,destination:raw.destination,destinationElevationFt:raw.destinationElevationFt,plan,actuals:new Map()});
+    routes.set(kind,{status:'AVAILABLE',origin,destination:raw.destination,destinationElevationFt:raw.destinationElevationFt,
+      plan,makePlan,diversion,actuals:new Map()});
   }
   function snapshot(kind){
     if(!kinds.includes(kind))throw Error('INVALID ROUTE KIND');
     const r=routes.get(kind);
     if(r.status!=='AVAILABLE')return {...r,rows:[]};
-    const rows=r.plan.forecast(r.actuals).map((row,i)=>{
+    // Planned alternate EFOB is fixed. Until an alternate AFOB exists,
+    // recompute its forecast from the latest MAIN PFOB through the connector.
+    // Once alternate actuals exist they dominate forward prediction, not main.
+    const main=routes.get('MAIN');
+    const active=r.diversion?r.makePlan(main?.plan?.forecast(main.actuals).at(-1).pfobLb):r.plan;
+    const plannedRows=r.plan.forecast(r.actuals);
+    const forecastRows=r.diversion&&r.actuals.size>0?plannedRows:active.forecast(r.actuals);
+    const rows=plannedRows.map((row,i)=>{
+      const forecast=forecastRows[i];
+      row={...row,pfobLb:forecast.pfobLb,forecastBurnLb:forecast.forecastBurnLb,
+        forecastReason:forecast.forecastReason,forecastBasis:forecast.forecastBasis,
+        experimentalPfob:forecast.experimentalPfob};
       const point=r.plan.baseline.points[i];
       return {...row,
         altitudeFt:point.altitudeFt,distanceNm:point.distanceNm,
@@ -82,7 +102,8 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     });
     return {status:r.status,origin:r.origin,destination:r.destination,anchor:r.plan.anchor,rows,
       // Separate research projection, never a waypoint or actual landing event.
-      lastFixPfobLb:lastRow.pfobLb,touchdown};
+      lastFixPfobLb:lastRow.pfobLb,touchdown,
+      ...(r.diversion?{diversion:Object.freeze({planned:r.plan.anchor,forecast:active.anchor,alternateActualsOverride:r.actuals.size>0})}:{})};
   }
   function setActual(kind,sequence,fuelLb){
     if(!kinds.includes(kind))throw Error('INVALID ROUTE KIND');

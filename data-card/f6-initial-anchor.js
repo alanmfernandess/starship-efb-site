@@ -5,6 +5,7 @@ import {createInitialClimbBridge} from './f6-initial-climb-bridge.js';
 import {createDescentBridge} from './f6-descent-bridge.js';
 import {experimentalFirstFixFuel} from './f6-initial-climb-time.js';
 import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
+import {projectF6DiversionConnector} from './f6-diversion-connector.js';
 const finite=Number.isFinite;
 const unavailable=reason=>Object.freeze({status:'UNAVAILABLE',reason,initialFuelLb:null,source:null});
 const toLb=(value,unit)=>{
@@ -42,6 +43,15 @@ export function resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared
   const first=points[0],{source,fuel,unit,fixIdent,sequence}=declared;
   if(declared.routeId!==routeId||sequence!==0||fixIdent!==first.ident)return unavailable('ANCHOR_POINT_MISMATCH');
   if(!finite(zeroFuelWeightLb)||zeroFuelWeightLb<=0)return unavailable('ZFW_UNAVAILABLE');
+  if(source==='EXPERIMENTAL_DIVERSION_CONNECTOR'){
+    const link=projectF6DiversionConnector({...declared.connector,first,zeroFuelWeightLb,antiIce});
+    if(link.status!=='AVAILABLE')return unavailable(link.reason);
+    // Reset the subsequent clean-climb ruler coordinate at alternate fix 0.
+    // Connector elapsed time is NOT a chart-profile climb time.
+    return Object.freeze({status:'AVAILABLE',reason:null,source,experimental:true,
+      routeId,sequence:0,fixIdent:first.ident,initialFuelLb:link.firstFixFuelLb,
+      initialBurnLb:link.burnLb,modelBasis:link.basis,timeSeconds:0,connector:link});
+  }
   const initialFuelLb=toLb(fuel,unit);
   if(initialFuelLb===null||!finite(zeroFuelWeightLb+initialFuelLb))return unavailable('INVALID_INITIAL_FUEL');
   if(source==='OFP_DECLARED_TAKEOFF'){
@@ -66,6 +76,6 @@ export function createF6FuelPlan(points,{routeId,regime,modelVersion,declared,ze
   const anchor=resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared,experimentalInitialClimb,antiIce:modelOptions.antiIce});
   const initialProject=createInitialClimbBridge({points,anchor,zeroFuelWeightLb,...modelOptions});
   const projectLeg=createDescentBridge({points,anchor,destination,destinationElevationFt,projectLeg:initialProject,zeroFuelWeightLb,...modelOptions});
-  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion:anchor.experimental?'f6-hybrid-v1':modelVersion,initialFuelLb:anchor.initialFuelLb,initialExperimental:anchor.experimental===true,projectLeg});
+  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion:anchor.source==='EXPERIMENTAL_DIVERSION_CONNECTOR'?'f6-diversion-v1':anchor.experimental?'f6-hybrid-v1':modelVersion,initialFuelLb:anchor.initialFuelLb,initialExperimental:anchor.experimental===true,projectLeg});
   return Object.freeze({anchor,baseline,forecast:actuals=>forecastFuel(baseline,actuals,projectLeg)});
 }
