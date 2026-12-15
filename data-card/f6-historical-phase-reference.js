@@ -145,7 +145,10 @@ export function replayF6HistoricalPhases(receipt,scope,confirmations=[]){
   const byId=new Map(confirmations.map(c=>[c.id,c]));
   return extractF6HistoricalIntervals(receipt,scope,confirmations).map(sample=>{
     const confirmation=byId.get(sample.id);
-    const evidence=levelOff.has(sample.actualPhase)?confirmation?.cruiseReplay:confirmation?.phaseReplay;
+    // V2 persists phaseReplay for level-offs as well. Keep the earlier
+    // in-memory research path for V1, never substitute it on a V2 receipt.
+    const evidence=receipt.historyContractVersion===2?confirmation?.phaseReplay:
+      levelOff.has(sample.actualPhase)?confirmation?.cruiseReplay:confirmation?.phaseReplay;
     return {...sample,reference:analyzeF6PhaseSensitivity(sample,evidence),calibrationEligible:false};
   });
 }
