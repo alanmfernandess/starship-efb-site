@@ -16,9 +16,15 @@ export function createF6HistoryView(root,runtime,units,recording,context){
  function reset(){epoch++;scope=scopeKey(context());runtime?.clearSelection();rows=[];cursor=null;activeTail='';intervalId=null;busy=false;clearDraft();status('');render();}
  function checkScope(){if(scope!==scopeKey(context())){reset();return false;}return true;}
  function changePage(next){
-   checkScope();page=next;waypoints.hidden=next!=='waypoints';history.hidden=next!=='history';
+   checkScope();const changed=page!==next;page=next;waypoints.hidden=next!=='waypoints';history.hidden=next!=='history';
+   if(changed)clearDraft();
    for(const b of root.querySelectorAll('[data-f6-view]'))b.setAttribute('aria-pressed',String(b.dataset.f6View===next));
-   if(next==='history'){if(!get('tail').value&&currentFlight)get('tail').value=currentFlight;render();}
+   if(next==='history'){
+     if(!get('tail').value&&currentFlight)get('tail').value=currentFlight;
+     render();
+     // Re-read after returning from waypoints; a corrected AFOB may change the interval identity.
+     if(changed&&runtime?.state().selection)void run(()=>runtime.refresh());
+   }
  }
  function pairs(target,values){target.replaceChildren(...values.map(([k,v])=>{const d=node('div');d.append(node('dt',k),node('dd',v));return d;}));}
  function current(){return runtime?.state()??{phase:'ERROR',message:'HISTORY UNAVAILABLE',intervals:[],confirmations:[],cruise:[],phases:[],selection:null,ready:false};}
@@ -107,5 +113,5 @@ export function createF6HistoryView(root,runtime,units,recording,context){
    }
  });
  for(const b of root.querySelectorAll('[data-f6-view]'))b.addEventListener('click',()=>changePage(b.dataset.f6View));
- return {setFlight(data){currentFlight=data?.registration??null;changePage('waypoints');},open(){checkScope();if(page==='history')render();},reset,recordingChanged(){if(!recording.canSample())clearDraft();render();},unitChanged(){render();}};
+ return {setFlight(data){currentFlight=data?.registration??null;changePage('waypoints');},open(){checkScope();if(page==='history'){render();if(runtime?.state().selection&&!editing)void run(()=>runtime.refresh());}},reset,recordingChanged(){if(!recording.canSample())clearDraft();render();},unitChanged(){render();}};
 }

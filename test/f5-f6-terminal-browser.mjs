@@ -51,7 +51,7 @@ try {
     waypointRevision++;waypointArchive=p.archive;
     return route.fulfill({json:{performanceGeneration:0,revision:waypointRevision,archive:waypointArchive,saved:true}});
   });
-  let historyRevision=0,confirmations=[],historyWrites=0;
+  let historyRevision=0,confirmations=[],historyWrites=0,historyReads=0;
   await page.route('**/rest/v1/rpc/starship_f6_history_list_v1',route=>{
     const p=route.request().postDataJSON().p;
     const rows=waypointArchive&&p.tail===waypointArchive.input.registration?[{flightId:waypointArchive.flightId,revision:waypointRevision,updatedAt:new Date().toISOString(),legacySample:false}]:[];
@@ -60,7 +60,7 @@ try {
   await page.route('**/rest/v1/rpc/starship_f6_history_v2',route=>{
     const p=route.request().postDataJSON().p;
     assert.equal(p.flight,waypointArchive.flightId);
-    if(p.action==='read')assert.equal(Object.hasOwn(p,'performanceGeneration'),false);
+    if(p.action==='read'){historyReads++;assert.equal(Object.hasOwn(p,'performanceGeneration'),false);}
     else{
       assert.equal(p.recordingF6,true);assert.equal(p.expectedSourceRevision,waypointRevision);
       assert.equal(p.expectedHistoryRevision,historyRevision);historyRevision++;historyWrites++;
@@ -195,6 +195,11 @@ try {
   await page.waitForFunction(()=>document.querySelector('#fh-facts').textContent.includes('UNCONFIRMED'));
   assert.equal(historyWrites,2);
   await f6Controls.locator('[data-record-value=off]').click();
+  const readsBefore=historyReads;
+  await page.locator('[data-f6-view=waypoints]').click();
+  await page.locator('[data-f6-view=history]').click();
+  await page.waitForFunction(()=>document.querySelector('#fh-sync').textContent==='READY');
+  assert.equal(historyReads,readsBefore+1);assert.equal(historyWrites,2);
   await page.locator('[data-f6-view=waypoints]').click();
   assert.equal(await page.locator('#wp-main-rows').innerText(),mainBefore);
   assert.equal(factors.MNOP,2.5);assert.equal(factors.RCP,-1.5);
