@@ -1177,3 +1177,6 @@ select {
 #sl-flight-records-dialog nav.perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
 #sl-flight-records-dialog #perf-new,#sl-flight-records-dialog #perf-apply{display:none!important;}
 @media(max-width:350px){#sl-flight-records-dialog nav.perf-actions{grid-template-columns:minmax(0,1fr);}}
+
+/* Single diversion commands occupy the full row, preserving the 44px target and METAR type. */
+#performance-view #wp-diversion .perf-actions{grid-template-columns:minmax(0,1fr);}
