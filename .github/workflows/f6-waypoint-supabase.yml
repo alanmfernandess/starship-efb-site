@@ -1,0 +1,63 @@
+name: F6 persistence Supabase integration (isolated only)
+on:
+  push:
+    branches: [feature/f6-automatic-initial-anchor]
+    paths:
+      - 'supabase/drafts/f6_waypoints_v1.sql'
+      - 'supabase/migrations/**'
+      - 'test/f6-waypoint-db-fixture.mjs'
+      - 'test/f6-waypoint-supabase.mjs'
+      - 'test/sql/f6-waypoint-privileges.sql'
+      - 'data-card/f6-waypoint-*.js'
+      - 'supabase/functions/simbrief-uplink/f6-navlog.mjs'
+      - '.github/workflows/f6-waypoint-supabase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Start disposable local stack and replay repository migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/f6-local"
+          cd "$RUNNER_TEMP/f6-local"
+          supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          supabase start
+      - name: Install candidate locally and validate through Data API
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/f6-local"
+          # Only CLI-generated loopback addresses and disposable keys.
+          set -a
+          source <(supabase status -o env)
+          set +a
+          case "$DB_URL" in postgresql://*@127.0.0.1:*/*|postgresql://*@localhost:*/*) ;; *) echo 'Non-local database refused'; exit 1;; esac
+          case "$API_URL" in http://127.0.0.1:*|http://localhost:*) ;; *) echo 'Non-local API refused'; exit 1;; esac
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.starship_logbook_device(jsonb)'::regprocedure)" > "$RUNNER_TEMP/f6-original-reset.sql"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/drafts/f6_waypoints_v1.sql" -f "$GITHUB_WORKSPACE/test/sql/f6-waypoint-privileges.sql"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema'"
+          cd "$GITHUB_WORKSPACE"
+          node test/f6-waypoint-supabase.mjs
+      - name: Stop disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/f6-local" ]; then
+            cd "$RUNNER_TEMP/f6-local"
+            supabase stop --no-backup
+          fi

@@ -14,5 +14,6 @@ s.activateDiversion({confirmed:true,profile:DIVERSION_PROFILE,distanceNm:6,timeS
 s.setActual('ALTERNATE',0,850.25);records.push(s.exportArchive());
 s.setActual('ALTERNATE',0,840.125);records.push(s.exportArchive());
 s.setActual('ALTERNATE',0,null);records.push(s.exportArchive());
+if(process.argv.includes('--json')){console.log(JSON.stringify({data,records}));process.exit(0);}
 console.log('create temp table fixture_archive(rev integer primary key, archive jsonb);');
 for(let i=0;i<records.length;i++)console.log("insert into fixture_archive values ("+(i+1)+",$fixture$"+JSON.stringify(records[i])+"$fixture$::jsonb);");
