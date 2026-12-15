@@ -5,6 +5,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {restoreF6WaypointSession} from '../data-card/f6-waypoint-session.js';
 import {extractF6HistoricalIntervals} from '../data-card/f6-historical-observations.js';
 import {canonicalF6,F6_ARCHIVE_MODEL} from '../data-card/f6-waypoint-archive.js';
+import {createF6HistoricalSync,createF6HistoricalOutbox} from '../data-card/f6-historical-sync.js';
 const url=new URL(process.env.API_URL||'');
 assert.equal(url.protocol,'http:');
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname),'Only loopback permitted');
@@ -76,6 +77,37 @@ assert.equal((await history(fresh)).historyRevision,2);
 const clear={...fresh,action:'clear',expectedHistoryRevision:2,operationId:randomUUID()};delete clear.confirmation;
 assert.deepEqual((await history(clear)).confirmations,[]);
 assert.equal((await history({...base(a),action:'audit',afterRevision:0})).journal.length,3);
+// Exercise the actual coordinator over real REST with a second private book.
+for(let n=1;n<=6;n++)await write(c,n);
+const map=new Map();
+const storage={get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+let recording=true,lose=true,decoded=null;
+const sent=[];
+const clientScope={book:other.book,generation:0};
+const makeSync=()=>createF6HistoricalSync({
+ context:()=>clientScope,canWrite:()=>recording,outbox:createF6HistoricalOutbox(storage),
+ onReceipt:x=>{decoded=x;},makeId:randomUUID,
+ request:async p=>{
+   if(p.action!=='read')sent.push(structuredClone(p));
+   const receipt=await history({...p,secret:c},jwt);
+   if(p.action!=='read'&&lose){lose=false;throw Error('SIMULATED RESPONSE LOSS');}
+   return receipt;
+ }
+});
+let sync=makeSync();
+const identity={tail:data.registration,flightId:records[0].flightId};
+sync.reset(identity);await sync.refresh();
+assert.equal(sync.state().phase,'READY');
+await sync.save(decoded.intervals[0].id,confirmation);
+assert.equal(sync.state().phase,'PENDING');assert.equal(map.size,1);
+assert.equal((await read(c)).historyRevision,1);
+sync=makeSync();recording=false;sync.reset(identity);await sync.refresh();
+assert.equal(sync.state().phase,'PENDING');assert.equal(sent.length,1);
+recording=true;await sync.refresh();
+assert.equal(sync.state().phase,'READY');assert.equal(map.size,0);
+assert.deepEqual(sent[0],sent[1]);
+assert.equal(decoded.intervals[0].qualification,'OBSERVATION_ONLY');
+console.log('PASS: real REST coordinator same-tab reload, recording OFF, idempotent response loss recovery');
 await device({action:'master-reset',secret:a,generation:0});
 assert.equal((await read(a)).historyRevision,3);
 await device({action:'master-reset-all',secret:a,generation:1});
@@ -83,5 +115,6 @@ assert.equal((await read(a)).historyRevision,0);
 assert.equal((await history(fresh)).performanceReset,true);
 await device({action:'master-unlink',secret:a});
 await err(()=>read(a),'DEVICE NOT LINKED');await err(()=>read(b,jwt),'DEVICE NOT LINKED');
-assert.equal((await read(c)).historyRevision,0);
+assert.equal((await read(c)).historyRevision,1);
+assert.deepEqual((await read(c)).confirmations[0].confirmation,confirmation);
 console.log('PASS: historical local Auth/PostgREST, concurrent revision, private book, idempotency, observation replay, correction, clear, audit, reset, revocation');
