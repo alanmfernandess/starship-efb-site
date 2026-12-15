@@ -952,5 +952,5 @@ export function createLogbook(app, connection, units, clearPerformance = () => {
 
   recording.subscribe(()=>{get('new').disabled=!recording.canLog();get('log-event').disabled=!recording.canLog();});
   get('new').disabled=!recording.canLog();get('log-event').disabled=!recording.canLog();
-  return { setFlight, openReport, performance:performanceWithMaintenance, waypoints:sync.waypoints, performanceContext:sync.performanceContext, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
+  return { setFlight, openReport, performance:performanceWithMaintenance, waypoints:sync.waypoints, historical:sync.historical, historicalList:sync.historicalList, performanceContext:sync.performanceContext, unitChanged:()=>{if(view==='aircraft')renderAircraft();} };
 }
