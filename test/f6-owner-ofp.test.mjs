@@ -156,10 +156,31 @@ test('actual owner route with declared takeoff fuel cannot automatically seed VU
   const parsed=parseSimBrief(payload);
   const s=createF6WaypointSession(parsed,{regime:'MNOP',antiIce:'off'});
   assert.equal(s.snapshot('MAIN').rows[0].ident,'VURUK');
-  assert.equal(s.snapshot('MAIN').anchor.reason,'TAKEOFF_POINT_UNCONFIRMED');
+  assert.equal(s.snapshot('MAIN').anchor.reason,'EXPERIMENTAL_INITIAL_CLIMB_OUTSIDE_SCOPE');
   assert.ok(s.snapshot('MAIN').rows.every(x=>x.efobLb===null));
   assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
   const f=s.setActual('MAIN',7,1500);
   assert.ok(Number.isFinite(f.rows[10].pfobLb));
   assert.ok(f.rows.every(x=>x.efobLb===null));
+});
+
+test('owner route kinematics with low-field elevation fixture yield experimental first EFOB only',async()=>{
+  const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
+  // Low-field elevation supplied as a test input, not an observed measurement.
+  const payload={...raw,origin:{...raw.origin,elevation:28},aircraft:{icaocode:'STAR',reg:'N123TEST'},
+    params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},weights:{est_zfw:'5388',est_tow:'6185'},
+    fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
+  for(const regime of ['MNOP','RCP']){
+    const s=createF6WaypointSession(parseSimBrief(payload),{regime,antiIce:'off'});
+    const before=s.snapshot('MAIN');
+    assert.equal(before.anchor.source,'EXPERIMENTAL_INITIAL_CLIMB');
+    assert.equal(before.rows[0].ident,'VURUK');
+    assert.ok(Math.abs(before.rows[0].efobLb-1667.549141894176)<1e-8);
+    assert.equal(before.rows[0].experimentalEfob,true);
+    assert.ok(before.rows.slice(1).every(x=>x.efobLb===null));
+    const forecast=s.setActual('MAIN',7,1500);
+    assert.ok(Number.isFinite(forecast.rows[10].pfobLb));
+    assert.deepEqual(forecast.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));
+    assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
+  }
 });

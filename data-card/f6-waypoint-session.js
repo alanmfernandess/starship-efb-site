@@ -53,7 +53,7 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
       ? {...raw.declaredTakeoff,routeId,sequence:0,fixIdent:points[0].ident}:undefined;
     const declared=fuel==null?automatic:{source:'MANUAL_PLANNED_AT_FIX',routeId,sequence:0,fixIdent:points[0].ident,fuel,unit:'LB'};
     const plan=createF6FuelPlan(points,{routeId,regime,modelVersion:'f6-leg-v1',declared,
-      zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce,
+      zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce,experimentalInitialClimb:kind==='MAIN'&&fuel==null,
       climbProfileForLeg:({to})=>climb.has(to.sequence)?CLIMB_CHART_PROFILE:null,
       descentProfileForLeg:({to})=>descent.has(to.sequence)?'VMO_MINUS_25_CLEAN':null,
       levelOffProfileForLeg:({to})=>level.has(to.sequence)?LEVEL_OFF_CRUISE_PROFILE:null});
@@ -66,7 +66,8 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     if(r.status!=='AVAILABLE')return {...r,rows:[]};
     const rows=r.plan.forecast(r.actuals).map((row,i)=>{
       const point=r.plan.baseline.points[i];
-      return {...row,altitudeFt:point.altitudeFt,distanceNm:point.distanceNm,
+      return {...row,experimentalEfob:r.plan.anchor.experimental===true&&row.efobLb!==null,
+        altitudeFt:point.altitudeFt,distanceNm:point.distanceNm,
         phase:i===0?'FIRST_FIX':classifyF6Leg(r.plan.baseline.points[i-1],point)};
     });
     return {status:r.status,origin:r.origin,destination:r.destination,anchor:r.plan.anchor,rows,

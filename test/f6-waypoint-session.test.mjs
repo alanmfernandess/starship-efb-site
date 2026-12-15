@@ -74,7 +74,7 @@ test('automatic planned takeoff anchor only at coincident origin; never an actua
   assert.equal(manual.snapshot('MAIN').anchor.source,'MANUAL_PLANNED_AT_FIX');
   for(const patch of [{ident:'VURUK'},{type:'wpt'},{stage:'CRZ'},{distance:1},{time_leg:1},{distance:undefined}]){
     const bad=session({...source,navlog:{fix:[{...source.navlog.fix[0],...patch},source.navlog.fix[1]]}});
-    assert.equal(bad.snapshot('MAIN').anchor.reason,'TAKEOFF_POINT_UNCONFIRMED');
+    assert.ok(['TAKEOFF_POINT_UNCONFIRMED','EXPERIMENTAL_INITIAL_CLIMB_OUTSIDE_SCOPE'].includes(bad.snapshot('MAIN').anchor.reason));
     assert.ok(bad.snapshot('MAIN').rows.every(x=>x.efobLb===null&&x.afobLb===null));
   }
   const inconsistent=session({...source,weights:{est_tow:14000*0.45359237}});
@@ -84,4 +84,32 @@ test('automatic planned takeoff anchor only at coincident origin; never an actua
   }
   const poison=source.navlog.fix.map(x=>({...x,fuel_plan_onboard:999999,fuel_leg:999999,fuel_flow:999999}));
   assert.deepEqual(session({...source,navlog:{fix:poison}}).snapshot('MAIN'),before);
+});
+
+test('provisional first fix uses time-based model automatically, with provenance, never as actual',()=>{
+  const source={...raw,origin:{icao_code:'KSEA',elevation:433},params:{units:'LBS'},weights:{est_tow:13000},
+    fuel:{plan_takeoff:2400},navlog:{fix:[{...f('VURUK','wpt','CLB',6600,11),time_leg:236},
+      {...f('FIX2','wpt','CLB',9000,5),time_leg:100}]}};
+  const run=(raw,antiIce='off')=>createF6WaypointSession({...data,f6Routes:importF6Routes(raw)},{regime:'MNOP',antiIce});
+  const s=run(source),before=s.snapshot('MAIN'),burn=236*519/3600*100/38;
+  assert.equal(before.anchor.source,'EXPERIMENTAL_INITIAL_CLIMB');assert.equal(before.anchor.experimental,true);
+  assert.ok(Math.abs(before.anchor.initialBurnLb-burn)<1e-9);
+  assert.ok(Math.abs(before.rows[0].efobLb-(2400-burn))<1e-9);
+  assert.equal(before.rows[0].experimentalEfob,true);assert.equal(before.rows[0].afobLb,null);
+  assert.equal(before.rows[1].efobLb,null);assert.equal(before.rows[1].experimentalEfob,false);
+  assert.equal(before.rows[1].reason,'CLIMB_PROFILE_UNCONFIRMED');
+  s.setActual('MAIN',0,2300);
+  assert.equal(s.snapshot('MAIN').rows[0].efobLb,before.rows[0].efobLb);
+  assert.equal(s.snapshot('MAIN').rows[0].pfobLb,2300);
+  assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
+  for(const patch of [{time_leg:null},{time_leg:0},{time_leg:300},{distance:0},{altitude_feet:11000},{stage:'CRZ'},{type:'apt'}]){
+    const b=run({...source,navlog:{fix:[{...source.navlog.fix[0],...patch},source.navlog.fix[1]]}});
+    assert.equal(b.snapshot('MAIN').rows[0].efobLb,null);
+  }
+  assert.equal(run(source,'on').snapshot('MAIN').rows[0].efobLb,null);
+  assert.equal(run({...source,origin:{icao_code:'KSEA',elevation:5000}}).snapshot('MAIN').rows[0].efobLb,null);
+  assert.equal(run({...source,origin:{icao_code:'KSEA'}}).snapshot('MAIN').rows[0].efobLb,null);
+  assert.equal(run({...source,weights:{est_tow:13100}}).snapshot('MAIN').anchor.reason,'TAKEOFF_MASS_MISMATCH');
+  const poison=source.navlog.fix.map(x=>({...x,fuel_leg:999999,fuel_plan_onboard:999999}));
+  assert.deepEqual(run({...source,navlog:{fix:poison}}).snapshot('MAIN'),before);
 });

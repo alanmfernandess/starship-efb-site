@@ -35,7 +35,9 @@ function declaredTakeoff(raw,main,origin){
   const confirmedTakeoffPoint=Boolean(origin&&first.ident===origin&&
     ['APT','AIRPORT'].includes(String(first.type??'').toUpperCase())&&
     String(first.stage??'').toUpperCase()==='CLB'&&first.distanceNm===0&&first.timeLegSeconds===0);
+  const elevation=decimal(raw?.origin?.elevation);
   return {source:'OFP_DECLARED_TAKEOFF',fuel,unit,origin,confirmedTakeoffPoint,
+    originElevationFt:Number.isFinite(elevation)?elevation:null,
     takeoffWeightLb:['KG','KGS'].includes(unit)?tow/0.45359237:tow};
 }
 

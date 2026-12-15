@@ -42,7 +42,8 @@ export function createWaypointView(root,units,recording){
     const prefix=routeId(kind),s=snap(kind),rows=get(prefix+'-rows');
     rows.replaceChildren();
     get(prefix+'-title').textContent=s?.status==='AVAILABLE'?s.origin+' → '+s.destination:(kind==='MAIN'?'MAIN ROUTE':'ALTERNATE');
-    get(prefix+'-status').textContent=s?.status==='AVAILABLE'?(s.anchor.reason?readable(s.anchor.reason):'FIRST FIX PLAN FOB · '+weight(s.anchor.initialFuelLb)+(s.anchor.source==='OFP_DECLARED_TAKEOFF'?' · OFP TAKEOFF':'')):readable(s?.reason??'ROUTE UNAVAILABLE');
+    get(prefix+'-status').textContent=s?.status==='AVAILABLE'?(s.anchor.reason?readable(s.anchor.reason):
+      (s.anchor.experimental?'EXPERIMENTAL FIRST FIX FOB · ':'FIRST FIX PLAN FOB · ')+weight(s.anchor.initialFuelLb)+(s.anchor.source==='OFP_DECLARED_TAKEOFF'?' · OFP TAKEOFF':'')):readable(s?.reason??'ROUTE UNAVAILABLE');
     get(prefix+'-last').textContent=weight(s?.lastFixPfobLb);
     for(const x of s?.rows??[]){
       const line=make('div','');line.className='wp-grid wp-row';
@@ -64,6 +65,8 @@ export function createWaypointView(root,units,recording){
       ['PHASE',readable(x.phase)],['ALTITUDE',Number.isFinite(x.altitudeFt)?Math.round(units.display(x.altitudeFt,'length'))+' '+units.label('length'):'—'],
       ['LEG DISTANCE',Number.isFinite(x.distanceNm)?x.distanceNm+' NM':'—'],
       ['EFOB',weight(x.efobLb)],['AFOB',weight(x.afobLb)],['PFOB',weight(x.pfobLb)],
+      ...(x.experimentalEfob?[['EFOB BASIS','EXPERIMENTAL INITIAL CLIMB']]:[]),
+      ...(x.sequence===0&&snap(selected.kind).anchor.experimental?[['INITIAL CLIMB BURN',weight(snap(selected.kind).anchor.initialBurnLb)],['TIME BASIS','OFP PLANNED · NOT MEASURED']]:[]),
       ['DELTA AFOB − EFOB',weight(x.deltaLb)],['PLAN LEG BURN',weight(x.plannedBurnLb)],['ACTUAL LEG BURN',weight(x.actualSegmentBurnLb)],
       ['MEASURED SPAN',x.measuredSpan?weight(x.measuredSpan.burnLb)+' · '+(x.measuredSpan.fromSequence+1)+'–'+(x.measuredSpan.toSequence+1):'—'],
       ['FORECAST LEG BURN',weight(x.forecastBurnLb)],['PLAN STATUS',readable(x.reason)||'—'],['FORECAST STATUS',readable(x.forecastReason)||'—']
@@ -87,7 +90,10 @@ export function createWaypointView(root,units,recording){
     get('route-label').textContent=data?data.origin+' → '+data.destination:'';
     get('status').textContent=session?(canEdit()?'WAYPOINTS AVAILABLE':'F6 RECORDING OFF · READ ONLY AFOB'):error||'IMPORT OFP';
     if(!session)return;
-    get('basis').textContent=locked?'EFOB BASIS LOCKED':'SET PLAN AT FIRST FIX · EFOB LOCKS AT FIRST AFOB';
+    const experimental=snap('MAIN')?.anchor?.experimental===true;
+    get('basis').textContent=experimental
+      ?'EXPERIMENTAL EFOB · INITIAL CLIMB · NOT VALIDATED · '+(locked?'BASIS LOCKED':'LOCKS AT FIRST AFOB')
+      :locked?'EFOB BASIS LOCKED':'SET PLAN AT FIRST FIX · EFOB LOCKS AT FIRST AFOB';
     for(const b of root.querySelectorAll('[data-wp-regime],[data-wp-ice]')){
       b.disabled=locked;b.setAttribute('aria-pressed',String(b.dataset.wpRegime===regime||b.dataset.wpIce===antiIce));
     }
