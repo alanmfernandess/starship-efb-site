@@ -1,6 +1,8 @@
 // F6 CRT adapter; existing flight events, calibration, storage and RPC are untouched.
 import {createF6WaypointSession,restoreF6WaypointSession} from './f6-waypoint-session.js';
 import {createF6WaypointSync} from './f6-waypoint-sync.js';
+import {createF6WaypointOutbox} from './f6-waypoint-outbox.js';
+import {archiveInput,sameF6} from './f6-waypoint-archive.js';
 import {DIVERSION_PROFILE} from './f6-diversion-connector.js';
 const kinds=['MAIN','ALTERNATE'];
 const profileInfo={
@@ -17,10 +19,12 @@ export function createWaypointView(root,units,recording,{request,context}={}){
   const get=id=>root.querySelector('#wp-'+id);
   let data=null,session=null,regime='MNOP',antiIce='off',options={},locked=false,touched=false,expanded=false,selected=null,error='';
   let diversionConfirmation=null,diversionError='';
-  const synchronizer=createF6WaypointSync({request,context:context??(()=>({book:null,generation:0})),
+  let recoveryStorage;try{recoveryStorage=globalThis.sessionStorage;}catch{/* fail closed for writes */}
+  const synchronizer=createF6WaypointSync({request,context:context??(()=>({book:null,generation:0})),outbox:createF6WaypointOutbox(recoveryStorage),
     canWrite:()=>recording.canSample(),onState:()=>render(),
     onContextChange:()=>{
-      session=null;options={};locked=false;touched=false;selected=null;diversionConfirmation=null;
+      session=null;options={};locked=false;touched=false;selected=null;diversionConfirmation=null;diversionError='';
+      get('diversion-distance').value='';get('diversion-time').value='';
       if(data)try{construct();if(snap('MAIN')?.rows.length)selected={kind:'MAIN',sequence:0};}catch(e){error=e.message;}
     },
     onArchive:(restored,archive)=>{
@@ -42,7 +46,7 @@ export function createWaypointView(root,units,recording,{request,context}={}){
     diversionConfirmation=null;diversionError='';
   }
   function setFlight(next,planning){
-    if(next&&id(next)===id(data)&&session)return false;
+    if(next&&id(next)===id(data)&&session&&sameF6(archiveInput(next),archiveInput(data)))return false;
     data=next;session=null;options={};locked=false;touched=false;expanded=false;selected=null;error='';
     diversionConfirmation=null;diversionError='';get('diversion-distance').value='';get('diversion-time').value='';
     regime=planning?.regime==='RCP'?'RCP':'MNOP';antiIce=planning?.antiIce==='on'?'on':'off';
