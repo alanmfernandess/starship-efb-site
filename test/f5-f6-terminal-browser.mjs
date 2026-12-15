@@ -51,6 +51,24 @@ try {
     waypointRevision++;waypointArchive=p.archive;
     return route.fulfill({json:{performanceGeneration:0,revision:waypointRevision,archive:waypointArchive,saved:true}});
   });
+  let historyRevision=0,confirmations=[],historyWrites=0;
+  await page.route('**/rest/v1/rpc/starship_f6_history_list_v1',route=>{
+    const p=route.request().postDataJSON().p;
+    const rows=waypointArchive&&p.tail===waypointArchive.input.registration?[{flightId:waypointArchive.flightId,revision:waypointRevision,updatedAt:new Date().toISOString(),legacySample:false}]:[];
+    return route.fulfill({json:{book:'fixture',tail:p.tail,performanceGeneration:0,rows,nextCursor:null}});
+  });
+  await page.route('**/rest/v1/rpc/starship_f6_history_v2',route=>{
+    const p=route.request().postDataJSON().p;
+    assert.equal(p.flight,waypointArchive.flightId);
+    if(p.action==='read')assert.equal(Object.hasOwn(p,'performanceGeneration'),false);
+    else{
+      assert.equal(p.recordingF6,true);assert.equal(p.expectedSourceRevision,waypointRevision);
+      assert.equal(p.expectedHistoryRevision,historyRevision);historyRevision++;historyWrites++;
+      confirmations=p.action==='clear'?[]:[{route:p.route,from_seq:p.from,to_seq:p.to,from_revision:p.fromRevision,to_revision:p.toRevision,revision:historyRevision,confirmation:p.confirmation}];
+      if(p.action==='confirm'){assert.equal(p.confirmation.conditions.phase,'DESCENT');assert.equal(p.confirmation.phaseReplay.version,'F6_PHASE_EVIDENCE_V1');assert.equal(p.confirmation.conditions.elapsedSeconds,1200);}
+    }
+    return route.fulfill({json:{book:'fixture',performanceGeneration:0,revision:waypointRevision,archive:waypointArchive,historyRevision,confirmations,historyContractVersion:2,...(p.action==='read'?{}:{saved:true})}});
+  });
   const aircraft=new Map(),snapshot='fixture';
   const getAircraft=tail=>{if(!aircraft.has(tail))aircraft.set(tail,{state:null,revision:0,history:[]});return aircraft.get(tail);};
   await page.route('**/rest/v1/rpc/starship_aircraft_maintenance',async route=>{
@@ -141,6 +159,45 @@ try {
   const f6Controls=page.locator('#performance-view [aria-label="F6 recording"]');
   await f6Controls.locator('[data-record-value=off]').click();
   assert.ok(await page.locator('#wp-save-actual').isDisabled());
+  await page.locator('[data-f6-view=history]').click();
+  await page.locator('#fh-load').click();
+  await page.locator('#fh-flights button').first().click();
+  await page.locator('#fh-intervals button').first().click();
+  assert.ok(await page.locator('#fh-edit').isDisabled());assert.equal(historyWrites,0);
+  const geometryHistory=async()=>{
+    const result=await page.locator('#f6-history').evaluate(root=>{
+      const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+      const controls=[...root.querySelectorAll('button,input')].filter(visible);
+      return {overflow:root.scrollWidth>root.clientWidth+1,clipping:controls.filter(e=>e.tagName==='BUTTON'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)).map(e=>e.textContent),
+        tooSmall:controls.filter(e=>e.getBoundingClientRect().height<43).map(e=>e.id||e.textContent),native:[...root.querySelectorAll('select,input[type=checkbox]')].filter(visible).length};
+    });
+    assert.deepEqual(result,{overflow:false,clipping:[],tooSmall:[],native:0});
+  };
+  await geometryHistory();
+  await f6Controls.locator('[data-record-value=on]').click();
+  await page.locator('#fh-edit').click();
+  await page.locator('[data-fh-phase=DESCENT]').click();
+  await page.locator('[data-fh-ice=off]').click();
+  for(const [kind,values] of Object.entries({field:{elapsedSeconds:1200,distanceNm:100,zeroFuelWeightLb:10600,startPressureAltitudeFt:29000,endPressureAltitudeFt:5000,meanIsaDeviationC:0,meanAlongTrackWindKt:0},bound:{fromFuelLb:5,toFuelLb:5,elapsedSeconds:1},extraBound:{startPressureAltitudeFt:50,endPressureAltitudeFt:50}})){
+    for(const [key,value] of Object.entries(values))await page.locator('[data-fh-kind="'+kind+'"][data-fh-field="'+key+'"]').fill(String(value));
+  }
+  await geometryHistory();
+  await page.locator('#fh-save').click();
+  await page.waitForFunction(()=>document.querySelector('#fh-facts').textContent.includes('OBSERVATION ONLY'));
+  assert.equal(historyWrites,1);assert.equal(await page.locator('#fh-evidence').isVisible(),false);
+  await page.locator('#fh-edit').click();
+  assert.equal(await page.locator('[data-fh-kind=field][data-fh-field=elapsedSeconds]').inputValue(),'1200');
+  await page.locator('#fh-cancel').click();
+  await f6Controls.locator('[data-record-value=off]').click();
+  assert.ok(await page.locator('#fh-clear').isDisabled());
+  await f6Controls.locator('[data-record-value=on]').click();
+  await page.locator('#fh-clear').click();
+  await page.waitForFunction(()=>document.querySelector('#fh-facts').textContent.includes('UNCONFIRMED'));
+  assert.equal(historyWrites,2);
+  await f6Controls.locator('[data-record-value=off]').click();
+  await page.locator('[data-f6-view=waypoints]').click();
+  assert.equal(await page.locator('#wp-main-rows').innerText(),mainBefore);
+  assert.equal(factors.MNOP,2.5);assert.equal(factors.RCP,-1.5);
   await page.keyboard.press('F5');
   await page.locator('#sl-flight-records').click();
   assert.ok(await page.locator('[data-flight-point=tod] [data-confirm-point]').isDisabled());

@@ -40,7 +40,7 @@ export function createF6HistoryView(root,runtime,units,recording,context){
    const x=s.intervals.find(v=>v.id===intervalId);
    if(!x){intervalId=null;clearDraft();get('detail').hidden=true;return;}
    get('detail').hidden=false;get('segment').textContent=x.fromIdent+' → '+x.toIdent+' · '+x.kind;
-   pairs(get('facts'),[['START AFOB',weight(x.startFuelLb)],['END AFOB',weight(x.endFuelLb)],['ACTUAL BURN',weight(x.actualBurnLb)],['PLAN BURN',weight(x.plannedBurnLb)],['PLAN Δ',weight(x.plannedResidualLb)],['QUALIFICATION',format(x.qualification)]]);
+   pairs(get('facts'),[['START AFOB',weight(x.startFuelLb)],['END AFOB',weight(x.endFuelLb)],['ACTUAL BURN',weight(x.actualBurnLb)],['PLAN BURN',weight(x.plannedBurnLb)],['PLAN Δ',weight(x.plannedResidualLb)],['QUALIFICATION',format(x.qualification)],...(x.actualPhase?[['ACTUAL PHASE',format(x.actualPhase)],['ACTUAL REGIME',format(x.actualRegime)],['ANTI-ICE',format(x.antiIce).toUpperCase()],['ACTUAL TIME',x.conditions.elapsedSeconds+' SEC']]:[])]);
    const ref=(x.actualPhase==='CRUISE'?s.cruise:s.phases).find(v=>v.id===x.id)?.reference;
    get('reference').textContent=ref?.status==='AVAILABLE'?'REFERENCE BURN '+weight(ref.referenceBurnLb)+' · RESIDUAL '+weight(ref.residualLb)+' · OBSERVATIONAL':format(ref?.reason??x.reason);
    const writable=!busy&&s.ready&&recording.canSample();
