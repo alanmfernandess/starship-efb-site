@@ -1154,3 +1154,19 @@ select {
   #performance-view dialog .perf-actions {grid-template-columns:minmax(0,1fr);}
   #sl-maintenance-content :is(.amm-tail-buttons,.amm-navigation,.amm-actions){grid-template-columns:minmax(0,1fr);}
 }
+
+/* F6 approved flat CRT waypoint list. Reuse global type, unit and target. */
+#performance-view #wp-content{min-width:0;}
+#performance-view .wp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:center;text-align:right;}
+#performance-view .wp-grid>:first-child{text-align:left;overflow-wrap:anywhere;}
+#performance-view .wp-head{border-bottom:1px solid var(--rule);padding:6px 0;}
+#performance-view .wp-row{border-bottom:1px solid var(--rule);min-height:var(--record-control);}
+#performance-view .wp-row button{border:1px solid var(--rule);padding-inline:2px;text-align:right;}
+#performance-view .wp-row button[aria-pressed=true]{background:var(--beam);color:var(--tube);}
+#performance-view .wp-row>span{min-width:0;overflow-wrap:anywhere;}
+#performance-view #wp-editor{border:1px solid var(--rule);padding:8px;margin-block:8px;min-width:0;}
+#performance-view #wp-editor .perf-fields label{grid-template-rows:auto var(--record-control);}
+#performance-view #wp-editor .perf-fields label[hidden],#performance-view #wp-content [hidden]{display:none!important;}
+#performance-view #wp-error{display:block;overflow-wrap:anywhere;}
+#performance-view #wp-content :is(p,h4){overflow-wrap:anywhere;}
+#performance-view #wp-toggle-alternate{margin-block:8px;}

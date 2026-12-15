@@ -420,7 +420,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('wind-speed', windSpeed);
     cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, rcp: data.rcp,
       key:[data.generatedAt,data.origin,data.destination,data.registration].join('/') };
-    performance.setFlight(data);
+    performance.setFlight(data,{regime:'MNOP',antiIce:form.elements.cruiseAntiIce.value});
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     renderOfpRoute(data);
     importedFlight = true;
@@ -484,7 +484,7 @@ for (const control of phaseControls) {
       $('logbook-view').hidden = phase !== 'logbook';
       $('performance-view').hidden = phase !== 'performance';
       flightStrip.hidden = phase === 'mmel' || phase === 'logbook';
-      if (phase === 'performance') performance.open();
+      if (phase === 'performance') performance.open({regime:$('select-rcp').getAttribute('aria-pressed')==='true'?'RCP':'MNOP',antiIce:form.elements.cruiseAntiIce.value});
       if (phase === 'logbook') logbook.openReport();
       form.hidden = ['mmel','logbook','performance'].includes(phase);
       main.scrollTop = 0;

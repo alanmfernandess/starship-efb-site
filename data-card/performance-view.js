@@ -5,6 +5,7 @@ import { createRcpPrototype } from './rcp-calibration-model.js';
 import rcpData from './rcp-calibration-data.js';
 const evaluateRcp=createRcpPrototype(rcpData);
 import { createRcpCaptureGuard } from './rcp-capture-guard.js';
+import {createWaypointView} from './f6-waypoint-view.js';
 
 const number = text => text.trim() ? Number(text.replace(',','.')) : NaN;
 const rounded = x => Math.round(x);
@@ -54,6 +55,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     get('message').textContent = text;
   };
 
+  const waypoints=createWaypointView(root,units,recording);
   const cruisePages = ['start','end','review'];
   const phases = createPerformancePhases(root,request,{ units,weight,
     onChange:points=>{
@@ -283,7 +285,8 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if(cruisePages.includes(next)&&!canCollectSample()) next='phases';
     page=next;
     for (const panel of root.querySelectorAll('[data-perf-screen]')) panel.hidden=panel.dataset.perfScreen!==next;
-    for (const item of root.querySelectorAll('nav [data-perf-page]')) item.setAttribute('aria-pressed',String(item.dataset.perfPage===next));
+    for (const item of root.querySelectorAll('nav [data-perf-page],#wp-page')) item.setAttribute('aria-pressed',String(item.dataset.perfPage===next));
+    if(next==='waypoints')waypoints.render();
     if (next==='review') review();
     if (next==='history') { rows=[]; phaseRows=[]; renderHistory(); load(true); }
   }
@@ -387,7 +390,9 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   });
 
 
-  function setFlight(data) {
+  function setFlight(data,planning) {
+    const newWaypoints=waypoints.setFlight(data,planning);
+    if(newWaypoints&&waypoints.available()&&page==='phases')show('waypoints');
     resetReloadNeeded=false;dualReady=false;
     if (resetDialog.open) resetDialog.close();
     flight=data?.registration ? { tail:data.registration, zfw:data.zeroFuelWeightLb,
@@ -401,6 +406,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     return load(page==='history');
   }
   function resetAll(){
+    waypoints.reset();
     generation++;
     resetReloadNeeded=true;
     active.clear();dualReady=false;rows=[];phaseRows=[];suggestion=undefined;
@@ -413,12 +419,13 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     show('phases');onFactor();
     status('PERFORMANCE RESET REOPEN F6');
   }
-  function open() {
+  function open(planning) {
+    waypoints.followPlanning(planning);
     if(resetReloadNeeded){resetReloadNeeded=false;phases.setFlight(flight);load(false);status('');}
     else {phases.retry();load(page==='history');}
     if (!draftFlight) draft();
     show(page);
   }
-  recording.subscribe(()=>{phases.refreshUnits();updateSampleAccess();});
-  return { setFlight,open,resetAll,markRcpSelection,unitChanged(){ phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
+  recording.subscribe(()=>{phases.refreshUnits();updateSampleAccess();waypoints.render();});
+  return { setFlight,open,resetAll,markRcpSelection,unitChanged(){ waypoints.render(); phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
 }

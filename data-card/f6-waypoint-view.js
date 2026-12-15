@@ -1,0 +1,144 @@
+// F6 CRT adapter; existing flight events, calibration, storage and RPC are untouched.
+import {createF6WaypointSession} from './f6-waypoint-session.js';
+const kinds=['MAIN','ALTERNATE'];
+const profileInfo={
+  CLIMB:['climbSequences','ITT 800°C · 1600 RPM · CHART SPEED SCHEDULE'],
+  STEP_CLIMB:['climbSequences','ITT 800°C · 1600 RPM · CHART SPEED SCHEDULE'],
+  DESCENT:['descentSequences','CLEAN · VMO −25 KIAS · 2000 FPM'],
+  STEP_DESCENT:['descentSequences','CLEAN · VMO −25 KIAS · 2000 FPM'],
+  CLIMB_LEVEL_OFF:['levelOffSequences','SELECTED NOMINAL CRUISE · 1600 RPM'],
+  DESCENT_LEVEL_OFF:['levelOffSequences','SELECTED NOMINAL CRUISE · 1600 RPM']
+};
+const readable=v=>String(v??'').replaceAll('_',' ');
+const make=(tag,value)=>Object.assign(document.createElement(tag),{textContent:value});
+export function createWaypointView(root,units,recording){
+  const get=id=>root.querySelector('#wp-'+id);
+  let data=null,session=null,regime='MNOP',antiIce='off',options={},locked=false,touched=false,expanded=false,selected=null,error='';
+  const canEdit=()=>recording.canSample();
+  const value=v=>Number.isFinite(v)?String(Math.round(units.display(v,'weight'))):'—';
+  const weight=v=>Number.isFinite(v)?value(v)+' '+units.label('weight'):'—';
+  const id=d=>d&&[d.generatedAt,d.origin,d.destination,d.registration].join('/');
+  const routeId=kind=>kind.toLowerCase();
+  const snap=kind=>session?.snapshot(kind);
+  function construct(nextOptions=options,nextRegime=regime,nextIce=antiIce){
+    const next=createF6WaypointSession(data,{regime:nextRegime,antiIce:nextIce,routeOptions:nextOptions});
+    session=next;options=nextOptions;regime=nextRegime;antiIce=nextIce;
+  }
+  function setFlight(next,planning){
+    if(next&&id(next)===id(data)&&session)return false;
+    data=next;session=null;options={};locked=false;touched=false;expanded=false;selected=null;error='';
+    regime=planning?.regime==='RCP'?'RCP':'MNOP';antiIce=planning?.antiIce==='on'?'on':'off';
+    if(data)try{construct();}catch(e){error=e.message;}
+    if(session?.snapshot('MAIN').rows.length)selected={kind:'MAIN',sequence:0};
+    render();return true;
+  }
+  function followPlanning(planning){
+    if(!session||touched||locked||!planning)return;
+    if(!['MNOP','RCP'].includes(planning.regime)||!['off','on'].includes(planning.antiIce))return;
+    if(planning.regime===regime&&planning.antiIce===antiIce)return;
+    try{construct(options,planning.regime,planning.antiIce);error='';}catch(e){error=e.message;}
+  }
+  function renderRoute(kind){
+    const prefix=routeId(kind),s=snap(kind),rows=get(prefix+'-rows');
+    rows.replaceChildren();
+    get(prefix+'-title').textContent=s?.status==='AVAILABLE'?s.origin+' → '+s.destination:(kind==='MAIN'?'MAIN ROUTE':'ALTERNATE');
+    get(prefix+'-status').textContent=s?.status==='AVAILABLE'?(s.anchor.reason?readable(s.anchor.reason):'FIRST FIX PLAN FOB · '+weight(s.anchor.initialFuelLb)):readable(s?.reason??'ROUTE UNAVAILABLE');
+    get(prefix+'-last').textContent=weight(s?.lastFixPfobLb);
+    for(const x of s?.rows??[]){
+      const line=make('div','');line.className='wp-grid wp-row';
+      line.dataset.wpSequence=String(x.sequence);
+      const actual=make('button',value(x.afobLb));actual.type='button';actual.dataset.wpKind=kind;actual.dataset.wpSelect=String(x.sequence);
+      actual.setAttribute('aria-label','AFOB '+x.ident+' · '+(x.sequence+1)+' · '+weight(x.afobLb));
+      actual.setAttribute('aria-pressed',String(selected?.kind===kind&&selected.sequence===x.sequence));
+      line.append(make('span',x.ident),make('span',value(x.efobLb)),actual,make('span',value(x.pfobLb)));
+      rows.append(line);
+    }
+  }
+  function renderDetail(){
+    const x=selected&&snap(selected.kind)?.rows[selected.sequence];
+    get('editor').hidden=!x;
+    if(!x)return;
+    get('fix').textContent=(selected.kind==='MAIN'?'MAIN':'ALTN')+' · '+x.ident+' · '+(x.sequence+1);
+    const detail=get('detail');detail.replaceChildren();
+    for(const [label,val] of [
+      ['PHASE',readable(x.phase)],['ALTITUDE',Number.isFinite(x.altitudeFt)?Math.round(units.display(x.altitudeFt,'length'))+' '+units.label('length'):'—'],
+      ['LEG DISTANCE',Number.isFinite(x.distanceNm)?x.distanceNm+' NM':'—'],
+      ['EFOB',weight(x.efobLb)],['AFOB',weight(x.afobLb)],['PFOB',weight(x.pfobLb)],
+      ['DELTA AFOB − EFOB',weight(x.deltaLb)],['PLAN LEG BURN',weight(x.plannedBurnLb)],['ACTUAL LEG BURN',weight(x.actualSegmentBurnLb)],
+      ['MEASURED SPAN',x.measuredSpan?weight(x.measuredSpan.burnLb)+' · '+(x.measuredSpan.fromSequence+1)+'–'+(x.measuredSpan.toSequence+1):'—'],
+      ['FORECAST LEG BURN',weight(x.forecastBurnLb)],['PLAN STATUS',readable(x.reason)||'—'],['FORECAST STATUS',readable(x.forecastReason)||'—']
+    ]){const div=make('div','');div.append(make('dt',label),make('dd',val));detail.append(div);}
+    const initial=x.sequence===0;
+    get('anchor-label').hidden=!initial;get('save-anchor').hidden=!initial;
+    get('anchor').disabled=locked;get('save-anchor').disabled=locked;
+    units.write(get('anchor'),initial?snap(selected.kind).anchor.initialFuelLb:null);
+    units.write(get('actual'),x.afobLb);
+    get('actual').disabled=!canEdit();get('save-actual').disabled=!canEdit();get('clear-actual').disabled=!canEdit()||x.afobLb===null;
+    const profile=profileInfo[x.phase],confirmed=profile&&(options[selected.kind]?.[profile[0]]??[]).includes(x.sequence);
+    get('profile-label').hidden=!profile;get('profile').hidden=!profile;
+    get('profile-label').textContent=profile?.[1]??'';
+    get('profile').setAttribute('aria-pressed',String(Boolean(confirmed)));
+    get('profile').textContent=confirmed?'LEG PROFILE CONFIRMED':'CONFIRM LEG PROFILE';
+    get('profile').disabled=locked;
+    get('error').textContent=error;
+  }
+  function render(){
+    get('content').hidden=!session;
+    get('route-label').textContent=data?data.origin+' → '+data.destination:'';
+    get('status').textContent=session?(canEdit()?'WAYPOINTS AVAILABLE':'F6 RECORDING OFF · READ ONLY AFOB'):error||'IMPORT OFP';
+    if(!session)return;
+    get('basis').textContent=locked?'EFOB BASIS LOCKED':'SET PLAN AT FIRST FIX · EFOB LOCKS AT FIRST AFOB';
+    for(const b of root.querySelectorAll('[data-wp-regime],[data-wp-ice]')){
+      b.disabled=locked;b.setAttribute('aria-pressed',String(b.dataset.wpRegime===regime||b.dataset.wpIce===antiIce));
+    }
+    renderRoute('MAIN');renderRoute('ALTERNATE');
+    const alt=snap('ALTERNATE');
+    get('toggle-alternate').textContent='ALTN · '+(alt.destination??'UNAVAILABLE');
+    get('toggle-alternate').setAttribute('aria-expanded',String(expanded));
+    get('alternate').hidden=!expanded;get('alternate-note').hidden=!expanded;
+    renderDetail();
+  }
+  function changePlan(change){
+    if(locked)throw Error('EFOB BASIS LOCKED');
+    construct(change.options??options,change.regime??regime,change.antiIce??antiIce);touched=true;
+  }
+  function entered(field){
+    if(!field.value.trim())return null;
+    if(!/^\d+$/.test(field.value.trim()))throw Error('INVALID FOB');
+    const n=units.read(field);
+    if(!Number.isFinite(n)||n<0)throw Error('INVALID FOB');
+    return n;
+  }
+  root.querySelector('[data-perf-screen=waypoints]').addEventListener('click',event=>{
+    const b=event.target.closest('button');if(!b||!session)return;
+    error='';
+    try{
+      if(b.dataset.wpRegime)changePlan({regime:b.dataset.wpRegime});
+      else if(b.dataset.wpIce)changePlan({antiIce:b.dataset.wpIce});
+      else if(b.id==='wp-toggle-alternate'){
+        expanded=!expanded;
+        if(!expanded&&selected?.kind==='ALTERNATE')selected={kind:'MAIN',sequence:0};
+      }else if(b.dataset.wpSelect!==undefined){
+        selected={kind:b.dataset.wpKind,sequence:Number(b.dataset.wpSelect)};
+      }else if(b.id==='wp-save-anchor'){
+        if(!selected||selected.sequence!==0)throw Error('SELECT FIRST FIX');
+        changePlan({options:{...options,[selected.kind]:{...options[selected.kind],initialFuelLb:entered(get('anchor'))}}});
+      }else if(b.id==='wp-save-actual'||b.id==='wp-clear-actual'){
+        if(!canEdit()||!selected)throw Error('F6 RECORDING OFF');
+        const fuel=b.id==='wp-clear-actual'?null:entered(get('actual'));
+        if(b.id==='wp-save-actual'&&fuel===null)throw Error('ENTER AFOB OR CLEAR');
+        session.setActual(selected.kind,selected.sequence,fuel);
+        if(fuel!==null){locked=true;touched=true;}
+      }else if(b.id==='wp-profile'){
+        const x=snap(selected.kind).rows[selected.sequence],profile=profileInfo[x.phase];if(!profile)throw Error('PROFILE UNAVAILABLE');
+        const next=new Set(options[selected.kind]?.[profile[0]]??[]);
+        if(next.has(x.sequence))next.delete(x.sequence);else next.add(x.sequence);
+        changePlan({options:{...options,[selected.kind]:{...options[selected.kind],[profile[0]]:[...next]}}});
+      }else return;
+    }catch(e){error=e.message;}
+    render();
+    if(b.dataset.wpSelect!==undefined)get('editor').scrollIntoView({block:'nearest'});
+  });
+  return {setFlight,followPlanning,render,available:()=>snap('MAIN')?.status==='AVAILABLE',
+    reset(){const previous=data;data=null;setFlight(previous,{regime,antiIce});}};
+}
