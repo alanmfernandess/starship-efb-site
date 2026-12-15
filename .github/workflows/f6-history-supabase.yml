@@ -32,6 +32,8 @@ jobs:
           cd "$RUNNER_TEMP/f6-history-local"
           supabase init
           cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          # Validate V1 independently of its V2 successor.
+          rm -f supabase/migrations/*_f6_history_phase_v2.sql
           supabase start
       - name: Test candidate via local Data API
         shell: bash
