@@ -20,6 +20,9 @@ export function classifyF6Leg(from,to){
   const delta=to.altitudeFt-from.altitudeFt,s=stage(to);
   if(s==='CLB'&&delta>0)return 'CLIMB';
   if(s==='DSC'&&delta<0)return 'DESCENT';
+  // Equal endpoint altitudes in CLB/DSC are not proof of a level cruise leg.
+  if(s==='CLB'&&delta===0)return 'CLIMB_LEVEL_OFF';
+  if(s==='DSC'&&delta===0)return 'DESCENT_LEVEL_OFF';
   if(s==='CRZ'){
     if(delta===0)return 'CRUISE';
     // Preserve initial climb into a genuine OFP TOC marker, not a user fix named TOC.
@@ -98,6 +101,7 @@ export function createF6LegProjector({zeroFuelWeightLb=null,antiIce,iceAccumulat
     if(!finite(startFuelLb)||startFuelLb<0)return unavailable('INITIAL_FUEL_UNAVAILABLE');
     if(phase==='TERMINAL_UNSUPPORTED')return unavailable('TERMINAL_FUEL_MODEL_UNAVAILABLE');
     if(phase==='UNKNOWN')return unavailable('PHASE_UNAVAILABLE');
+    if(phase==='CLIMB_LEVEL_OFF'||phase==='DESCENT_LEVEL_OFF')return unavailable('LEVEL_OFF_PROFILE_UNAVAILABLE');
     if(!['on','off'].includes(antiIce))return unavailable('ANTI_ICE_UNCONFIRMED');
     if(iceAccumulation!==false)return unavailable('ICE_ACCUMULATION_UNSUPPORTED');
     let result;
