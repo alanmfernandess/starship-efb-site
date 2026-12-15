@@ -5,8 +5,13 @@ import { resolve, extname } from 'node:path';
 import assert from 'node:assert/strict';
 import { parseSimBrief } from '../supabase/functions/simbrief-uplink/simbrief.mjs';
 import { projectRcpSidecar } from '../supabase/functions/simbrief-uplink/rcp-entry.mjs';
+import {importF6Routes} from '../supabase/functions/simbrief-uplink/f6-navlog.mjs';
 const raw={aircraft:{icaocode:'STAR',reg:'N2000T'},params:{units:'LBS',time_generated:Math.floor(Date.now()/1000)},origin:{icao_code:'KSEA',iata_code:'SEA',elevation:433,plan_rwy:'16L'},destination:{icao_code:'KSFO',iata_code:'SFO',elevation:13,plan_rwy:'28R'},weather:{orig_metar:'KSEA 121900Z 09005KT 10SM CLR 10/05 A2992',dest_metar:'KSFO 121900Z 09005KT 10SM CLR 10/05 A2992'},weights:{est_zfw:10600,est_tow:13600,max_tow:14900,max_ldw:14500},fuel:{plan_takeoff:3000,plan_ramp:3100,taxi:100,plan_landing:1300,enroute_burn:1700,min_takeoff:2300,extra_optional:700,max_tanks:3752},times:{est_time_enroute:7200},navlog:{fix:[{ident:'TOC',type:'ltlg',altitude_feet:29000,fuel_plan_onboard:2700,time_total:900},{ident:'TOD',type:'ltlg',altitude_feet:29000,fuel_plan_onboard:1500,distance:500,stage:'CRZ',oat_isa_dev:0,track_true:90,wind_dir:90,wind_spd:0,time_leg:5400,time_total:6300}]}};
-const payload={ok:true,data:{...parseSimBrief(raw),rcp:projectRcpSidecar(raw)}};
+const f6Fix=(ident,type,stage,altitude_feet,distance,time_leg)=>({ident,type,stage,altitude_feet,distance,time_leg,oat_isa_dev:0,track_true:90,wind_dir:90,wind_spd:0});
+const f6Routes=importF6Routes({...raw,alternate:{icao_code:'KLAX',elevation:125},
+  navlog:{fix:[raw.navlog.fix[0],f6Fix('KSFO','apt','DSC',5000,100,1200)]},
+  alternate_navlog:{fix:[f6Fix('FIRST','wpt','CLB',5100,6,111),f6Fix('KLAX','apt','DSC',5000,12,240)]}});
+const payload={ok:true,data:{...parseSimBrief(raw),rcp:projectRcpSidecar(raw),f6Routes}};
 const root=resolve('data-card'), mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.woff':'font/woff','.woff2':'font/woff2','.png':'image/png','.wav':'audio/wav','.pdf':'application/pdf'};
 const server=createServer(async(req,res)=>{
   try{const pathname=new URL(req.url,'http://localhost').pathname, file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
@@ -35,6 +40,34 @@ try {
     if(p.action==='save'){assert.equal(p.recordingF5,false);assert.equal(p.recordingF6,true);saved.push({id:p.id,captured_at:new Date().toISOString(),sample:p.sample});return route.fulfill({json:response(p.regime)});}
     if(p.action==='factor-master-reset'){factors[p.regime]=0;return route.fulfill({json:response(p.regime)});}
     throw Error('UNEXPECTED ACTION '+p.action);
+  });
+  let waypointArchive=null,waypointRevision=0;
+  await page.route('**/rest/v1/rpc/starship_f6_waypoints_v1',async route=>{
+    const p=route.request().postDataJSON().p;
+    assert.equal(p.performanceGeneration,0);
+    if(p.action==='read')return route.fulfill({json:{performanceGeneration:0,revision:waypointRevision,archive:waypointArchive}});
+    assert.equal(p.action,'write');assert.equal(p.recordingF6,true);assert.equal(p.expectedRevision,waypointRevision);
+    assert.equal(p.archive.events.length,waypointRevision+1);
+    waypointRevision++;waypointArchive=p.archive;
+    return route.fulfill({json:{performanceGeneration:0,revision:waypointRevision,archive:waypointArchive,saved:true}});
+  });
+  let historyRevision=0,confirmations=[],historyWrites=0,historyReads=0;
+  await page.route('**/rest/v1/rpc/starship_f6_history_list_v1',route=>{
+    const p=route.request().postDataJSON().p;
+    const rows=waypointArchive&&p.tail===waypointArchive.input.registration?[{flightId:waypointArchive.flightId,revision:waypointRevision,updatedAt:new Date().toISOString(),legacySample:false}]:[];
+    return route.fulfill({json:{book:'fixture',tail:p.tail,performanceGeneration:0,rows,nextCursor:null}});
+  });
+  await page.route('**/rest/v1/rpc/starship_f6_history_v2',route=>{
+    const p=route.request().postDataJSON().p;
+    assert.equal(p.flight,waypointArchive.flightId);
+    if(p.action==='read'){historyReads++;assert.equal(Object.hasOwn(p,'performanceGeneration'),false);}
+    else{
+      assert.equal(p.recordingF6,true);assert.equal(p.expectedSourceRevision,waypointRevision);
+      assert.equal(p.expectedHistoryRevision,historyRevision);historyRevision++;historyWrites++;
+      confirmations=p.action==='clear'?[]:[{route:p.route,from_seq:p.from,to_seq:p.to,from_revision:p.fromRevision,to_revision:p.toRevision,revision:historyRevision,confirmation:p.confirmation}];
+      if(p.action==='confirm'){assert.equal(p.confirmation.conditions.phase,'DESCENT');assert.equal(p.confirmation.phaseReplay.version,'F6_PHASE_EVIDENCE_V1');assert.equal(p.confirmation.conditions.elapsedSeconds,1200);}
+    }
+    return route.fulfill({json:{book:'fixture',performanceGeneration:0,revision:waypointRevision,archive:waypointArchive,historyRevision,confirmations,historyContractVersion:2,...(p.action==='read'?{}:{saved:true})}});
   });
   const aircraft=new Map(),snapshot='fixture';
   const getAircraft=tail=>{if(!aircraft.has(tail))aircraft.set(tail,{state:null,revision:0,history:[]});return aircraft.get(tail);};
@@ -90,13 +123,34 @@ try {
   await page.locator('#wp-anchor').fill('2500');await page.locator('#wp-save-anchor').click();
   assert.equal(await page.locator('#wp-main-rows .wp-row').first().locator('span').nth(1).textContent(),'2500');
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'—');
+  await page.locator('#wp-save-actual:not([disabled])').waitFor();
   await page.locator('#wp-actual').fill('2400');await page.locator('#wp-save-actual').click();
+  await page.waitForFunction(n=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV '+n,1);
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2400');
   assert.equal(await page.locator('#wp-main-rows .wp-row').first().locator('span').nth(1).textContent(),'2500');
   assert.ok(await page.locator('[data-wp-regime=RCP]').isDisabled());
   await page.locator('#wp-actual').fill('2300');await page.locator('#wp-save-actual').click();
+  await page.waitForFunction(n=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV '+n,2);
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2300');
+  await page.locator('#wp-main-rows .wp-row button').last().click();
+  await page.locator('#wp-actual').fill('1800');await page.locator('#wp-save-actual').click();
+  await page.waitForFunction(n=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV '+n,3);
+  const mainBefore=await page.locator('#wp-main-rows').innerText();
   await page.locator('#wp-toggle-alternate').click();await page.locator('#wp-alternate').waitFor();
+  await recordGeometry('#performance-view');
+  assert.ok(await page.locator('#wp-diversion-activate').isDisabled());
+  await page.locator('#wp-diversion-distance').fill('6');await page.locator('#wp-diversion-time').fill('111');
+  await page.locator('#wp-diversion-confirm').click();
+  assert.ok(await page.locator('#wp-diversion-activate').isEnabled());
+  await page.locator('#wp-diversion-time').fill('112');
+  assert.ok(await page.locator('#wp-diversion-activate').isDisabled());
+  await page.locator('#wp-diversion-time').fill('111');
+  await page.locator('#wp-diversion-confirm').click();await page.locator('#wp-diversion-activate').click();
+  await page.waitForFunction(()=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV 4');
+  assert.equal(await page.locator('#wp-diversion-activate').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#wp-main-rows').innerText(),mainBefore);
+  assert.equal(await page.locator('#wp-alternate-rows .wp-row').first().locator('span').nth(1).textContent(),'—');
+  assert.notEqual(await page.locator('#wp-alternate-rows .wp-row').first().locator('span').nth(2).textContent(),'—');
   await recordGeometry('#performance-view');
   await page.locator('#wp-toggle-alternate').click();
   assert.equal(await page.locator('#performance-view [data-perf-screen]').count(),1);
@@ -105,6 +159,50 @@ try {
   const f6Controls=page.locator('#performance-view [aria-label="F6 recording"]');
   await f6Controls.locator('[data-record-value=off]').click();
   assert.ok(await page.locator('#wp-save-actual').isDisabled());
+  await page.locator('[data-f6-view=history]').click();
+  await page.locator('#fh-load').click();
+  await page.locator('#fh-flights button').first().click();
+  await page.locator('#fh-intervals button').first().click();
+  assert.ok(await page.locator('#fh-edit').isDisabled());assert.equal(historyWrites,0);
+  const geometryHistory=async()=>{
+    const result=await page.locator('#f6-history').evaluate(root=>{
+      const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+      const controls=[...root.querySelectorAll('button,input')].filter(visible);
+      return {overflow:root.scrollWidth>root.clientWidth+1,clipping:controls.filter(e=>e.tagName==='BUTTON'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)).map(e=>e.textContent),
+        tooSmall:controls.filter(e=>e.getBoundingClientRect().height<43).map(e=>e.id||e.textContent),native:[...root.querySelectorAll('select,input[type=checkbox]')].filter(visible).length};
+    });
+    assert.deepEqual(result,{overflow:false,clipping:[],tooSmall:[],native:0});
+  };
+  await geometryHistory();
+  await f6Controls.locator('[data-record-value=on]').click();
+  await page.locator('#fh-edit').click();
+  await page.locator('[data-fh-phase=DESCENT]').click();
+  await page.locator('[data-fh-ice=off]').click();
+  for(const [kind,values] of Object.entries({field:{elapsedSeconds:1200,distanceNm:100,zeroFuelWeightLb:10600,startPressureAltitudeFt:29000,endPressureAltitudeFt:5000,meanIsaDeviationC:0,meanAlongTrackWindKt:0},bound:{fromFuelLb:5,toFuelLb:5,elapsedSeconds:1},extraBound:{startPressureAltitudeFt:50,endPressureAltitudeFt:50}})){
+    for(const [key,value] of Object.entries(values))await page.locator('[data-fh-kind="'+kind+'"][data-fh-field="'+key+'"]').fill(String(value));
+  }
+  await geometryHistory();
+  await page.locator('#fh-save').click();
+  await page.waitForFunction(()=>document.querySelector('#fh-facts').textContent.includes('OBSERVATION ONLY'));
+  assert.equal(historyWrites,1);assert.equal(await page.locator('#fh-evidence').isVisible(),false);
+  await page.locator('#fh-edit').click();
+  assert.equal(await page.locator('[data-fh-kind=field][data-fh-field=elapsedSeconds]').inputValue(),'1200');
+  await page.locator('#fh-cancel').click();
+  await f6Controls.locator('[data-record-value=off]').click();
+  assert.ok(await page.locator('#fh-clear').isDisabled());
+  await f6Controls.locator('[data-record-value=on]').click();
+  await page.locator('#fh-clear').click();
+  await page.waitForFunction(()=>document.querySelector('#fh-facts').textContent.includes('UNCONFIRMED'));
+  assert.equal(historyWrites,2);
+  await f6Controls.locator('[data-record-value=off]').click();
+  const readsBefore=historyReads;
+  await page.locator('[data-f6-view=waypoints]').click();
+  await page.locator('[data-f6-view=history]').click();
+  await page.waitForFunction(()=>document.querySelector('#fh-sync').textContent==='READY');
+  assert.equal(historyReads,readsBefore+1);assert.equal(historyWrites,2);
+  await page.locator('[data-f6-view=waypoints]').click();
+  assert.equal(await page.locator('#wp-main-rows').innerText(),mainBefore);
+  assert.equal(factors.MNOP,2.5);assert.equal(factors.RCP,-1.5);
   await page.keyboard.press('F5');
   await page.locator('#sl-flight-records').click();
   assert.ok(await page.locator('[data-flight-point=tod] [data-confirm-point]').isDisabled());
@@ -141,7 +239,7 @@ try {
   await page.locator('#sl-flight-records-close').click();
   await page.keyboard.press('F6');
   await f6Controls.locator('[data-record-value=on]').click();
-  assert.ok(await page.locator('#wp-save-actual').isEnabled());
+  await page.locator('#wp-save-actual:not([disabled])').waitFor();
   await page.keyboard.press('F5');
   await f5Controls.locator('[data-record-value=off]').click();
   assert.ok(await page.locator('#sl-log-event').isDisabled());

@@ -1,0 +1,92 @@
+name: F6 phase evidence V2 Supabase integration (isolated only)
+on:
+  push:
+    branches: [feature/f6-automatic-initial-anchor]
+    paths:
+      - 'supabase/drafts/f6_history_phase_v2.sql'
+      - 'supabase/migrations/*_f6_history_phase_v2.sql'
+      - 'test/f6-history-phase-v2-supabase.mjs'
+      - 'test/sql/f6-backup-restore-rehearsal.sh'
+      - '.github/workflows/f6-history-phase-v2-supabase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Start disposable stack with reviewed migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/f6-history-v2-local"
+          cd "$RUNNER_TEMP/f6-history-v2-local"
+          supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          supabase start
+      - name: Test candidate via local Data API
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/f6-history-v2-local"
+          set -a
+          source <(supabase status -o env)
+          set +a
+          case "$DB_URL" in postgresql://*@127.0.0.1:*/*|postgresql://*@localhost:*/*) ;; *) echo 'Non-local database refused'; exit 1;; esac
+          case "$API_URL" in http://127.0.0.1:*|http://localhost:*) ;; *) echo 'Non-local API refused'; exit 1;; esac
+          # Generate the name via CLI, never synthesize a migration timestamp.
+          shopt -s nullglob
+          versions=(supabase/migrations/*_f6_history_phase_v2.sql)
+          if [ "${#versions[@]}" -eq 0 ]; then
+            supabase migration new --help
+            supabase migration new f6_history_phase_v2
+            versions=(supabase/migrations/*_f6_history_phase_v2.sql)
+            test "${#versions[@]}" -eq 1
+            cp "$GITHUB_WORKSPACE/supabase/drafts/f6_history_phase_v2.sql" "${versions[0]}"
+            supabase migration up --local
+          fi
+          test "${#versions[@]}" -eq 1
+          candidate="${versions[0]}"
+          cmp "$candidate" "$GITHUB_WORKSPACE/supabase/drafts/f6_history_phase_v2.sql"
+          version=$(basename "$candidate" | cut -d_ -f1)
+          supabase migration list --local
+          test "$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='$version'")" = 1
+          mkdir -p "$RUNNER_TEMP/f6-history-v2-migration-review"
+          cp "$candidate" "$RUNNER_TEMP/f6-history-v2-migration-review/"
+          (cd "$RUNNER_TEMP/f6-history-v2-migration-review" && sha256sum *.sql > SHA256SUMS)
+          supabase db advisors --help
+          supabase db advisors --local
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema'"
+          cd "$GITHUB_WORKSPACE"
+          node test/f6-history-supabase.mjs
+          node test/f6-history-phase-v2-supabase.mjs
+          # Transactional rollback rehearsal: disable only the new entrypoint.
+          # Keep journal, archive and generations intact. Resume privileges
+          # before ending the rehearsal; no destructive down migration.
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f test/sql/f6-history-phase-v2-rollback.sql
+          bash test/sql/f6-backup-restore-rehearsal.sh
+      - name: Retain reviewed migration candidate (no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: f6-history-v2-migration-review
+          path: ${{ runner.temp }}/f6-history-v2-migration-review/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/f6-history-v2-local" ]; then
+            cd "$RUNNER_TEMP/f6-history-v2-local"
+            supabase stop --no-backup
+          fi

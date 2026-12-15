@@ -148,3 +148,96 @@ test('additive route contract isolates missing alternate and ignores OFP burn fi
   const changed=parseSimBrief({...payload,navlog:{fix:raw.navlog.fix.map(poison)},alternate_navlog:{fix:raw.alternate_navlog.fix.map(poison)}});
   assert.deepEqual(changed.f6Routes,parsed.f6Routes);
 });
+
+test('actual owner route with declared takeoff fuel cannot automatically seed VURUK or alternate',async()=>{
+  const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
+  const payload={...raw,aircraft:{icaocode:'STAR',reg:'N123TEST'},params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},
+    weights:{est_zfw:'5388',est_tow:'6185'},fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
+  const parsed=parseSimBrief(payload);
+  const s=createF6WaypointSession(parsed,{regime:'MNOP',antiIce:'off'});
+  assert.equal(s.snapshot('MAIN').rows[0].ident,'VURUK');
+  assert.equal(s.snapshot('MAIN').anchor.reason,'EXPERIMENTAL_INITIAL_CLIMB_OUTSIDE_SCOPE');
+  assert.ok(s.snapshot('MAIN').rows.every(x=>x.efobLb===null));
+  assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
+  const f=s.setActual('MAIN',7,1500);
+  assert.ok(Number.isFinite(f.rows[10].pfobLb));
+  assert.ok(f.rows.every(x=>x.efobLb===null));
+});
+
+test('owner route kinematics with elevation fixtures yield experimental EFOB to last imported fix',async()=>{
+  const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
+  // Low-field elevation supplied as a test input, not an observed measurement.
+  const payload={...raw,origin:{...raw.origin,elevation:28},destination:{...raw.destination,elevation:2461},aircraft:{icaocode:'STAR',reg:'N123TEST'},
+    params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},weights:{est_zfw:'5388',est_tow:'6185'},
+    fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
+  for(const regime of ['MNOP','RCP']){
+    const s=createF6WaypointSession(parseSimBrief(payload),{regime,antiIce:'off'});
+    const before=s.snapshot('MAIN');
+    assert.equal(before.anchor.source,'EXPERIMENTAL_INITIAL_CLIMB');
+    assert.equal(before.rows[0].ident,'VURUK');
+    assert.ok(Math.abs(before.rows[0].efobLb-1667.549141894176)<1e-8);
+    assert.equal(before.rows[0].experimentalEfob,true);
+    for(let i=1;i<=7;i++){
+      assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
+      assert.ok(before.rows[i].efobLb<before.rows[i-1].efobLb);
+      assert.equal(before.rows[i].experimentalPlanLeg,true);
+    }
+    for(let i=8;i<=10;i++)assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
+    for(let i=11;i<before.rows.length;i++){
+      assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
+      assert.ok(before.rows[i].efobLb<before.rows[i-1].efobLb);
+      assert.equal(before.rows[i].experimentalPlanLeg,true);
+    }
+    assert.equal(before.rows.at(-1).phase,'ARRIVAL_FIX_DESCENT');
+    assert.equal(before.rows.at(-1).plannedBasis,'EXPERIMENTAL_ARRIVAL_FIX_DESCENT_V1');
+    assert.equal(before.lastFixPfobLb,before.rows.at(-1).efobLb);
+    assert.equal(before.touchdown.planned.status,'AVAILABLE',before.touchdown.planned.reason);
+    assert.deepEqual(before.touchdown.planned,before.touchdown.forecast);
+    assert.ok(before.touchdown.planned.touchdownFuelLb<before.lastFixPfobLb);
+    const forecast=s.setActual('MAIN',7,1500);
+    assert.ok(Number.isFinite(forecast.rows[10].pfobLb));
+    assert.ok(Number.isFinite(forecast.lastFixPfobLb));
+    assert.equal(forecast.rows[10].experimentalPfob,false);
+    assert.equal(forecast.rows.at(-1).experimentalPfob,true);
+    assert.deepEqual(forecast.touchdown.planned,before.touchdown.planned);
+    assert.equal(forecast.touchdown.forecast.status,'AVAILABLE',forecast.touchdown.forecast.reason);
+    assert.ok(forecast.touchdown.forecast.touchdownFuelLb<forecast.lastFixPfobLb);
+    const corrected=s.setActual('MAIN',21,800);
+    assert.deepEqual(corrected.touchdown.planned,before.touchdown.planned);
+    assert.equal(corrected.touchdown.forecast.startFuelLb,800);
+    assert.ok(corrected.touchdown.forecast.touchdownFuelLb<800);
+    assert.equal(corrected.rows.length,22);
+    assert.equal(s.snapshot('ALTERNATE').touchdown.forecast.status,'UNAVAILABLE');
+    assert.deepEqual(forecast.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));
+    assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
+  }
+});
+
+test('owner SBKP terminal fix and touchdown recover from alternate penultimate AFOB with confirmed diversion basis',async()=>{
+  const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
+  const {DIVERSION_PROFILE}=await import('../data-card/f6-diversion-connector.js');
+  const payload={...raw,origin:{...raw.origin,elevation:28},destination:{...raw.destination,elevation:2461},
+    alternate:{...raw.alternate,elevation:2170},aircraft:{icaocode:'STAR',reg:'N123TEST'},
+    params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},
+    weights:{est_zfw:'5388',est_tow:'6185'},fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
+  // Synthetic confirmed connector scenario, NOT evidence that the OFP
+  // airport endpoint and first alternate leg form this real trajectory.
+  const routeOptions={ALTERNATE:{diversion:{confirmed:true,profile:DIVERSION_PROFILE,distanceNm:6,timeSeconds:111}}};
+  for(const regime of ['MNOP','RCP']){
+    const s=createF6WaypointSession(parseSimBrief(payload),{regime,antiIce:'off',routeOptions});
+    const before=s.snapshot('ALTERNATE');
+    assert.equal(before.anchor.status,'AVAILABLE',before.anchor.reason);
+    const main=s.snapshot('MAIN');
+    const a=s.setActual('ALTERNATE',12,800);
+    assert.equal(a.rows.length,14);
+    assert.equal(a.rows[12].afobLb,800);
+    assert.equal(a.rows[13].ident,'SBKP');
+    assert.equal(a.rows[13].phase,'ARRIVAL_FIX_DESCENT');
+    assert.equal(a.rows[13].forecastBasis,'EXPERIMENTAL_LOW_ARRIVAL_FIX_V1');
+    assert.ok(a.lastFixPfobLb<800&&a.lastFixPfobLb>0);
+    assert.equal(a.touchdown.forecast.status,'AVAILABLE',a.touchdown.forecast.reason);
+    assert.ok(a.touchdown.forecast.touchdownFuelLb<a.lastFixPfobLb);
+    assert.deepEqual(a.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));
+    assert.deepEqual(s.snapshot('MAIN'),main);
+  }
+});

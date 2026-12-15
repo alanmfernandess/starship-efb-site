@@ -606,6 +606,10 @@
 <section id="performance-view" aria-labelledby="perf-title" hidden>
   <header class="perf-header"><h2 id="perf-title">PERF</h2><output id="perf-aircraft"></output></header>
   <div class="perf-actions" role="group" aria-label="F6 recording"><span data-record-status="f6">F6 RECORDING OFF</span><button type="button" data-record-module="f6" data-record-value="off" aria-pressed="true">OFF</button><button type="button" data-record-module="f6" data-record-value="on" aria-pressed="false">ON</button></div>
+  <div class="perf-actions" aria-label="F6 views">
+    <button type="button" data-f6-view="waypoints" aria-pressed="true">WAYPOINTS</button>
+    <button type="button" data-f6-view="history" aria-pressed="false">HISTORY</button>
+  </div>
   <section data-perf-screen="waypoints">
     <h3>WAYPOINT PERFORMANCE</h3>
     <p id="wp-route-label"></p>
@@ -619,7 +623,43 @@
         <button type="button" data-wp-ice="off" aria-pressed="true">OFF</button><button type="button" data-wp-ice="on" aria-pressed="false">ON</button>
       </div>
       <p id="wp-basis"></p>
-      <p class="footnote">SESSION ONLY · NOT SAVED TO HISTORY</p>
+      <p class="footnote" id="wp-sync-status" role="status">WAYPOINT SYNC UNAVAILABLE</p>
+      <div class="f6-columns"><div class="f6-route-column">
+
+    <section id="wp-main" class="wp-route">
+      <h4 id="wp-main-title">MAIN ROUTE</h4>
+      <div class="wp-head wp-grid" aria-hidden="true"><span>FIX</span><span>EFOB</span><span>AFOB</span><span>PFOB</span></div>
+      <div id="wp-main-rows"></div>
+      <dl><div><dt>LAST FIX PFOB</dt><dd id="wp-main-last">—</dd></div></dl>
+      <p id="wp-main-status"></p>
+    </section>
+      <p class="footnote" id="wp-main-terminal-note">TOUCHDOWN PFOB UNAVAILABLE</p>
+      <button id="wp-toggle-alternate" type="button" aria-expanded="false" aria-controls="wp-alternate">ALTN</button>
+    <section id="wp-alternate" class="wp-route" hidden>
+      <h4 id="wp-alternate-title">ALTERNATE</h4>
+      <section id="wp-diversion" hidden aria-label="Diversion performance">
+        <dl><div><dt>DIVERSION POINT</dt><dd id="wp-diversion-from">—</dd></div>
+          <div><dt>FIRST FIX</dt><dd id="wp-diversion-to">—</dd></div></dl>
+        <div class="perf-fields">
+          <label>CONNECT DIST · NM <input id="wp-diversion-distance" type="text" inputmode="none" data-keyboard="decimal" maxlength="7" autocomplete="off"></label>
+          <label>CONNECT TIME · SEC <input id="wp-diversion-time" type="text" inputmode="none" data-keyboard="digits" maxlength="3" autocomplete="off"></label>
+        </div>
+        <p class="footnote">AIRBORNE CLEAN · SHALLOW CLIMB · NOT GO-AROUND</p>
+        <div class="perf-actions"><button type="button" id="wp-diversion-confirm" aria-pressed="false">CONFIRM DIVERSION PROFILE</button></div>
+        <dl><div><dt>DIVERSION FOB</dt><dd id="wp-diversion-fob">—</dd></div>
+          <div><dt>CONNECT FUEL BURN</dt><dd id="wp-diversion-burn">—</dd></div>
+          <div><dt>FIRST FIX PFOB</dt><dd id="wp-diversion-first">—</dd></div>
+          <div><dt>TOUCHDOWN PFOB</dt><dd id="wp-diversion-touchdown">—</dd></div></dl>
+        <div class="perf-actions"><button type="button" id="wp-diversion-activate" aria-pressed="false" disabled>ACTIVATE DIVERSION</button></div>
+        <p id="wp-diversion-status" role="status">EXPERIMENTAL MODEL · DIVERSION INACTIVE</p>
+      </section>
+      <div class="wp-head wp-grid" aria-hidden="true"><span>FIX</span><span>EFOB</span><span>AFOB</span><span>PFOB</span></div>
+      <div id="wp-alternate-rows"></div>
+      <dl><div><dt>LAST FIX PFOB</dt><dd id="wp-alternate-last">—</dd></div></dl>
+      <p id="wp-alternate-status"></p>
+    </section>
+      <p id="wp-alternate-note" hidden>INDEPENDENT ROUTE · NO AUTOMATIC DIVERSION FUEL TRANSFER</p>
+      </div>
       <section id="wp-editor" hidden>
         <h4 id="wp-fix"></h4>
         <dl id="wp-detail"></dl>
@@ -638,23 +678,50 @@
         <button type="button" id="wp-profile" aria-pressed="false" hidden>CONFIRM LEG PROFILE</button>
         <output id="wp-error" role="status"></output>
       </section>
-    <section id="wp-main" class="wp-route">
-      <h4 id="wp-main-title">MAIN ROUTE</h4>
-      <div class="wp-head wp-grid" aria-hidden="true"><span>FIX</span><span>EFOB</span><span>AFOB</span><span>PFOB</span></div>
-      <div id="wp-main-rows"></div>
-      <dl><div><dt>LAST FIX PFOB</dt><dd id="wp-main-last">—</dd></div></dl>
-      <p id="wp-main-status"></p>
-    </section>
-      <p class="footnote">LAST FIX IS NOT LANDING FOB. TERMINAL MODEL UNAVAILABLE.</p>
-      <button id="wp-toggle-alternate" type="button" aria-expanded="false" aria-controls="wp-alternate">ALTN</button>
-    <section id="wp-alternate" class="wp-route" hidden>
-      <h4 id="wp-alternate-title">ALTERNATE</h4>
-      <div class="wp-head wp-grid" aria-hidden="true"><span>FIX</span><span>EFOB</span><span>AFOB</span><span>PFOB</span></div>
-      <div id="wp-alternate-rows"></div>
-      <dl><div><dt>LAST FIX PFOB</dt><dd id="wp-alternate-last">—</dd></div></dl>
-      <p id="wp-alternate-status"></p>
-    </section>
-      <p id="wp-alternate-note" hidden>INDEPENDENT ROUTE · NO AUTOMATIC DIVERSION FUEL TRANSFER</p>
+      </div>
+    </div>
+  </section>
+  <section id="f6-history" aria-label="Waypoint flight history" hidden>
+    <h3>WAYPOINT HISTORY</h3>
+    <p>OFP RECORDS · FLIGHT IDENTITY UNVERIFIED</p>
+    <p id="fh-status" role="status"></p>
+    <div class="f6-columns">
+      <section class="f6-route-column">
+        <div class="perf-fields"><label>AIRCRAFT <input id="fh-tail" data-keyboard="text" inputmode="none" maxlength="16" autocomplete="off" spellcheck="false"></label></div>
+        <div class="perf-actions"><button type="button" id="fh-load">SEARCH</button><button type="button" id="fh-more" disabled>MORE</button></div>
+        <p>OFP GENERATED · UTC</p>
+        <div id="fh-flights"></div>
+      </section>
+      <section class="f6-history-detail">
+        <h4 id="fh-flight">SELECT OFP RECORD</h4>
+        <p id="fh-legacy"></p>
+        <p id="fh-sync" role="status"></p>
+        <div class="perf-actions"><button type="button" id="fh-refresh" disabled>REFRESH</button><button type="button" id="fh-discard" hidden>DISCARD DRAFT</button></div>
+        <div id="fh-intervals"></div>
+        <section id="fh-detail" hidden>
+          <h4 id="fh-segment"></h4>
+          <dl id="fh-facts"></dl>
+          <p id="fh-reference"></p>
+          <div class="perf-actions">
+            <button type="button" id="fh-edit">EVIDENCE</button><button type="button" id="fh-clear">CLEAR</button>
+          </div>
+          <section id="fh-evidence" hidden>
+            <h4>ACTUAL CONDITIONS</h4>
+            <p>ENTER OBSERVED VALUES ONLY · LB / FT / °C / NM / KT / SEC</p>
+            <div id="fh-phases" class="perf-actions" aria-label="Actual phase"></div>
+            <div id="fh-regimes" class="perf-actions" aria-label="Actual regime" hidden></div>
+            <div id="fh-ice" class="perf-actions" aria-label="Actual anti-ice"></div>
+            <p id="fh-profile"></p>
+            <div id="fh-fields" class="perf-fields"></div>
+            <p>ABSOLUTE MEASUREMENT BOUNDS</p>
+            <div id="fh-bounds" class="perf-fields"></div>
+            <p id="fh-attestation"></p>
+            <div class="perf-actions">
+              <button type="button" id="fh-save">CONFIRM / SAVE</button><button type="button" id="fh-cancel">CANCEL</button>
+            </div>
+          </section>
+        </section>
+      </section>
     </div>
   </section>
 

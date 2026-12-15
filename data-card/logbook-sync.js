@@ -95,6 +95,50 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     return result;
   }
 
+  async function waypoints(action,values,expected){
+    if(!data.book||!data.deviceKey)throw Error('DEVICE NOT LINKED');
+    const book=data.book,generation=data.performanceGeneration;
+    if(expected?.book!==book||expected?.generation!==generation)throw Error('PERFORMANCE RESET REOPEN F6');
+    const result=await request('/rest/v1/rpc/starship_f6_waypoints_v1',{
+      method:'POST',body:{p:{...values,action,secret:deviceKey(),performanceGeneration:generation}},
+    });
+    if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
+      throw Error('PERFORMANCE RESET REOPEN F6');
+    if(!Number.isSafeInteger(result?.performanceGeneration)||result.performanceGeneration!==generation)
+      throw Error('INVALID WAYPOINT RECEIPT');
+    return result;
+  }
+
+  // The V2 history reader deliberately omits generation on read/audit.
+  // Mutations already contain their exact generation and operation UUID.
+  async function historical(payload,expected){
+    if(!data.book||!data.deviceKey)throw Error('DEVICE NOT LINKED');
+    const book=data.book,generation=data.performanceGeneration;
+    if(expected?.book!==book||expected?.generation!==generation)throw Error('PERFORMANCE RESET REOPEN F6');
+    const result=await request('/rest/v1/rpc/starship_f6_history_v2',{
+      method:'POST',body:{p:{...payload,secret:deviceKey()}},
+    });
+    if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
+      throw Error('PERFORMANCE RESET REOPEN F6');
+    if(result?.book!==book||result?.performanceGeneration!==generation||result?.historyContractVersion!==2)
+      throw Error('INVALID HISTORICAL RECEIPT');
+    return result;
+  }
+
+  async function historicalList(tail,cursor,expected){
+    if(!data.book||!data.deviceKey)throw Error('DEVICE NOT LINKED');
+    const book=data.book,generation=data.performanceGeneration;
+    if(expected?.book!==book||expected?.generation!==generation)throw Error('PERFORMANCE RESET REOPEN F6');
+    const result=await request('/rest/v1/rpc/starship_f6_history_list_v1',{
+      method:'POST',body:{p:{tail,cursor,secret:deviceKey()}},
+    });
+    if(book!==data.book||generation!==data.performanceGeneration||observePerformanceGeneration(result))
+      throw Error('PERFORMANCE RESET REOPEN F6');
+    if(result?.book!==book||result?.performanceGeneration!==generation||result?.tail!==tail)
+      throw Error('INVALID HISTORICAL LIST RECEIPT');
+    return result;
+  }
+
   async function maintenance(action, values = {}) {
     if (!data.book) return null;
     const book=data.book, generation=data.performanceGeneration;
@@ -364,6 +408,6 @@ export function createLogbookSync(config, onChange, clearReports = () => {}, cle
     }
   }
 
-  return { enqueue, queuedReports, sync, performance, maintenance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
+  return { enqueue, queuedReports, sync, performance, waypoints, historical, historicalList, maintenance, masterControl, resetContext, performanceContext, notify, signIn, signOut, startBook, acknowledgeRecovery, recoverBook, claim, managePairing, refreshPairing,
     sendCode: email => request('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }) };
 }

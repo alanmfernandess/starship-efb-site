@@ -1,0 +1,90 @@
+name: F6 persistence Supabase integration (isolated only)
+on:
+  push:
+    branches: [feature/f6-automatic-initial-anchor]
+    paths:
+      - 'supabase/drafts/f6_waypoints_v1.sql'
+      - 'supabase/migrations/**'
+      - 'test/f6-waypoint-db-fixture.mjs'
+      - 'test/f6-waypoint-supabase.mjs'
+      - 'test/sql/f6-waypoint-privileges.sql'
+      - 'test/sql/f6-waypoint-migration-*.sql'
+      - 'data-card/f6-waypoint-*.js'
+      - 'supabase/functions/simbrief-uplink/f6-navlog.mjs'
+      - '.github/workflows/f6-waypoint-supabase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Start disposable local stack and replay repository migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/f6-local"
+          cd "$RUNNER_TEMP/f6-local"
+          supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          # This workflow validates the predecessor in isolation; dependent
+          # history migrations must not run before waypoint V1 is installed.
+          rm -f supabase/migrations/*_f6_history_v1.sql supabase/migrations/*_f6_history_phase_v2.sql supabase/migrations/*_f6_history_list_v1.sql
+          rm supabase/migrations/20261215182822_f6_waypoints_v1.sql
+          supabase start
+      - name: Apply reviewed migration and validate through Data API
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/f6-local"
+          # Only CLI-generated loopback addresses and disposable keys.
+          set -a
+          source <(supabase status -o env)
+          set +a
+          case "$DB_URL" in postgresql://*@127.0.0.1:*/*|postgresql://*@localhost:*/*) ;; *) echo 'Non-local database refused'; exit 1;; esac
+          case "$API_URL" in http://127.0.0.1:*|http://localhost:*) ;; *) echo 'Non-local API refused'; exit 1;; esac
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.starship_logbook_device(jsonb)'::regprocedure)" > "$RUNNER_TEMP/f6-original-reset.sql"
+          # Validate the production baseline using only recorded catalog hashes.
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/test/sql/f6-waypoint-migration-preflight.sql"
+          candidate=supabase/migrations/20261215182822_f6_waypoints_v1.sql
+          cp "$GITHUB_WORKSPACE/$candidate" "$candidate"
+          echo '8e421a6b6854d561d136a5c8f4fd16de3dca5b7550015e4da7155ee0b6e62b63  '"$candidate" | sha256sum -c -
+          supabase migration up --local
+          supabase migration list --local
+          version=$(basename "$candidate" | cut -d_ -f1)
+          test "$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='$version'")" = 1
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/test/sql/f6-waypoint-privileges.sql"
+          supabase db advisors --help
+          supabase db advisors --local
+          mkdir -p "$RUNNER_TEMP/f6-migration-review"
+          cp "$candidate" "$RUNNER_TEMP/f6-migration-review/"
+          (cd "$RUNNER_TEMP/f6-migration-review" && sha256sum *.sql > SHA256SUMS)
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema'"
+          cd "$GITHUB_WORKSPACE"
+          node test/f6-waypoint-supabase.mjs
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f test/sql/f6-waypoint-migration-postflight.sql
+      - name: Retain reviewed migration candidate (no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: f6-waypoint-migration-review
+          path: ${{ runner.temp }}/f6-migration-review/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/f6-local" ]; then
+            cd "$RUNNER_TEMP/f6-local"
+            supabase stop --no-backup
+          fi
