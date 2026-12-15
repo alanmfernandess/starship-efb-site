@@ -4,6 +4,14 @@ Atualizado em 15/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo 
 
 > A base documental da main foi integrada preservando suas diretrizes. O checkpoint anterior da main está em [fe040ad7e9b54c8d352ffc807e4d404c856cb31a](https://github.com/alanmfernandess/starship-efb-site/blob/fe040ad7e9b54c8d352ffc807e4d404c856cb31a/PROJECT-STATUS.md). PR #14 preparada para F6. Backup real e recuperação ainda não verificados, sem migrações, Edge ou deploy de produção.
 
+## 0. F6 publicado — 15/12/2026 BRT
+
+- PR [#14](https://github.com/alanmfernandess/starship-efb-site/pull/14) integrado à main no runtime `cf003cee29984b1771f28b7d6461b0f810172281`. [Pages 49669257398](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49669257398) deploy SUCCESS. Página pública aberta e F6 WAYPOINTS/HISTORY verificados com gravação OFF, sem OFP importado nesta verificação.
+- Supabase: quatro migrações aplicadas e registros reconciliados com os arquivos versionados após comparação integral do SQL. Versões `20261215182822`, `20261215191719`, `20261215211343`, `20261215214853`. Quatro RPCs presentes, RLS ativa nas três tabelas F6. Hashes legados de performance e manutenção preservados; corpo-base do reset preservado com extensão F6.
+- Edge `simbrief-uplink` v22 ACTIVE, JWT obrigatório, SHA256 `fd09feec216f0e6ea2b63a79b55cf2b2790b07f26b1a5890195d8cefea641e3d`. CI candidata [49657433370](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49657433370) 251/251 e 10/10 jobs.
+- O proprietário autorizou expressamente publicar sem backup prévio. Backup integral e restauração real permanecem pendentes. Nenhum restore ou reset em produção. Verificação física de PWA e precisão empírica em voo não realizadas.
+- O checkpoint anterior abaixo é histórico e não representa o estado atual de publicação.
+
 ## 0. Continuidade da candidata — 15/12/2026 BRT
 
 ### FINALIZAÇÃO F6 — escopo congelado (15/12/2026 BRT)
