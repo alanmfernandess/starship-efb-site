@@ -52,7 +52,7 @@ export function createF6HistoricalSync({request,context,canWrite,outbox,onState=
  const state=()=>({phase,message,busy,pending:!!pending,ready:phase==='READY'&&!busy&&!pending,revision:decoded?.receipt.revision??0,historyRevision:decoded?.receipt.historyRevision??0});
  const emit=(p,m='')=>{phase=p;message=m;onState(state());};
  function reset(identity=null){
-   epoch++;flight=identity?cloneF6(identity):null;scope={...context(),...flight};
+   epoch++;flight=identity?{tail:identity.tail,flightId:identity.flightId}:null;scope={...context(),...flight};
    decoded=null;pending=null;busy=false;recoveryError='';
    try{outbox.prune(scope);if(flight&&validScope(scope))pending=outbox.load(scope);}
    catch(e){recoveryError=e.message||'HISTORICAL RECOVERY STORAGE UNAVAILABLE';}
