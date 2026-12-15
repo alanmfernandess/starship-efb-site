@@ -37,8 +37,9 @@ jobs:
           cd "$RUNNER_TEMP/f6-local"
           supabase init
           cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          rm supabase/migrations/20261215182822_f6_waypoints_v1.sql
           supabase start
-      - name: Generate formal candidate and validate through Data API
+      - name: Apply reviewed migration and validate through Data API
         shell: bash
         run: |
           set -euo pipefail
@@ -52,14 +53,9 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.starship_logbook_device(jsonb)'::regprocedure)" > "$RUNNER_TEMP/f6-original-reset.sql"
           # Validate the production baseline using only recorded catalog hashes.
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/test/sql/f6-waypoint-migration-preflight.sql"
-          supabase migration new --help
-          supabase migration up --help
-          supabase migration list --help
-          supabase migration new f6_waypoints_v1
-          candidate=$(find supabase/migrations -maxdepth 1 -name '*_f6_waypoints_v1.sql' -print)
-          test "$(printf '%s\n' "$candidate" | wc -l)" -eq 1
-          test -f "$candidate"
-          cat "$GITHUB_WORKSPACE/test/sql/f6-waypoint-migration-preflight.sql" "$GITHUB_WORKSPACE/supabase/drafts/f6_waypoints_v1.sql" > "$candidate"
+          candidate=supabase/migrations/20261215182822_f6_waypoints_v1.sql
+          cp "$GITHUB_WORKSPACE/$candidate" "$candidate"
+          echo '8e421a6b6854d561d136a5c8f4fd16de3dca5b7550015e4da7155ee0b6e62b63  '"$candidate" | sha256sum -c -
           supabase migration up --local
           supabase migration list --local
           version=$(basename "$candidate" | cut -d_ -f1)
