@@ -224,9 +224,9 @@ begin
   e:=a->'events'->(rev::integer);
   if rev>0 then
     if (a-'events'-'routes') is distinct from (old.archive-'events'-'routes')
-      or (a#>'{routes,MAIN}'-'actuals') is distinct from (old.archive#>'{routes,MAIN}'-'actuals')
-      or (a#>'{routes,ALTERNATE}'-'actuals'-'diversion'-'diversionAnchor') is distinct from (old.archive#>'{routes,ALTERNATE}'-'actuals'-'diversion'-'diversionAnchor')
-      or (a->'events'-(rev::integer)) is distinct from old.archive->'events'
+      or ((a#>'{routes,MAIN}')-'actuals') is distinct from ((old.archive#>'{routes,MAIN}')-'actuals')
+      or ((a#>'{routes,ALTERNATE}')-'actuals'-'diversion'-'diversionAnchor') is distinct from ((old.archive#>'{routes,ALTERNATE}')-'actuals'-'diversion'-'diversionAnchor')
+      or ((a->'events')-(rev::integer)) is distinct from old.archive->'events'
       then raise exception 'FROZEN WAYPOINT BASIS CHANGED';end if;
     if e->>'type'<>'ACTIVATE_DIVERSION' and (
       a#>'{routes,ALTERNATE,diversion}' is distinct from old.archive#>'{routes,ALTERNATE,diversion}'
