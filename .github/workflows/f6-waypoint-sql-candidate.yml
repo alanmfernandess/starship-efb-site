@@ -1,0 +1,44 @@
+name: F6 waypoint persistence SQL candidate (isolated only)
+on:
+  push:
+    branches: [feature/f6-automatic-initial-anchor]
+    paths:
+      - 'supabase/drafts/f6_waypoints_v1.sql'
+      - 'test/sql/f6-waypoint-*.sql'
+      - 'test/f6-waypoint-db-fixture.mjs'
+      - '.github/workflows/f6-waypoint-sql-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test draft against disposable PostgreSQL
+        run: |
+          node test/f6-waypoint-db-fixture.mjs > /tmp/f6-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f test/sql/f6-waypoint-schema.sql -f supabase/drafts/f6_waypoints_v1.sql -f /tmp/f6-fixture.sql -f test/sql/f6-waypoint-checks.sql
