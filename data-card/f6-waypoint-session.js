@@ -3,7 +3,8 @@
 import {createF6FuelPlan} from './f6-initial-anchor.js';
 import {classifyF6Leg,LEVEL_OFF_CRUISE_PROFILE} from './f6-leg-performance.js';
 import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
-import {ARRIVAL_FIX_BASIS} from './f6-descent-bridge.js';
+import {ARRIVAL_FIX_BASIS,LOW_ARRIVAL_FIX_BASIS} from './f6-descent-bridge.js';
+const arrivalBases=new Set([ARRIVAL_FIX_BASIS,LOW_ARRIVAL_FIX_BASIS]);
 import {experimentalTouchdown} from './f6-terminal-approach.js';
 
 const kinds=['MAIN','ALTERNATE'];
@@ -91,7 +92,7 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
       const point=r.plan.baseline.points[i];
       return {...row,
         altitudeFt:point.altitudeFt,distanceNm:point.distanceNm,
-        phase:i===0?'FIRST_FIX':row.plannedBasis===ARRIVAL_FIX_BASIS||row.forecastBasis===ARRIVAL_FIX_BASIS?'ARRIVAL_FIX_DESCENT':classifyF6Leg(r.plan.baseline.points[i-1],point)};
+        phase:i===0?'FIRST_FIX':arrivalBases.has(row.plannedBasis)||arrivalBases.has(row.forecastBasis)?'ARRIVAL_FIX_DESCENT':classifyF6Leg(r.plan.baseline.points[i-1],point)};
     });
     const lastRow=rows.at(-1);
     const terminalInput={last:r.plan.baseline.points.at(-1),destination:r.destination,

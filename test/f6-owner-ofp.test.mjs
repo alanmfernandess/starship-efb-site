@@ -212,3 +212,32 @@ test('owner route kinematics with elevation fixtures yield experimental EFOB to 
     assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
   }
 });
+
+test('owner SBKP terminal fix and touchdown recover from alternate penultimate AFOB with confirmed diversion basis',async()=>{
+  const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
+  const {DIVERSION_PROFILE}=await import('../data-card/f6-diversion-connector.js');
+  const payload={...raw,origin:{...raw.origin,elevation:28},destination:{...raw.destination,elevation:2461},
+    alternate:{...raw.alternate,elevation:2170},aircraft:{icaocode:'STAR',reg:'N123TEST'},
+    params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},
+    weights:{est_zfw:'5388',est_tow:'6185'},fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
+  // Synthetic confirmed connector scenario, NOT evidence that the OFP
+  // airport endpoint and first alternate leg form this real trajectory.
+  const routeOptions={ALTERNATE:{diversion:{confirmed:true,profile:DIVERSION_PROFILE,distanceNm:6,timeSeconds:111}}};
+  for(const regime of ['MNOP','RCP']){
+    const s=createF6WaypointSession(parseSimBrief(payload),{regime,antiIce:'off',routeOptions});
+    const before=s.snapshot('ALTERNATE');
+    assert.equal(before.anchor.status,'AVAILABLE',before.anchor.reason);
+    const main=s.snapshot('MAIN');
+    const a=s.setActual('ALTERNATE',12,800);
+    assert.equal(a.rows.length,14);
+    assert.equal(a.rows[12].afobLb,800);
+    assert.equal(a.rows[13].ident,'SBKP');
+    assert.equal(a.rows[13].phase,'ARRIVAL_FIX_DESCENT');
+    assert.equal(a.rows[13].forecastBasis,'EXPERIMENTAL_LOW_ARRIVAL_FIX_V1');
+    assert.ok(a.lastFixPfobLb<800&&a.lastFixPfobLb>0);
+    assert.equal(a.touchdown.forecast.status,'AVAILABLE',a.touchdown.forecast.reason);
+    assert.ok(a.touchdown.forecast.touchdownFuelLb<a.lastFixPfobLb);
+    assert.deepEqual(a.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));
+    assert.deepEqual(s.snapshot('MAIN'),main);
+  }
+});
