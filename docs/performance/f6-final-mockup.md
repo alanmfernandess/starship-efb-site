@@ -1,6 +1,6 @@
 # F6 final — mockup para aprovação do proprietário
 
-Status: proposta, NÃO aprovada e NÃO implementada no HTML/CSS do EFB. A prévia HTML e as duas capturas sintéticas foram apresentadas no chat de 15/12/2026. Conservar o HTML da prévia até registrar a aprovação e a implementação correspondente.
+Status: mockup aprovado expressamente pelo proprietário em 15/12/2026 BRT ("Aprovado."). Implementação candidata na branch, ainda não publicada nem validada integralmente. A prévia HTML e as duas capturas sintéticas foram apresentadas no chat de 15/12/2026. Conservar o HTML da prévia até registrar a aprovação e a implementação correspondente.
 
 - Cabeçalho PERF e matrícula, estado F6 RECORDING e comandos OFF/ON existentes. Dois comandos de navegação: WAYPOINTS (padrão) e HISTORY; inversão CRT para seleção. Navegação F1–F6 e UTC existentes.
 - WAYPOINTS: rota do OFP, regime/anti-ice de planejamento, estado da base EFOB e sincronização; tabela FIX/EFOB/AFOB/PFOB, números à direita. Rota principal à esquerda e detalhe do ponto selecionado à direita no desktop. No celular, tabela antes do detalhe; campo AFOB, SET/CLEAR AFOB, controles de referência e perfis existentes conforme aplicabilidade. Não remover controles operacionais por causa da simplificação da prévia.

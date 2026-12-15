@@ -1180,3 +1180,18 @@ select {
 
 /* Single diversion commands occupy the full row, preserving the 44px target and METAR type. */
 #performance-view #wp-diversion .perf-actions{grid-template-columns:minmax(0,1fr);}
+
+/* F6 approved final two-panel layout. No change to shared CRT tokens. */
+#performance-view .f6-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;}
+#performance-view .f6-columns>*{min-width:0;}
+#performance-view #wp-editor{margin-block:0;}
+#performance-view .f6-history-detail{border:1px solid var(--rule);padding:8px;}
+#performance-view #fh-evidence{border-top:1px solid var(--rule);padding-top:8px;margin-top:8px;}
+#performance-view #fh-fields,#performance-view #fh-bounds{grid-template-columns:repeat(2,minmax(0,1fr));}
+#performance-view #fh-fields label,#performance-view #fh-bounds label{grid-template-rows:auto var(--record-control);}
+#performance-view #fh-flights,#performance-view #fh-intervals{display:grid;gap:8px;margin-block:8px;}
+#performance-view :is(#fh-flights,#fh-intervals) button{height:auto;min-height:var(--record-control);text-align:left;border:1px solid var(--rule);}
+#performance-view #fh-detail dl{margin-block:8px;}
+#performance-view #fh-evidence .perf-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(min-width:1000px){#performance-view .f6-columns{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);}}
+@media(max-width:350px){#performance-view :is(#fh-fields,#fh-bounds,#fh-evidence .perf-actions){grid-template-columns:minmax(0,1fr);}}

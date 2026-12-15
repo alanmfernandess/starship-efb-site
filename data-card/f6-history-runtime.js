@@ -54,7 +54,7 @@ export function createF6HistoryRuntime({request,listRequest,context,storage,canW
  function state(){
    reconcile();
    const ready=sync.state();
-   return {...ready,selection:selected?{...selected}:null,intervals:decoded?cloneF6(decoded.intervals):[],
+   return {...ready,selection:selected?{...selected}:null,intervals:decoded?cloneF6(decoded.intervals):[],confirmations:decoded?cloneF6(decoded.confirmations):[],
      // Reconstructed references are observational and never feed PERF FACTOR.
      cruise:decoded?.receipt.archive?replayF6HistoricalCruise(decoded.receipt,decoded.scope,decoded.confirmations):[],
      phases:decoded?.receipt.archive?replayF6HistoricalPhases(decoded.receipt,decoded.scope,decoded.confirmations):[],

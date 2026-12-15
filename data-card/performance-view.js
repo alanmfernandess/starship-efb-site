@@ -7,6 +7,7 @@ const evaluateRcp=createRcpPrototype(rcpData);
 import { createRcpCaptureGuard } from './rcp-capture-guard.js';
 import {createWaypointView} from './f6-waypoint-view.js';
 import {createF6HistoryRuntime} from './f6-history-runtime.js';
+import {createF6HistoryView} from './f6-history-view.js';
 
 const number = text => text.trim() ? Number(text.replace(',','.')) : NaN;
 const rounded = x => Math.round(x);
@@ -61,6 +62,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   const waypoints=createWaypointView(waypointRoot,units,recording,{request:waypointRequest,context:performanceContext});
   let historyStorage;try{historyStorage=globalThis.sessionStorage;}catch{/* fail closed for confirmation writes */}
   const historyRuntime=historyTransport?createF6HistoryRuntime({...historyTransport,context:performanceContext,storage:historyStorage,canWrite:()=>recording.canSample()}):null;
+  const historyView=createF6HistoryView(waypointRoot,historyRuntime,units,recording,performanceContext);
   document.getElementById('sl-flight-records').addEventListener('click',()=>{
     show('phases');phases.retry();if(!root.open)root.showModal();
   });
@@ -405,6 +407,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
 
   function setFlight(data,planning) {
     waypoints.setFlight(data,planning);
+    historyView.setFlight(data);
     if(root.open)root.close();
     resetReloadNeeded=false;dualReady=false;
     if (resetDialog.open) resetDialog.close();
@@ -419,7 +422,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     return load(page==='history');
   }
   function resetAll(){
-    historyRuntime?.clearSelection();
+    historyView.reset();
     waypoints.reset();
     generation++;
     resetReloadNeeded=true;
@@ -434,6 +437,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     status('PERFORMANCE RESET REOPEN F6');
   }
   function open(planning) {
+    historyView.open();
     waypoints.followPlanning(planning);
     void waypoints.refresh();
     if(resetReloadNeeded){resetReloadNeeded=false;phases.setFlight(flight);load(false);status('');}
@@ -441,6 +445,6 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     if (!draftFlight) draft();
     waypoints.render();
   }
-  recording.subscribe(()=>{phases.refreshUnits();updateSampleAccess();waypoints.render();});
-  return { history:historyRuntime,setFlight,open,resetAll,markRcpSelection,unitChanged(){ waypoints.render(); phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
+  recording.subscribe(()=>{phases.refreshUnits();updateSampleAccess();waypoints.render();historyView.recordingChanged();});
+  return { history:historyRuntime,setFlight,open,resetAll,markRcpSelection,unitChanged(){ waypoints.render(); historyView.unitChanged(); phases.refreshUnits(); if(page==='review')review(); if(page==='history')renderHistory(); },calibrationReady:()=>dualReady,factor:(tail,regime='MNOP')=>state(tail,regime)?.factor ?? 0 };
 }
