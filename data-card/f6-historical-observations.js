@@ -92,3 +92,30 @@ export function extractF6HistoricalIntervals(receipt,scope,confirmations=[]){
   }
   return samples;
 }
+
+// A collection must contain at most one authoritative current receipt for
+// each flight. Do not concatenate historical revisions or mix reset generations.
+// Counts are descriptive, never effective independent segment sample sizes.
+export function collectF6HistoricalObservations(sources){
+  if(!Array.isArray(sources))fail();
+  const books=new Map(),flights=new Set(),samples=[],groups=new Map();
+  for(const source of sources){
+    const s=source?.scope;
+    if(!s||typeof s.book!=='string')fail();
+    if(books.has(s.book)&&books.get(s.book)!==s.generation)throw Error('MIXED PERFORMANCE GENERATIONS');
+    books.set(s.book,s.generation);
+    const flight=key([s.book,s.generation,s.tail,s.flightId]);
+    if(flights.has(flight))throw Error('DUPLICATE HISTORICAL FLIGHT');
+    flights.add(flight);
+    for(const item of extractF6HistoricalIntervals(source.receipt,s,source.confirmations)){
+      samples.push(item);
+      if(item.qualification!=='OBSERVATION_ONLY')continue;
+      const stratum=[item.book,item.generation,item.tail,item.archiveModel,item.routeModel,item.route,item.kind,item.actualPhase,item.actualRegime,item.antiIce,item.profile];
+      const groupKey=key(stratum);
+      if(!groups.has(groupKey))groups.set(groupKey,{stratum,intervalCount:0,flights:new Set()});
+      const g=groups.get(groupKey);g.intervalCount++;g.flights.add(item.flightId);
+    }
+  }
+  return {samples,groups:[...groups.values()].map(g=>({stratum:g.stratum,intervalCount:g.intervalCount,
+    distinctFlightCount:g.flights.size,calibrationEligible:false}))};
+}
