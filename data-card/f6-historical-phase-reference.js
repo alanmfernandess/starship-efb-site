@@ -85,6 +85,59 @@ export function reconstructHistoricalPhase(sample,evidence){
     sensitivityStatus:'NOT_EVALUATED',factorPolicy:'NO_FACTOR_AUTHORIZED',calibrationEligible:false};
 }
 
+// Local perturbations of declared absolute measurement bounds; not a joint
+// interval, probability distribution, or quantified model uncertainty.
+// Shared origin FOB and equal level-off PA are moved together, not twice.
+export function analyzeF6PhaseSensitivity(sample,evidence){
+  const nominal=reconstructHistoricalPhase(sample,evidence);
+  if(nominal.status!=='AVAILABLE')return nominal;
+  const c=sample.conditions,u=sample.uncertainty,eu=evidence?.uncertainty;
+  const isLevel=levelOff.has(sample.actualPhase),isClimb=ascent.has(sample.actualPhase);
+  const sharedOrigin=isClimb&&(sample.actualPhase==='STEP_CLIMB'||c.startPressureAltitudeFt===0);
+  const fields=[['startFuelLb',u?.fromFuelLb],['endFuelLb',u?.toFuelLb],['elapsedSeconds',u?.elapsedSeconds]];
+  if(isLevel)fields.push(['pressureAltitudeFt',eu?.pressureAltitudeFt],['isaDeviationC',eu?.isaDeviationC],['zeroFuelWeightLb',eu?.zeroFuelWeightLb]);
+  else fields.push(['startPressureAltitudeFt',eu?.startPressureAltitudeFt],['endPressureAltitudeFt',eu?.endPressureAltitudeFt]);
+  if(isClimb){
+    fields.push(['zeroFuelWeightLb',eu?.zeroFuelWeightLb],['fromOatC',eu?.fromOatC],['toOatC',eu?.toOatC]);
+    if(!sharedOrigin)fields.push(['phaseStartFuelLb',eu?.phaseStartFuelLb]);
+  }
+  const sensitivities=[];
+  let complete=true;
+  for(const [field,bound] of fields){
+    if(!finite(bound)||bound<0){
+      complete=false;sensitivities.push({field,status:'BOUND NOT DECLARED OR INVALID'});continue;
+    }
+    for(const sign of [-1,1]){
+      const change=sign*bound;
+      const q={...sample,conditions:{...c}},e={...evidence};
+      if(field==='startFuelLb'||field==='endFuelLb'){
+        q[field]+=change;
+        if(field==='startFuelLb'&&sharedOrigin)e.phaseStartFuelLb+=change;
+        q.actualBurnLb=q.startFuelLb-q.endFuelLb;
+      }else if(field==='pressureAltitudeFt'){
+        q.conditions.startPressureAltitudeFt+=change;q.conditions.endPressureAltitudeFt+=change;e.pressureAltitudeFt+=change;
+      }else if(field==='isaDeviationC')q.conditions.meanIsaDeviationC+=change;
+      else if(field==='fromOatC'||field==='toOatC'||field==='phaseStartFuelLb')e[field]+=change;
+      else q.conditions[field]+=change;
+      // A chart origin at SL is a structural assumption, not a freely
+      // varying actual starting altitude. A nonzero shift requires a new model.
+      const changedOrigin=isClimb&&sample.actualPhase==='CLIMB'&&c.startPressureAltitudeFt===0&&field==='startPressureAltitudeFt'&&change!==0;
+      const ref=changedOrigin?unavailable('SEA LEVEL ORIGIN SHIFT UNSUPPORTED'):reconstructHistoricalPhase(q,e);
+      if(ref.status!=='AVAILABLE'){
+        complete=false;sensitivities.push({field,change,status:'UNAVAILABLE',reason:ref.reason});continue;
+      }
+      sensitivities.push({field,change,status:'AVAILABLE',referenceBurnLb:ref.referenceBurnLb,
+        residualLb:ref.residualLb,residualChangeLb:ref.residualLb-nominal.residualLb,
+        referenceTimeSeconds:ref.referenceTimeSeconds,timeResidualSeconds:ref.timeResidualSeconds,
+        timeResidualChangeSeconds:ref.timeResidualSeconds-nominal.timeResidualSeconds});
+    }
+  }
+  return {...nominal,sensitivityStatus:complete?'COMPLETE_LOCAL_PERTURBATIONS':'INCOMPLETE_OR_OUTSIDE_DOMAIN',
+    sensitivities,uncertaintyMethod:'ONE_AT_A_TIME_NOT_A_CONFIDENCE_INTERVAL',
+    sharedInputs:sharedOrigin?['START_FOB_AND_CLIMB_ORIGIN_FOB']:isLevel?['LEVEL_OFF_PRESSURE_ALTITUDE']:[],
+    correlationLimits:'JOINT_MEASUREMENT_AND_MODEL_UNCERTAINTY_NOT_QUANTIFIED'};
+}
+
 // Rebuild only current acknowledged intervals. Additional phase-specific
 // evidence supplied by an explicit caller is research-only until a compatible
 // additive persistence contract exists. No inference from planned waypoint stage.
@@ -93,6 +146,6 @@ export function replayF6HistoricalPhases(receipt,scope,confirmations=[]){
   return extractF6HistoricalIntervals(receipt,scope,confirmations).map(sample=>{
     const confirmation=byId.get(sample.id);
     const evidence=levelOff.has(sample.actualPhase)?confirmation?.cruiseReplay:confirmation?.phaseReplay;
-    return {...sample,reference:reconstructHistoricalPhase(sample,evidence),calibrationEligible:false};
+    return {...sample,reference:analyzeF6PhaseSensitivity(sample,evidence),calibrationEligible:false};
   });
 }
