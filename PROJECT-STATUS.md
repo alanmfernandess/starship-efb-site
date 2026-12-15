@@ -10,6 +10,7 @@ Atualizado em 15/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo 
 - Supabase: quatro migrações aplicadas e registros reconciliados com os arquivos versionados após comparação integral do SQL. Versões `20261215182822`, `20261215191719`, `20261215211343`, `20261215214853`. Quatro RPCs presentes, RLS ativa nas três tabelas F6. Hashes legados de performance e manutenção preservados; corpo-base do reset preservado com extensão F6.
 - Edge `simbrief-uplink` v22 ACTIVE, JWT obrigatório, SHA256 `fd09feec216f0e6ea2b63a79b55cf2b2790b07f26b1a5890195d8cefea641e3d`. CI candidata [49657433370](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49657433370) 251/251 e 10/10 jobs.
 - O proprietário autorizou expressamente publicar sem backup prévio. Backup integral e restauração real permanecem pendentes. Nenhum restore ou reset em produção. Verificação física de PWA e precisão empírica em voo não realizadas.
+- Uplink público consultado pelo navegador. O perfil disponível recebeu `STARSHIP PROFILE REQUIRED`; o caminho de rejeição respondeu, mas a importação e gravação de um OFP Starship real ainda não foram verificadas em produção.
 - O checkpoint anterior abaixo é histórico e não representa o estado atual de publicação.
 
 ## 0. Continuidade da candidata — 15/12/2026 BRT
