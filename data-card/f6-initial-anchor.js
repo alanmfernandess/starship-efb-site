@@ -1,0 +1,43 @@
+// F6 candidate: explicit planning anchor, not an AFOB or a SimBrief burn.
+// No inference of fuel at a waypoint from the OFP takeoff or arrival estimates.
+import {createFuelBaseline,forecastFuel} from './f6-fuel-tracking.js';
+import {createF6LegProjector} from './f6-leg-performance.js';
+const finite=Number.isFinite;
+const unavailable=reason=>Object.freeze({status:'UNAVAILABLE',reason,initialFuelLb:null,source:null});
+const toLb=(value,unit)=>{
+  if(!finite(value)||value<0)return null;
+  if(unit==='LB'||unit==='LBS')return value;
+  if(unit==='KG'||unit==='KGS'){const lb=value/0.45359237;return finite(lb)?lb:null;}
+  return null;
+};
+export function resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared}={}){
+  if(typeof routeId!=='string'||!routeId.trim()||!Array.isArray(points)||!points.length||
+    points.some((p,i)=>!p||p.sequence!==i||typeof p.ident!=='string'||!p.ident.trim()))return unavailable('ROUTE_UNAVAILABLE');
+  if(!declared)return unavailable('INITIAL_FUEL_UNAVAILABLE');
+  const first=points[0],{source,fuel,unit,fixIdent,sequence}=declared;
+  if(declared.routeId!==routeId||sequence!==0||fixIdent!==first.ident)return unavailable('ANCHOR_POINT_MISMATCH');
+  if(!finite(zeroFuelWeightLb)||zeroFuelWeightLb<=0)return unavailable('ZFW_UNAVAILABLE');
+  const initialFuelLb=toLb(fuel,unit);
+  if(initialFuelLb===null||!finite(zeroFuelWeightLb+initialFuelLb))return unavailable('INVALID_INITIAL_FUEL');
+  if(source==='OFP_DECLARED_TAKEOFF'){
+    // Do not infer OFF from airport ident alone. Require an explicit match of
+    // the imported first fix to the takeoff instant, and independent OFP mass consistency.
+    if(declared.confirmedTakeoffPoint!==true||typeof declared.origin!=='string'||
+      !/^[A-Z]{4}$/.test(declared.origin)||first.ident!==declared.origin||
+      !['APT','AIRPORT'].includes(String(first.type??'').toUpperCase())||
+      first.distanceNm!==0||first.timeLegSeconds!==0)return unavailable('TAKEOFF_POINT_UNCONFIRMED');
+    const tow=declared.takeoffWeightLb;
+    if(!finite(tow)||tow<=0||Math.abs(tow-zeroFuelWeightLb-initialFuelLb)>5)return unavailable('TAKEOFF_MASS_MISMATCH');
+  }else if(source!=='MANUAL_PLANNED_AT_FIX')return unavailable('INITIAL_FUEL_SOURCE_UNSUPPORTED');
+  return Object.freeze({status:'AVAILABLE',reason:null,source,routeId,sequence:0,fixIdent:first.ident,
+    initialFuelLb,declaredFuel:fuel,declaredUnit:unit});
+}
+
+// Encapsulate one model basis and preserve EFOB even when actuals are corrected.
+// An unavailable baseline may recover a forward PFOB from a subsequent AFOB.
+export function createF6FuelPlan(points,{routeId,regime,modelVersion,declared,zeroFuelWeightLb,...modelOptions}={}){
+  const anchor=resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared});
+  const projectLeg=createF6LegProjector({zeroFuelWeightLb,...modelOptions});
+  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion,initialFuelLb:anchor.initialFuelLb,projectLeg});
+  return Object.freeze({anchor,baseline,forecast:actuals=>forecastFuel(baseline,actuals,projectLeg)});
+}
