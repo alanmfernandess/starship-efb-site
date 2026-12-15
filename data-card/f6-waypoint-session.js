@@ -6,6 +6,7 @@ import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
 import {ARRIVAL_FIX_BASIS,LOW_ARRIVAL_FIX_BASIS} from './f6-descent-bridge.js';
 const arrivalBases=new Set([ARRIVAL_FIX_BASIS,LOW_ARRIVAL_FIX_BASIS]);
 import {experimentalTouchdown} from './f6-terminal-approach.js';
+import {F6_ARCHIVE_SCHEMA,F6_ARCHIVE_MODEL,archiveInput,archiveOptions,archiveDiversion,cloneF6,sameF6,validateF6Archive} from './f6-waypoint-archive.js';
 
 const kinds=['MAIN','ALTERNATE'];
 const icao=v=>typeof v==='string'&&/^[A-Z]{4}$/.test(v);
@@ -28,7 +29,10 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     throw Error('IMPORT VALID OFP');
   if(!['MNOP','RCP'].includes(regime)||!['on','off'].includes(antiIce))
     throw Error('CONFIRM REGIME AND ANTI-ICE');
+  // Own the normalized inputs; later changes to the OFP object cannot change a frozen plan.
+  data=archiveInput(data);routeOptions=archiveOptions(routeOptions);
   const flightId=[data.generatedAt,data.origin,data.destination,data.registration].join('/');
+  const events=[];
   const modern=data.f6Routes?.schema==='F6_ROUTES_V1';
   const legacy={...data.f6Navlog,origin:data.origin,destination:data.destination,routeKind:'MAIN'};
   const sources={MAIN:modern?data.f6Routes.main:legacy,ALTERNATE:modern?data.f6Routes.alternate:null};
@@ -115,7 +119,9 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     if(fuelLb===null)candidate.delete(sequence);else candidate.set(sequence,fuelLb);
     if(!Number.isInteger(sequence)||sequence<0||sequence>=r.plan.baseline.points.length)throw Error('INVALID FIX');
     r.plan.forecast(candidate); // validate all actuals before committing.
+    const before=r.actuals.get(sequence)??null;
     r.actuals=candidate;
+    if(before!==fuelLb)events.push({type:fuelLb===null?'CLEAR':'SET',kind,sequence,fuelLb});
     if(fuelLb!==null){basisLocked=true;r.everMeasured=true;}
     return snapshot(kind);
   }
@@ -125,7 +131,7 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     if(alt.diversion)throw Error('DIVERSION ALREADY ACTIVE');
     if(alt.everMeasured)throw Error('ALTERNATE AFOB ALREADY RECORDED');
     if(alt.plan.anchor.source==='MANUAL_PLANNED_AT_FIX')throw Error('CLEAR MANUAL ALTERNATE PLAN FOB FIRST');
-    const config=Object.freeze({...confirmation});
+    const config=Object.freeze(archiveDiversion(confirmation));
     const current=main.plan.forecast(main.actuals).at(-1).pfobLb;
     const forecast=alt.makePlan(current,config);
     if(forecast.anchor.status!=='AVAILABLE')throw Error(forecast.anchor.reason);
@@ -146,7 +152,54 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     const nextPlan=basisLocked?alt.plan:alt.makePlan(main.plan.baseline.rows.at(-1).efobLb,config);
     alt.plan=nextPlan;alt.diversion=config;alt.diversionPlan=forecast;
     basisLocked=true; // lock scenario as well; no destructive reconstruction.
+    events.push({type:'ACTIVATE_DIVERSION',confirmation:config});
     return snapshot('ALTERNATE');
   }
-  return Object.freeze({flightId,regime,antiIce,snapshot,setActual,previewDiversion,activateDiversion});
+  function exportArchive(){
+    if(!basisLocked)throw Error('WAYPOINT BASIS NOT LOCKED');
+    const saved={};
+    for(const kind of kinds){
+      const r=routes.get(kind);
+      saved[kind]=r.status!=='AVAILABLE'?{...r,rows:[]}:{
+        status:r.status,origin:r.origin,destination:r.destination,anchor:r.plan.anchor,
+        modelVersion:r.plan.baseline.modelVersion,rows:r.plan.baseline.rows,
+        actuals:[...r.actuals].sort((a,b)=>a[0]-b[0]),diversion:r.diversion,
+        diversionAnchor:r.diversionPlan?.anchor??null
+      };
+    }
+    return cloneF6({schema:F6_ARCHIVE_SCHEMA,model:F6_ARCHIVE_MODEL,flightId,regime,antiIce,locked:true,
+      input:data,options:routeOptions,routes:saved,events});
+  }
+  return Object.freeze({flightId,regime,antiIce,snapshot,setActual,previewDiversion,activateDiversion,exportArchive});
+}
+
+// Archive carries original EFOB and the accepted local mutations, never PFOB.
+// Compatible versions replay and verify ALL stored frozen evidence before
+// returning a writable session. Incompatible versions retain data read-only.
+export function restoreF6WaypointSession(record,{currentData}={}){
+  const saved=validateF6Archive(record,currentData);
+  if(saved.model!==F6_ARCHIVE_MODEL){
+    const unavailable=()=>{throw Error('WAYPOINT MODEL VERSION UNAVAILABLE');};
+    function snapshot(kind){
+      if(!kinds.includes(kind))throw Error('INVALID ROUTE KIND');
+      const r=saved.routes[kind];
+      if(r.status!=='AVAILABLE')return cloneF6(r);
+      const raw=kind==='MAIN'?(saved.input.f6Routes?.main??saved.input.f6Navlog):saved.input.f6Routes?.alternate;
+      const actuals=new Map(r.actuals);
+      const rows=r.rows.map((row,i)=>({...row,altitudeFt:raw.points[i].altitudeFt??null,
+        distanceNm:raw.points[i].distanceNm??null,afobLb:actuals.get(i)??null,pfobLb:null,
+        forecastBurnLb:null,forecastBasis:null,forecastReason:'WAYPOINT_MODEL_VERSION_UNAVAILABLE',experimentalPfob:false}));
+      return cloneF6({status:r.status,origin:r.origin,destination:r.destination,anchor:r.anchor,rows,lastFixPfobLb:null,
+        readOnly:true,reason:'WAYPOINT_MODEL_VERSION_UNAVAILABLE'});
+    }
+    return Object.freeze({flightId:saved.flightId,regime:saved.regime,antiIce:saved.antiIce,readOnly:true,
+      snapshot,exportArchive:()=>cloneF6(saved),setActual:unavailable,previewDiversion:unavailable,activateDiversion:unavailable});
+  }
+  const s=createF6WaypointSession(saved.input,{regime:saved.regime,antiIce:saved.antiIce,routeOptions:saved.options});
+  for(const e of saved.events){
+    if(e.type==='ACTIVATE_DIVERSION')s.activateDiversion(e.confirmation);
+    else s.setActual(e.kind,e.sequence,e.fuelLb);
+  }
+  if(!sameF6(s.exportArchive(),saved))throw Error('FROZEN WAYPOINT BASIS MISMATCH');
+  return s;
 }
