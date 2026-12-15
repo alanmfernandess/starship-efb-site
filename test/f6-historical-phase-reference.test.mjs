@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reconstructHistoricalPhase as replay,replayF6HistoricalPhases} from '../data-card/f6-historical-phase-reference.js';
+import {reconstructHistoricalPhase as replay,replayF6HistoricalPhases,analyzeF6PhaseSensitivity as sensitivity} from '../data-card/f6-historical-phase-reference.js';
 import {climbChart,descentChart,CLIMB_CHART_PROFILE} from '../data-card/f6-phase-charts.js';
 import {integrateNominalCruise} from '../data-card/f6-historical-cruise-reference.js';
 import {createF6WaypointSession} from '../data-card/f6-waypoint-session.js';
@@ -90,4 +90,79 @@ test('replay is bound to current acknowledged endpoints and explicit actual evid
   assert.equal(replayF6HistoricalPhases(receipt,scope,[{...c,phaseReplay:undefined}])[0].reference.status,'UNAVAILABLE');
   session.setActual('MAIN',1,2210);
   assert.equal(replayF6HistoricalPhases(getReceipt(),scope,[c])[0].reference.status,'UNAVAILABLE');
+});
+
+const measured={...sample,uncertainty:{fromFuelLb:2,toFuelLb:3,elapsedSeconds:1}};
+test('descent local sensitivities distinguish chart burn, measured burn and actual duration',()=>{
+  const e={...evidence,uncertainty:{startPressureAltitudeFt:20,endPressureAltitudeFt:20}};
+  const a=sensitivity(measured,e);
+  assert.equal(a.sensitivityStatus,'COMPLETE_LOCAL_PERTURBATIONS');
+  assert.equal(a.sensitivities.length,10);
+  const p=a.sensitivities.find(x=>x.field==='startFuelLb'&&x.change===2);
+  assert.equal(p.referenceBurnLb,a.referenceBurnLb);
+  assert.equal(p.residualChangeLb,2);
+  const t=a.sensitivities.find(x=>x.field==='elapsedSeconds'&&x.change===1);
+  assert.equal(t.referenceBurnLb,a.referenceBurnLb);
+  assert.equal(t.timeResidualChangeSeconds,1);
+  assert.equal(t.residualChangeLb,0);
+  const h=a.sensitivities.find(x=>x.field==='endPressureAltitudeFt'&&x.change===20);
+  assert.equal(h.referenceBurnLb,descentChart({fromAltitudeFt:26000,toAltitudeFt:12020,profile:sample.profile}).burnLb);
+  assert.equal(a.calibrationEligible,false);
+});
+test('shared climb origin fuel perturbed once with the measured start and nominal chart mass',()=>{
+  const s={...climb,uncertainty:measured.uncertainty};
+  const e={...climbEvidence,uncertainty:{startPressureAltitudeFt:0,endPressureAltitudeFt:20,zeroFuelWeightLb:10,fromOatC:0.5,toOatC:0.5}};
+  const a=sensitivity(s,e);
+  assert.equal(a.status,'AVAILABLE');
+  assert.equal(a.sensitivityStatus,'COMPLETE_LOCAL_PERTURBATIONS',JSON.stringify(a.sensitivities));
+  assert.ok(!a.sensitivities.some(x=>x.field==='phaseStartFuelLb'));
+  const p=a.sensitivities.find(x=>x.field==='startFuelLb'&&x.change===2);
+  const d=climbChart({fromAltitudeFt:0,toAltitudeFt:26000,fromOatC:15,toOatC:-20,initialClimbWeightLb:13002,
+    antiIce:'off',profile:CLIMB_CHART_PROFILE});
+  assert.equal(p.referenceBurnLb,d.burnLb);
+  assert.equal(p.residualLb,202-d.burnLb);
+  const bad=sensitivity(s,{...e,uncertainty:{...e.uncertainty,startPressureAltitudeFt:10}});
+  assert.equal(bad.sensitivityStatus,'INCOMPLETE_OR_OUTSIDE_DOMAIN');
+  assert.equal(bad.sensitivities.find(x=>x.field==='startPressureAltitudeFt'&&x.change===10).reason,'SEA LEVEL ORIGIN SHIFT UNSUPPORTED');
+});
+test('step-climb perturbation shares actual local start mass; mid-climb origin has separate declared bound',()=>{
+  const s={...climb,actualPhase:'STEP_CLIMB',uncertainty:measured.uncertainty,
+    conditions:{...climb.conditions,startPressureAltitudeFt:26000,endPressureAltitudeFt:28000}};
+  const e={...climbEvidence,fromOatC:-20,toOatC:-25,experimentalStepScenarioConfirmed:true,
+    uncertainty:{startPressureAltitudeFt:10,endPressureAltitudeFt:10,zeroFuelWeightLb:10,fromOatC:0.1,toOatC:0.1}};
+  const a=sensitivity(s,e);
+  const p=a.sensitivities.find(x=>x.field==='startFuelLb'&&x.change===2);
+  assert.equal(p.status,'AVAILABLE');
+  assert.equal(p.residualLb,202-p.referenceBurnLb);
+  assert.ok(!a.sensitivities.some(x=>x.field==='phaseStartFuelLb'));
+  const mid=sensitivity({...s,actualPhase:'CLIMB'},{...e,phaseStartFuelLb:2450});
+  assert.equal(mid.status,'AVAILABLE');
+  assert.equal(mid.sensitivityStatus,'INCOMPLETE_OR_OUTSIDE_DOMAIN');
+  assert.equal(mid.sensitivities.find(x=>x.field==='phaseStartFuelLb').status,'BOUND NOT DECLARED OR INVALID');
+});
+test('level-off perturbation shifts both endpoint altitudes and nominal evidence together',()=>{
+  const s={...measured,actualPhase:'DESCENT_LEVEL_OFF',actualRegime:'MNOP',profile:'SELECTED_NOMINAL_CRUISE_1600_RPM',
+    conditions:{...sample.conditions,endPressureAltitudeFt:26000}};
+  const e={confirmed:true,rpm:1600,iceAccumulation:false,representativeConstantConditions:true,
+    nominalPowerConfirmed:true,pressureAltitudeFt:26000,
+    uncertainty:{pressureAltitudeFt:20,isaDeviationC:0.5,zeroFuelWeightLb:10}};
+  const a=sensitivity(s,e);
+  assert.equal(a.sensitivityStatus,'COMPLETE_LOCAL_PERTURBATIONS');
+  const p=a.sensitivities.find(x=>x.field==='pressureAltitudeFt'&&x.change===20);
+  const d=integrateNominalCruise({regime:'MNOP',antiIce:'off',pressureAltitudeFt:26020,isaDeviationC:0,
+    zeroFuelWeightLb:10600,startFuelLb:2400,elapsedSeconds:480});
+  assert.equal(p.referenceBurnLb,d.referenceBurnLb);
+  assert.equal(a.sensitivities.filter(x=>x.field==='pressureAltitudeFt').length,2);
+});
+test('missing measurement bounds or chart domain crossing are not silently zeroed or extrapolated',()=>{
+  const a=sensitivity(measured,{...evidence,uncertainty:{startPressureAltitudeFt:20}});
+  assert.equal(a.sensitivityStatus,'INCOMPLETE_OR_OUTSIDE_DOMAIN');
+  const s={...measured,conditions:{...measured.conditions,endPressureAltitudeFt:5000}};
+  const q=sensitivity(s,{...evidence,uncertainty:{startPressureAltitudeFt:20,endPressureAltitudeFt:10}});
+  assert.equal(q.sensitivityStatus,'INCOMPLETE_OR_OUTSIDE_DOMAIN');
+  assert.equal(q.sensitivities.find(x=>x.field==='endPressureAltitudeFt'&&x.change===-10).status,'UNAVAILABLE');
+  const z=sensitivity({...measured,uncertainty:{...measured.uncertainty,fromFuelLb:250}},
+    {...evidence,uncertainty:{startPressureAltitudeFt:20,endPressureAltitudeFt:20}});
+  assert.equal(z.sensitivityStatus,'INCOMPLETE_OR_OUTSIDE_DOMAIN');
+  assert.equal(z.sensitivities.find(x=>x.field==='startFuelLb'&&x.change===-250).status,'UNAVAILABLE');
 });
