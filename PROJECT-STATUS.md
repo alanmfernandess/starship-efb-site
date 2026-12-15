@@ -2,6 +2,15 @@
 
 Atualizado em 14/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo chat. As regras vigentes estão em [AGENTS.md](AGENTS.md). O histórico integral anterior foi preservado, sem edição, em [docs/history/PROJECT-STATUS-2026-12-13.md](docs/history/PROJECT-STATUS-2026-12-13.md) e [docs/history/AGENTS-2026-12-13.md](docs/history/AGENTS-2026-12-13.md), copiados dos blobs do commit `241900df6c4b47af47ac34823c058f8c4aff6314`. Consultar o histórico somente para evidências, fontes, justificativas ou investigações específicas; instruções revogadas e pendências já concluídas não prevalecem sobre este estado.
 
+## 0. Continuidade da candidata — 15/12/2026 BRT
+
+Registro exclusivo da branch; a main documental 89ed31fce5c5f0ce797de09dec41564fc43c5368 prevalece para runtime publicado e demais módulos. Não fazer merge indiscriminado deste histórico.
+
+- Persistência: fc0ee18fdb297943ea8ce6b564bb59188d276acb, [CI 49590276476](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49590276476) SUCCESS confirmado nos logs: Auth/PostgREST reais em Supabase descartável, roles anon/authenticated, isolamento, concorrência, idempotência, EFOB congelado, outbox com perda de resposta simulada, reset e revogação. Sem teste físico/PWA.
+- Migração: fd27a6e2eb5c821ad299ab84d26691ff2e3af0fd, [CI 49614959867](https://github.com/alanmfernandess/starship-efb-site/actions/runs/49614959867) em execução na atualização. [Plano e limites](docs/performance/f6-waypoint-migration-readiness.md). Conferir CI e artefato antes de declarar migração formal concluída.
+- Produção consultada somente em leitura: 13 migrações aplicadas versus 12 arquivos locais; hashes das três RPCs legadas registrados em preflight; advisors revistos. Nenhum DDL, Edge, reset, alteração de dados ou deploy. Não executar db push/repair indiscriminado.
+- Próximo: verificar CI e artefato, resolver eventual drift, revisar backup privado e clientes/cache, preparar migração formal e depois calibração histórica independente. Preservar AFM/MNOP/RCP, fatores, EFOB original e visual; sem consumo estimado SimBrief. Publicação exige autorização específica.
+
 ## 1. Estado efetivo
 
 - Repositório oficial: [alanmfernandess/starship-efb-site](https://github.com/alanmfernandess/starship-efb-site); branch main. [EFB publicado](https://alanmfernandess.github.io/starship-efb-site/data-card/). Exclusivo à simulação Black Square Starship. Outros projetos não integram o escopo; preservar o snapshot externo protegido pelo workflow Pages.
