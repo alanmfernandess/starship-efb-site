@@ -106,4 +106,8 @@ await device({action:'master-unlink',secret:a});
 await err(()=>history2({...base(a),action:'read'}),'DEVICE NOT LINKED');
 await err(()=>history2({...base(b),action:'read'},jwt),'DEVICE NOT LINKED');
 assert.equal((await read(c)).historyRevision,1);
+// Leave a nonempty V2 phase journal for the rollback rehearsal.
+await history2(mutate(c,phase));
+assert.equal((await history2({...base(c),action:'read'})).historyRevision,2);
+await err(()=>read(c),'HISTORICAL CLIENT UPDATE REQUIRED');
 console.log('PASS: V2 REST/Auth, V1 pending upgrade, V2 retry, actual phase replay, concurrent revision, old-client gate, isolation, reset and revocation');
