@@ -22,6 +22,23 @@ export function importF6Navlog(raw) {
   return {schema,status:'AVAILABLE',points};
 }
 
+// Only the explicitly declared planning boundary is imported; no per-leg or
+// waypoint fuel estimates. The departure airport at zero leg distance/time
+// in the departure stage denotes the planned start, never an observed OFF.
+function declaredTakeoff(raw,main,origin){
+  const decimal=v=>typeof v==='number'?v:typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v.trim())?Number(v):NaN;
+  const fuel=decimal(raw?.fuel?.plan_takeoff),tow=decimal(raw?.weights?.est_tow);
+  const unit=String(raw?.params?.units??'').toUpperCase();
+  if(main.status!=='AVAILABLE'||!Number.isFinite(fuel)||fuel<=0||!Number.isFinite(tow)||tow<=0||
+    !['LB','LBS','KG','KGS'].includes(unit))return undefined;
+  const first=main.points[0];
+  const confirmedTakeoffPoint=Boolean(origin&&first.ident===origin&&
+    ['APT','AIRPORT'].includes(String(first.type??'').toUpperCase())&&
+    String(first.stage??'').toUpperCase()==='CLB'&&first.distanceNm===0&&first.timeLegSeconds===0);
+  return {source:'OFP_DECLARED_TAKEOFF',fuel,unit,origin,confirmedTakeoffPoint,
+    takeoffWeightLb:['KG','KGS'].includes(unit)?tow/0.45359237:tow};
+}
+
 // Independent route groups, following the verified OFP top-level navlog and
 // alternate_navlog containers. No fuel estimates or synthetic joining legs.
 export function importF6Routes(raw){
@@ -38,6 +55,7 @@ export function importF6Routes(raw){
         ?result:unavailable('OFP_ALTERNATE_ENDPOINT_MISMATCH');
     }else alternate=unavailable(result.reason==='OFP_NAVLOG_UNAVAILABLE'?'OFP_ALTERNATE_NAVLOG_UNAVAILABLE':result.reason);
   }else if(raw?.alternate_navlog)alternate=unavailable('OFP_ALTERNATE_DESTINATION_UNAVAILABLE');
-  return {schema:'F6_ROUTES_V1',main:{...main,routeKind:'MAIN',origin,destination},
+  const takeoff=declaredTakeoff(raw,main,origin);
+  return {schema:'F6_ROUTES_V1',main:{...main,routeKind:'MAIN',origin,destination,...(takeoff?{declaredTakeoff:takeoff}:{})},
     alternate:{...alternate,routeKind:'ALTERNATE',origin:destination,destination:alternateDestination}};
 }

@@ -48,13 +48,16 @@ export function createF6WaypointSession(data,{regime,antiIce,routeOptions={}}={}
     const level=confirmationSet(options.levelOffSequences,points,['CLIMB_LEVEL_OFF','DESCENT_LEVEL_OFF']);
     const routeId=flightId+'/'+kind+'/'+raw.destination;
     const fuel=options.initialFuelLb;
-    const declared=fuel==null?undefined:{source:'MANUAL_PLANNED_AT_FIX',routeId,sequence:0,fixIdent:points[0].ident,fuel,unit:'LB'};
+    // Manual first-fix planning override remains explicit; alternate never inherits takeoff FOB.
+    const automatic=kind==='MAIN'&&modern&&raw.declaredTakeoff?.source==='OFP_DECLARED_TAKEOFF'&&raw.declaredTakeoff.origin===origin
+      ? {...raw.declaredTakeoff,routeId,sequence:0,fixIdent:points[0].ident}:undefined;
+    const declared=fuel==null?automatic:{source:'MANUAL_PLANNED_AT_FIX',routeId,sequence:0,fixIdent:points[0].ident,fuel,unit:'LB'};
     const plan=createF6FuelPlan(points,{routeId,regime,modelVersion:'f6-leg-v1',declared,
       zeroFuelWeightLb:data.zeroFuelWeightLb,antiIce,
       climbProfileForLeg:({to})=>climb.has(to.sequence)?CLIMB_CHART_PROFILE:null,
       descentProfileForLeg:({to})=>descent.has(to.sequence)?'VMO_MINUS_25_CLEAN':null,
       levelOffProfileForLeg:({to})=>level.has(to.sequence)?LEVEL_OFF_CRUISE_PROFILE:null});
-    if(declared&&plan.anchor.status!=='AVAILABLE')throw Error(plan.anchor.reason);
+    if(fuel!=null&&plan.anchor.status!=='AVAILABLE')throw Error(plan.anchor.reason);
     routes.set(kind,{status:'AVAILABLE',origin,destination:raw.destination,plan,actuals:new Map()});
   }
   function snapshot(kind){

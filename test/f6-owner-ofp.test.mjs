@@ -148,3 +148,18 @@ test('additive route contract isolates missing alternate and ignores OFP burn fi
   const changed=parseSimBrief({...payload,navlog:{fix:raw.navlog.fix.map(poison)},alternate_navlog:{fix:raw.alternate_navlog.fix.map(poison)}});
   assert.deepEqual(changed.f6Routes,parsed.f6Routes);
 });
+
+test('actual owner route with declared takeoff fuel cannot automatically seed VURUK or alternate',async()=>{
+  const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
+  const payload={...raw,aircraft:{icaocode:'STAR',reg:'N123TEST'},params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},
+    weights:{est_zfw:'5388',est_tow:'6185'},fuel:{plan_takeoff:'797',enroute_burn:'999999'}};
+  const parsed=parseSimBrief(payload);
+  const s=createF6WaypointSession(parsed,{regime:'MNOP',antiIce:'off'});
+  assert.equal(s.snapshot('MAIN').rows[0].ident,'VURUK');
+  assert.equal(s.snapshot('MAIN').anchor.reason,'TAKEOFF_POINT_UNCONFIRMED');
+  assert.ok(s.snapshot('MAIN').rows.every(x=>x.efobLb===null));
+  assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
+  const f=s.setActual('MAIN',7,1500);
+  assert.ok(Number.isFinite(f.rows[10].pfobLb));
+  assert.ok(f.rows.every(x=>x.efobLb===null));
+});

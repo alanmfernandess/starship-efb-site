@@ -42,7 +42,7 @@ export function createWaypointView(root,units,recording){
     const prefix=routeId(kind),s=snap(kind),rows=get(prefix+'-rows');
     rows.replaceChildren();
     get(prefix+'-title').textContent=s?.status==='AVAILABLE'?s.origin+' → '+s.destination:(kind==='MAIN'?'MAIN ROUTE':'ALTERNATE');
-    get(prefix+'-status').textContent=s?.status==='AVAILABLE'?(s.anchor.reason?readable(s.anchor.reason):'FIRST FIX PLAN FOB · '+weight(s.anchor.initialFuelLb)):readable(s?.reason??'ROUTE UNAVAILABLE');
+    get(prefix+'-status').textContent=s?.status==='AVAILABLE'?(s.anchor.reason?readable(s.anchor.reason):'FIRST FIX PLAN FOB · '+weight(s.anchor.initialFuelLb)+(s.anchor.source==='OFP_DECLARED_TAKEOFF'?' · OFP TAKEOFF':'')):readable(s?.reason??'ROUTE UNAVAILABLE');
     get(prefix+'-last').textContent=weight(s?.lastFixPfobLb);
     for(const x of s?.rows??[]){
       const line=make('div','');line.className='wp-grid wp-row';
