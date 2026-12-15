@@ -19,7 +19,8 @@ export function createF6WaypointSync({request,context,canWrite,onState=()=>{},on
   }
   function identity(){return {tail:flight.registration,flight:[flight.generatedAt,flight.origin,flight.destination,flight.registration].join('/')};}
   function accept(result,token,expected){
-    if(token!==epoch||!sameContext(scope,context()))return false;
+    if(token!==epoch)return false;
+    if(!reconcile())return false;
     if(!result||result.performanceGeneration!==scope.generation||!Number.isSafeInteger(result.revision)||result.revision<0||
       (result.revision===0)!==(result.archive===null)||result.revision<revision)
       throw Error('INVALID WAYPOINT RECEIPT');
@@ -43,7 +44,7 @@ export function createF6WaypointSync({request,context,canWrite,onState=()=>{},on
     try{
       const result=await request('read',identity(),scope);
       if(accept(result,token)){busy=false;emit('READY',revision?'WAYPOINTS SAVED · REV '+revision:'WAYPOINTS READY');}
-    }catch(e){if(token===epoch){busy=false;emit('ERROR',e.message+' · REOPEN F6');}}
+    }catch(e){if(token===epoch&&reconcile()){busy=false;emit('ERROR',e.message+' · REOPEN F6');}}
   }
   async function send(){
     if(!pending||busy)return;
@@ -54,7 +55,7 @@ export function createF6WaypointSync({request,context,canWrite,onState=()=>{},on
       const result=await request('write',expected,scope);
       if(accept(result,token,expected)){pending=null;busy=false;emit('READY','WAYPOINTS SAVED · REV '+revision);}
     }catch(e){
-      if(token!==epoch)return;
+      if(token!==epoch||!reconcile())return;
       busy=false;
       if(conflict.has(e.message)){pending=null;emit('CONFLICT',e.message+' · REOPEN F6');}
       else emit('PENDING','SAVE UNCONFIRMED · '+e.message+' · REOPEN F6');
