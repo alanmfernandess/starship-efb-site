@@ -83,6 +83,23 @@ try {
     assert.deepEqual(g.bad,[]);assert.deepEqual(g.clipping,[]);assert.equal(g.overflow,false);assert.equal(g.native,0);
     for(const widths of g.groups)if(widths.length)assert.ok(Math.max(...widths)-Math.min(...widths)<=1,JSON.stringify(widths));
   }
+  await page.locator('[data-perf-screen=waypoints]').waitFor();
+  assert.equal(await page.locator('#wp-main-rows .wp-row').count(),2);
+  assert.equal(await page.locator('#wp-alternate').isVisible(),false);
+  await recordGeometry('#performance-view');
+  await page.locator('#wp-anchor').fill('2500');await page.locator('#wp-save-anchor').click();
+  assert.equal(await page.locator('#wp-main-rows .wp-row').first().locator('span').nth(1).textContent(),'2500');
+  assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'—');
+  await page.locator('#wp-actual').fill('2400');await page.locator('#wp-save-actual').click();
+  assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2400');
+  assert.equal(await page.locator('#wp-main-rows .wp-row').first().locator('span').nth(1).textContent(),'2500');
+  assert.ok(await page.locator('[data-wp-regime=RCP]').isDisabled());
+  await page.locator('#wp-actual').fill('2300');await page.locator('#wp-save-actual').click();
+  assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2300');
+  await page.locator('#wp-toggle-alternate').click();await page.locator('#wp-alternate').waitFor();
+  await recordGeometry('#performance-view');
+  await page.locator('#wp-toggle-alternate').click();
+  await page.locator('nav [data-perf-page=phases]').click();
   await recordGeometry('#performance-view');
   const f6Controls=page.locator('#performance-view [aria-label="F6 recording"]');
   await f6Controls.locator('[data-record-value=off]').click();
