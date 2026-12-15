@@ -164,7 +164,7 @@ test('actual owner route with declared takeoff fuel cannot automatically seed VU
   assert.ok(f.rows.every(x=>x.efobLb===null));
 });
 
-test('owner route kinematics with low-field elevation fixture yield experimental first EFOB only',async()=>{
+test('owner route kinematics with low-field elevation fixture yield experimental initial climb EFOB',async()=>{
   const {createF6WaypointSession}=await import('../data-card/f6-waypoint-session.js');
   // Low-field elevation supplied as a test input, not an observed measurement.
   const payload={...raw,origin:{...raw.origin,elevation:28},aircraft:{icaocode:'STAR',reg:'N123TEST'},
@@ -177,7 +177,13 @@ test('owner route kinematics with low-field elevation fixture yield experimental
     assert.equal(before.rows[0].ident,'VURUK');
     assert.ok(Math.abs(before.rows[0].efobLb-1667.549141894176)<1e-8);
     assert.equal(before.rows[0].experimentalEfob,true);
-    assert.ok(before.rows.slice(1).every(x=>x.efobLb===null));
+    for(let i=1;i<=7;i++){
+      assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
+      assert.ok(before.rows[i].efobLb<before.rows[i-1].efobLb);
+      assert.equal(before.rows[i].experimentalPlanLeg,true);
+    }
+    for(let i=8;i<=10;i++)assert.ok(Number.isFinite(before.rows[i].efobLb),before.rows[i].reason);
+    assert.equal(before.rows[11].reason,'DESCENT_PROFILE_UNCONFIRMED');
     const forecast=s.setActual('MAIN',7,1500);
     assert.ok(Number.isFinite(forecast.rows[10].pfobLb));
     assert.deepEqual(forecast.rows.map(x=>x.efobLb),before.rows.map(x=>x.efobLb));

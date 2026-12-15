@@ -1,7 +1,7 @@
 // F6 candidate: explicit planning anchor, not an AFOB or a SimBrief burn.
 // Explicit experimental first-fix projection uses declared takeoff FOB and elapsed planning time only.
 import {createFuelBaseline,forecastFuel} from './f6-fuel-tracking.js';
-import {createF6LegProjector} from './f6-leg-performance.js';
+import {createInitialClimbBridge} from './f6-initial-climb-bridge.js';
 import {experimentalFirstFixFuel} from './f6-initial-climb-time.js';
 import {CLIMB_CHART_PROFILE} from './f6-phase-charts.js';
 const finite=Number.isFinite;
@@ -63,7 +63,7 @@ export function resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared
 // An unavailable baseline may recover a forward PFOB from a subsequent AFOB.
 export function createF6FuelPlan(points,{routeId,regime,modelVersion,declared,zeroFuelWeightLb,experimentalInitialClimb=false,...modelOptions}={}){
   const anchor=resolveF6InitialAnchor({routeId,points,zeroFuelWeightLb,declared,experimentalInitialClimb,antiIce:modelOptions.antiIce});
-  const projectLeg=createF6LegProjector({zeroFuelWeightLb,...modelOptions});
-  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion,initialFuelLb:anchor.initialFuelLb,projectLeg});
+  const projectLeg=createInitialClimbBridge({points,anchor,zeroFuelWeightLb,...modelOptions});
+  const baseline=createFuelBaseline(points,{routeId,regime,modelVersion,initialFuelLb:anchor.initialFuelLb,initialExperimental:anchor.experimental===true,projectLeg});
   return Object.freeze({anchor,baseline,forecast:actuals=>forecastFuel(baseline,actuals,projectLeg)});
 }

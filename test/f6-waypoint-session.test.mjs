@@ -96,11 +96,14 @@ test('provisional first fix uses time-based model automatically, with provenance
   assert.ok(Math.abs(before.anchor.initialBurnLb-burn)<1e-9);
   assert.ok(Math.abs(before.rows[0].efobLb-(2400-burn))<1e-9);
   assert.equal(before.rows[0].experimentalEfob,true);assert.equal(before.rows[0].afobLb,null);
-  assert.equal(before.rows[1].efobLb,null);assert.equal(before.rows[1].experimentalEfob,false);
-  assert.equal(before.rows[1].reason,'CLIMB_PROFILE_UNCONFIRMED');
+  assert.ok(before.rows[1].efobLb<before.rows[0].efobLb);
+  assert.equal(before.rows[1].experimentalEfob,true);assert.equal(before.rows[1].experimentalPlanLeg,true);
+  assert.ok(before.rows[1].plannedBasis);
   s.setActual('MAIN',0,2300);
   assert.equal(s.snapshot('MAIN').rows[0].efobLb,before.rows[0].efobLb);
   assert.equal(s.snapshot('MAIN').rows[0].pfobLb,2300);
+  assert.equal(s.snapshot('MAIN').rows[0].experimentalPfob,false);
+  assert.equal(s.snapshot('MAIN').rows[1].experimentalPfob,true);
   assert.equal(s.snapshot('ALTERNATE').anchor.initialFuelLb,null);
   for(const patch of [{time_leg:null},{time_leg:0},{time_leg:300},{distance:0},{altitude_feet:11000},{stage:'CRZ'},{type:'apt'}]){
     const b=run({...source,navlog:{fix:[{...source.navlog.fix[0],...patch},source.navlog.fix[1]]}});
