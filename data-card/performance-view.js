@@ -12,7 +12,7 @@ const rounded = x => Math.round(x);
 export const formatFactor = (x = 0) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
 
-export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0}), recording={canSample:()=>true,canPoints:()=>true,subscribe:()=>{}}) {
+export function createPerformanceView(root, request, onFactor, units, performanceContext = () => ({book:null,generation:0}), recording={canSample:()=>true,canPoints:()=>true,subscribe:()=>{}}, waypointRequest) {
   const waypointRoot=root;
   root=document.getElementById('sl-flight-records-dialog');
   const find = selector => root.querySelector(selector);
@@ -57,7 +57,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
     get('message').textContent = text;
   };
 
-  const waypoints=createWaypointView(waypointRoot,units,recording);
+  const waypoints=createWaypointView(waypointRoot,units,recording,{request:waypointRequest,context:performanceContext});
   document.getElementById('sl-flight-records').addEventListener('click',()=>{
     show('phases');phases.retry();if(!root.open)root.showModal();
   });
@@ -431,6 +431,7 @@ export function createPerformanceView(root, request, onFactor, units, performanc
   }
   function open(planning) {
     waypoints.followPlanning(planning);
+    void waypoints.refresh();
     if(resetReloadNeeded){resetReloadNeeded=false;phases.setFlight(flight);load(false);status('');}
     else {phases.retry();load(page==='history');}
     if (!draftFlight) draft();

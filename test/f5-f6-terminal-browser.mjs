@@ -41,6 +41,16 @@ try {
     if(p.action==='factor-master-reset'){factors[p.regime]=0;return route.fulfill({json:response(p.regime)});}
     throw Error('UNEXPECTED ACTION '+p.action);
   });
+  let waypointArchive=null,waypointRevision=0;
+  await page.route('**/rest/v1/rpc/starship_f6_waypoints_v1',async route=>{
+    const p=route.request().postDataJSON().p;
+    assert.equal(p.performanceGeneration,0);
+    if(p.action==='read')return route.fulfill({json:{performanceGeneration:0,revision:waypointRevision,archive:waypointArchive}});
+    assert.equal(p.action,'write');assert.equal(p.recordingF6,true);assert.equal(p.expectedRevision,waypointRevision);
+    assert.equal(p.archive.events.length,waypointRevision+1);
+    waypointRevision++;waypointArchive=p.archive;
+    return route.fulfill({json:{performanceGeneration:0,revision:waypointRevision,archive:waypointArchive,saved:true}});
+  });
   const aircraft=new Map(),snapshot='fixture';
   const getAircraft=tail=>{if(!aircraft.has(tail))aircraft.set(tail,{state:null,revision:0,history:[]});return aircraft.get(tail);};
   await page.route('**/rest/v1/rpc/starship_aircraft_maintenance',async route=>{
@@ -95,14 +105,18 @@ try {
   await page.locator('#wp-anchor').fill('2500');await page.locator('#wp-save-anchor').click();
   assert.equal(await page.locator('#wp-main-rows .wp-row').first().locator('span').nth(1).textContent(),'2500');
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'—');
+  await page.locator('#wp-save-actual:not([disabled])').waitFor();
   await page.locator('#wp-actual').fill('2400');await page.locator('#wp-save-actual').click();
+  await page.waitForFunction(n=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV '+n,1);
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2400');
   assert.equal(await page.locator('#wp-main-rows .wp-row').first().locator('span').nth(1).textContent(),'2500');
   assert.ok(await page.locator('[data-wp-regime=RCP]').isDisabled());
   await page.locator('#wp-actual').fill('2300');await page.locator('#wp-save-actual').click();
+  await page.waitForFunction(n=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV '+n,2);
   assert.equal(await page.locator('#wp-main-rows .wp-row button').first().textContent(),'2300');
   await page.locator('#wp-main-rows .wp-row button').last().click();
   await page.locator('#wp-actual').fill('1800');await page.locator('#wp-save-actual').click();
+  await page.waitForFunction(n=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV '+n,3);
   const mainBefore=await page.locator('#wp-main-rows').innerText();
   await page.locator('#wp-toggle-alternate').click();await page.locator('#wp-alternate').waitFor();
   await recordGeometry('#performance-view');
@@ -114,6 +128,7 @@ try {
   assert.ok(await page.locator('#wp-diversion-activate').isDisabled());
   await page.locator('#wp-diversion-time').fill('111');
   await page.locator('#wp-diversion-confirm').click();await page.locator('#wp-diversion-activate').click();
+  await page.waitForFunction(()=>document.querySelector('#wp-sync-status').textContent==='WAYPOINTS SAVED · REV 4');
   assert.equal(await page.locator('#wp-diversion-activate').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#wp-main-rows').innerText(),mainBefore);
   assert.equal(await page.locator('#wp-alternate-rows .wp-row').first().locator('span').nth(1).textContent(),'—');
@@ -162,7 +177,7 @@ try {
   await page.locator('#sl-flight-records-close').click();
   await page.keyboard.press('F6');
   await f6Controls.locator('[data-record-value=on]').click();
-  assert.ok(await page.locator('#wp-save-actual').isEnabled());
+  await page.locator('#wp-save-actual:not([disabled])').waitFor();
   await page.keyboard.press('F5');
   await f5Controls.locator('[data-record-value=off]').click();
   assert.ok(await page.locator('#sl-log-event').isDisabled());
