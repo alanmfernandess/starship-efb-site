@@ -1,8 +1,8 @@
 // Pure fuel bookkeeping for simulation. Projector must supply validated performance-model burns only.
 function checkFuel(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0;}
-function projectNext(projectLeg,from,to,startFuelLb,regime) {
+function projectNext(projectLeg,from,to,startFuelLb,regime,context) {
   if(startFuelLb===null)return {fuelLb:null,burnLb:null,reason:'PREVIOUS_FUEL_UNAVAILABLE'};
-  const r=projectLeg({from,to,startFuelLb,regime});
+  const r=projectLeg({from,to,startFuelLb,regime,...context});
   if(!checkFuel(r?.burnLb))return {fuelLb:null,burnLb:null,reason:r?.reason??'PERFORMANCE_UNAVAILABLE'};
   if(r.burnLb>startFuelLb)return {fuelLb:null,burnLb:r.burnLb,reason:'FUEL_EXHAUSTED'};
   return {fuelLb:startFuelLb-r.burnLb,burnLb:r.burnLb,reason:null};
@@ -13,9 +13,12 @@ export function createFuelBaseline(points,{routeId,regime,modelVersion,initialFu
   if(initialFuelLb!==null&&!checkFuel(initialFuelLb))throw Error('INVALID INITIAL FUEL');
   const route=Object.freeze(points.map(p=>Object.freeze({...p})));
   let fuelLb=initialFuelLb;
+  const fuels=new Map();
+  const context={points:route,anchorSequence:0,fuelAtSequence:sequence=>fuels.get(sequence)??null};
   const rows=route.map((p,i)=>{
-    const result=i===0?{fuelLb,burnLb:null,reason:fuelLb===null?'INITIAL FUEL UNAVAILABLE':null}:projectNext(projectLeg,route[i-1],p,fuelLb,regime);
+    const result=i===0?{fuelLb,burnLb:null,reason:fuelLb===null?'INITIAL FUEL UNAVAILABLE':null}:projectNext(projectLeg,route[i-1],p,fuelLb,regime,context);
     fuelLb=result.fuelLb;
+    fuels.set(i,fuelLb);
     return Object.freeze({sequence:p.sequence,ident:p.ident,efobLb:fuelLb,plannedBurnLb:result.burnLb,reason:result.reason});
   });
   return Object.freeze({routeId,regime,modelVersion,points:route,rows:Object.freeze(rows)});
@@ -40,6 +43,8 @@ export function forecastFuel(baseline,actuals,projectLeg) {
   let anchor=-1;
   for(const p of points)if(actuals.get(p.sequence)!=null)anchor=p.sequence;
   let remaining=anchor<0?null:actuals.get(anchor);
+  const fuels=new Map(anchor<0?[]:[[anchor,remaining]]);
+  const context={points,anchorSequence:anchor,fuelAtSequence:sequence=>fuels.get(sequence)??null};
   let priorActual=null;
   return points.map((p,i)=>{
     const base=rows[i],afobLb=actuals.get(i)??null;
@@ -51,8 +56,8 @@ export function forecastFuel(baseline,actuals,projectLeg) {
     if(anchor<0){pfobLb=base.efobLb;forecastBurnLb=base.plannedBurnLb;reason=base.reason;}
     else if(i===anchor)pfobLb=remaining;
     else if(i>anchor){
-      const next=projectNext(projectLeg,points[i-1],p,remaining,regime);
-      remaining=next.fuelLb;pfobLb=remaining;forecastBurnLb=next.burnLb;reason=next.reason;
+      const next=projectNext(projectLeg,points[i-1],p,remaining,regime,context);
+      remaining=next.fuelLb;fuels.set(i,remaining);pfobLb=remaining;forecastBurnLb=next.burnLb;reason=next.reason;
     }
     return {...base,afobLb,deltaLb,actualSegmentBurnLb,measuredSpan,pfobLb,forecastBurnLb,forecastReason:reason};
   });
