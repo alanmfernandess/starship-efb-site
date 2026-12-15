@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {importF6Navlog,importF6Routes} from '../supabase/functions/simbrief-uplink/f6-navlog.mjs';
 import {classifyF6Leg,createF6LegProjector} from '../data-card/f6-leg-performance.js';
 import {createF6FuelPlan} from '../data-card/f6-initial-anchor.js';
+import {parseSimBrief} from '../supabase/functions/simbrief-uplink/simbrief.mjs';
 // Minimal technical transcription of the owner-supplied SBGL-SBGR / SBKP
-// original XML (15 Dec 2026 UTC), verified top-level route containers.
+// original XML and JSON API response (15 Dec 2026 UTC), verified top-level route containers.
 // No account, registration, actual FOB, SimBrief predicted fuel or burn fields.
 // Explicit separate arrays: never concatenate or infer a branch point.
 const main=[
@@ -47,7 +48,7 @@ const alt=[
  ['KP209','wpt','DSC',6900,5,128,18,295,13,53],
  ['SBKP','apt','DSC',4700,15,273,17,318,8,323]
 ];
-const asFixes=rows=>rows.map(([ident,type,stage,altitude_feet,distance,track_true,oat_isa_dev,wind_dir,wind_spd,time_leg])=>({ident,type,stage,altitude_feet:String(altitude_feet),distance:String(distance),track_true:String(track_true).padStart(3,'0'),oat_isa_dev:String(oat_isa_dev),wind_dir:String(wind_dir),wind_spd:String(wind_spd),time_leg:String(time_leg)}));
+const asFixes=rows=>rows.map(([ident,type,stage,altitude_feet,distance,track_true,oat_isa_dev,wind_dir,wind_spd,time_leg])=>({ident,type,stage,altitude_feet:String(altitude_feet),distance:String(distance),track_true:String(track_true).padStart(3,'0'),oat_isa_dev:String(oat_isa_dev),wind_dir:String(wind_dir),wind_spd:String(wind_spd).padStart(2,'0'),time_leg:String(time_leg)}));
 const raw={origin:{icao_code:'SBGL'},destination:{icao_code:'SBGR'},alternate:{icao_code:'SBKP'},navlog:{fix:asFixes(main)},alternate_navlog:{fix:asFixes(alt)}};
 const imported=importF6Routes(raw),route=imported.main.points,alternate=imported.alternate.points;
 const zfw=5388/0.45359237;
@@ -121,4 +122,29 @@ test('alternate independent hypothetical AFOB at TOC restores cruise without con
     assert.equal(f[4].pfobLb,1500);assert.ok(f[5].pfobLb<1500);assert.ok(f[6].pfobLb<f[5].pfobLb);
     assert.equal(f[7].pfobLb,null);assert.equal(f[13].pfobLb,null);assert.ok(f.every(x=>x.efobLb===null));
   }
+});
+
+test('actual JSON-shaped route input is exposed additively by the existing SimBrief parser',()=>{
+  // Sanitized technical fixture: current timestamp solely to satisfy the existing
+  // freshness check. No raw account data, registration or planned burn.
+  const payload={...raw,aircraft:{icaocode:'STAR'},params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},weights:{est_zfw:'5388',est_tow:'6185'}};
+  const parsed=parseSimBrief(payload);
+  assert.deepEqual(parsed.f6Navlog,importF6Navlog(raw));
+  assert.deepEqual(parsed.f6Routes,imported);
+  assert.equal(parsed.origin,'SBGL');assert.equal(parsed.destination,'SBGR');
+  assert.ok(Math.abs(parsed.zeroFuelWeightLb-zfw)<1e-9);
+  assert.equal(parsed.f6Routes.main.points.length,22);
+  assert.equal(parsed.f6Routes.alternate.points.length,14);
+  assert.equal(parsed.cruise,null);
+});
+test('additive route contract isolates missing alternate and ignores OFP burn fields',()=>{
+  const payload={...raw,aircraft:{icaocode:'STAR'},params:{units:'kgs',time_generated:String(Math.floor(Date.now()/1000))},weights:{est_zfw:'5388',est_tow:'6185'}};
+  const parsed=parseSimBrief(payload);
+  const missing=parseSimBrief({...payload,alternate_navlog:{}});
+  assert.deepEqual(missing.f6Navlog,parsed.f6Navlog);
+  assert.deepEqual(missing.f6Routes.main,parsed.f6Routes.main);
+  assert.equal(missing.f6Routes.alternate.status,'UNAVAILABLE');
+  const poison=f=>({...f,fuel_flow:'999999',fuel_leg:'999999',fuel_plan_onboard:'999999',fuel_totalused:'999999',fuel_min_onboard:'999999'});
+  const changed=parseSimBrief({...payload,navlog:{fix:raw.navlog.fix.map(poison)},alternate_navlog:{fix:raw.alternate_navlog.fix.map(poison)}});
+  assert.deepEqual(changed.f6Routes,parsed.f6Routes);
 });
