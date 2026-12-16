@@ -21,6 +21,12 @@ Atualizado em 16/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo 
 - Próximo gate: proprietário gera novo OFP no perfil STAR e importa pelo EFB com F5/F6 OFF. Verificar sucesso do uplink, rota principal e alternativa quando fornecida, sequência/identidades, EFOB próprio e indicações de indisponibilidade conforme domínio, AFOB vazio, HISTORY acessível e nenhuma escrita de teste em registros reais. Não aplicar fatores. Teste físico/PWA e precisão empírica seguem pendentes. Não confundir ausência de entrada ou acesso com falha funcional.
 - Sem alteração de runtime, dados, modelos, fatores, banco, Edge ou AGENTS.md. Nenhuma migração reaplicada; sem backup/restore real ou contratação. Backup privado e teste de recuperação isolado continuam adiados até o uso do sistema, sem bloquear essa aceitação em leitura.
 
+## Roadmap científico futuro — registro documental (16/12/2026 BRT)
+
+- [Evolução científica, matemática e computacional](docs/performance/mathematical-evolution-roadmap.md) — **ROADMAP CIENTÍFICO FUTURO — NÃO AUTORIZADO PARA IMPLEMENTAÇÃO**. Dez linhas de pesquisa com formulações, dependências, riscos, critérios quantitativos propostos e prioridades condicionais internas à pesquisa. Não modifica a ordem das pendências vigentes nem autoriza novos desenvolvimentos, calibração ou publicação; Step Climb Advisor permanece fora do escopo atual.
+- Diretriz permanente de eficiência, objetividade e pragmatismo em [AGENTS.md §11](AGENTS.md#11-eficiência-objetividade-e-pragmatismo--diretriz-permanente-16122026): menor complexidade suficiente, critérios de conclusão e encerramento sem refinamento redundante.
+- Base documental consultada `50fbae0f549c92614db192085ffbd29e56b199eb`; runtime publicado de referência `cf003cee29984b1771f28b7d6461b0f810172281` conforme §0. Alteração exclusivamente documental. Preservados todos os modelos AFM/MNOP/RCP, previsões originais, fatores, dados históricos, runtime, interface, banco e Edge. Sem nova migração/deploy; não reabre F6. Permanecem o gate de OFP STAR recente em leitura, backup/restore real adiado, PWA física, precisão empírica e demais pendências vigentes. Nenhuma nova validação funcional ou experimental realizada.
+
 ## Histórico do checkpoint pré-publicação — supersedido pelo estado F6 publicado acima
 
 ### FINALIZAÇÃO F6 — escopo congelado (15/12/2026 BRT)

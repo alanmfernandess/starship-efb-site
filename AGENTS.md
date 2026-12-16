@@ -96,3 +96,39 @@ Diretrizes permanentes para qualquer agente que trabalhe neste repositório (Cha
 - Conferir a fonte oficial antes e depois: ler main/HEAD e deploy efetivo, validar o diff, registrar versão do banco quando pertinente, persistir documentação na main ou fonte oficial explicitamente indicada e reler os arquivos no commit final. Se houver trabalho ainda em branch, registrar SHA/branch e estado na main; não publicar runtime sem autorização para encerrar o chat. Não sobrescrever alterações desconhecidas nem usar chat como único repositório de decisões.
 - Somente quando os requisitos acima forem satisfeitos, emitir explicitamente **CHAT LIBERADO PARA EXCLUSÃO**, informar o commit documental e entregar um prompt curto de retomada com link oficial, leitura dos MDs e objetivo/pendências. Se algo faltar, emitir **CHAT NÃO LIBERADO PARA EXCLUSÃO** e identificar exatamente a lacuna. Esta liberação é sobre continuidade técnica, não sobre apagar automaticamente conversas ou dados do usuário; o proprietário realiza a exclusão.
 - No novo chat, reler as versões vigentes diretamente do GitHub, confirmar main/produção e fontes necessárias; retomar a partir de PROJECT-STATUS.md. Não pedir a repetição de informações já registradas. Nenhuma dependência obrigatória do chat anterior.
+
+## 11. Eficiência, objetividade e pragmatismo — diretriz permanente (16/12/2026)
+
+**Princípio fundamental:** entregar soluções funcionais, tecnicamente corretas, confiáveis e validadas, sem perseguir indefinidamente a perfeição matemática, computacional ou arquitetural. As regras de integridade, autorização, segurança, AFM e publicação das seções anteriores continuam obrigatórias; eficiência não autoriza omitir validação pertinente.
+
+### Regras obrigatórias
+
+1. Executar diretamente o escopo solicitado pelo proprietário.
+2. Definir critérios objetivos de conclusão antes de iniciar implementações relevantes.
+3. Escolher a solução de menor complexidade capaz de atender integralmente aos requisitos.
+4. Evitar sobreengenharia, abstrações prematuras e complexidade sem benefício demonstrável.
+5. Não expandir unilateralmente o escopo.
+6. Não realizar cálculos, pesquisas, auditorias ou validações redundantes.
+7. Reutilizar modelos, componentes, dados e resultados anteriormente validados.
+8. Não reabrir etapas concluídas sem evidências concretas de problemas relevantes.
+9. Evitar ciclos sucessivos de refinamento que não produzam benefícios materiais.
+10. Agrupar atividades relacionadas, reduzindo interações e etapas intermediárias desnecessárias.
+11. Resolver autonomamente decisões técnicas reversíveis e de baixo risco, dentro da autorização.
+12. Solicitar autorização somente quando exigida pela governança ou pelo impacto da decisão.
+13. Identificar proativamente desvios de escopo, excesso de complexidade e prolongamento injustificado.
+14. Registrar melhorias não essenciais no backlog, sem bloquear a entrega atual nem autorizar sua implementação.
+15. Encerrar o desenvolvimento assim que os critérios de aceitação forem satisfeitos.
+
+### Critério de conclusão
+
+Uma tarefa está concluída quando o requisito solicitado estiver atendido, os resultados tecnicamente corretos, os testes pertinentes aprovados, sem regressões relevantes, com segurança e integridade dos dados preservadas e documentação essencial atualizada. Não prolongar a tarefa após esses critérios; informar com precisão limitações reais em vez de simular validação.
+
+### Rigor científico e matemático
+
+Rigor proporcional à complexidade, finalidade e risco. Métodos matemáticos avançados somente quando apresentarem benefícios concretos e justificáveis. O [roadmap científico-matemático](docs/performance/mathematical-evolution-roadmap.md) está classificado **ROADMAP CIENTÍFICO FUTURO — NÃO AUTORIZADO PARA IMPLEMENTAÇÃO**. Não iniciar suas propostas automaticamente, alterar MNOP/RCP/AFM, dados históricos, fatores ou previsões originais; exigir autorização específica, evidência e camadas modulares, independentes, rastreáveis e reversíveis. A decisão operacional final permanece do usuário.
+
+### Gestão do contexto
+
+Monitorar extensão das conversas e evitar fragmentação desnecessária. Quando uma transição de chat for tecnicamente necessária, seguir §10 e gerar prompt de continuidade conciso, preservando decisões, resultados validados e pendências reais. Identificar prolongamentos desnecessários é responsabilidade do agente de desenvolvimento, não do proprietário.
+
+**Lema operacional:** Simplificar. Implementar. Validar. Entregar. Encerrar.
