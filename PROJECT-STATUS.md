@@ -13,6 +13,14 @@ Atualizado em 16/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo 
 - Uplink público consultado pelo navegador. O perfil disponível recebeu `STARSHIP PROFILE REQUIRED`; o caminho de rejeição respondeu, mas a importação e gravação de um OFP Starship real ainda não foram verificadas em produção.
 - O checkpoint anterior abaixo é histórico e não representa o estado atual de publicação.
 
+### Aceitação funcional pós-publicação — 16/12/2026 BRT
+
+- Main de partida `61281ad7bd16733c47f4d35580ed7054508ec51b`; leitura direta de AGENTS.md, deste estado e de docs/performance/f6-final-release.md. Reconsulta GitHub Actions do Pages 49669257398: completed/success no runtime `cf003cee29984b1771f28b7d6461b0f810172281`. Nenhum novo deploy ou CI executado.
+- A tentativa de acesso direto ao GitHub Pages nesta sessão não foi possível (ferramenta web sem acesso e ambiente de execução sem resolução DNS). Isso não demonstra indisponibilidade do site para o proprietário. Não houve nova inspeção de navegador nem chamada Edge.
+- A fixture `test/f6-owner-ofp.test.mjs` deriva do OFP histórico SBGL–SBGR/SBKP, com 22/14 fixes e campos sanitizados/sintéticos; não substitui OFP recente nem teste ponta a ponta. Revisão do código confirma que uplink POST consulta o SimBrief por Pilot ID e exige ICAO STAR. Nenhum OFP STAR atual ou perfil de teste autorizado foi localizado nesta sessão; não reutilizar fixture como voo real.
+- Próximo gate: proprietário gera novo OFP no perfil STAR e importa pelo EFB com F5/F6 OFF. Verificar sucesso do uplink, rota principal e alternativa quando fornecida, sequência/identidades, EFOB próprio e indicações de indisponibilidade conforme domínio, AFOB vazio, HISTORY acessível e nenhuma escrita de teste em registros reais. Não aplicar fatores. Teste físico/PWA e precisão empírica seguem pendentes. Não confundir ausência de entrada ou acesso com falha funcional.
+- Sem alteração de runtime, dados, modelos, fatores, banco, Edge ou AGENTS.md. Nenhuma migração reaplicada; sem backup/restore real ou contratação. Backup privado e teste de recuperação isolado continuam adiados até o uso do sistema, sem bloquear essa aceitação em leitura.
+
 ## Histórico do checkpoint pré-publicação — supersedido pelo estado F6 publicado acima
 
 ### FINALIZAÇÃO F6 — escopo congelado (15/12/2026 BRT)
