@@ -1,8 +1,8 @@
 # Starship EFB — estado vigente e continuidade
 
-Atualizado em 15/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo chat. As regras vigentes estão em [AGENTS.md](AGENTS.md). O histórico integral anterior foi preservado, sem edição, em [docs/history/PROJECT-STATUS-2026-12-13.md](docs/history/PROJECT-STATUS-2026-12-13.md) e [docs/history/AGENTS-2026-12-13.md](docs/history/AGENTS-2026-12-13.md), copiados dos blobs do commit `241900df6c4b47af47ac34823c058f8c4aff6314`. Consultar o histórico somente para evidências, fontes, justificativas ou investigações específicas; instruções revogadas e pendências já concluídas não prevalecem sobre este estado.
+Atualizado em 16/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo chat. As regras vigentes estão em [AGENTS.md](AGENTS.md). O histórico integral anterior foi preservado, sem edição, em [docs/history/PROJECT-STATUS-2026-12-13.md](docs/history/PROJECT-STATUS-2026-12-13.md) e [docs/history/AGENTS-2026-12-13.md](docs/history/AGENTS-2026-12-13.md), copiados dos blobs do commit `241900df6c4b47af47ac34823c058f8c4aff6314`. Consultar o histórico somente para evidências, fontes, justificativas ou investigações específicas; instruções revogadas e pendências já concluídas não prevalecem sobre este estado.
 
-> A base documental da main foi integrada preservando suas diretrizes. O checkpoint anterior da main está em [fe040ad7e9b54c8d352ffc807e4d404c856cb31a](https://github.com/alanmfernandess/starship-efb-site/blob/fe040ad7e9b54c8d352ffc807e4d404c856cb31a/PROJECT-STATUS.md). PR #14 preparada para F6. Backup real e recuperação ainda não verificados, sem migrações, Edge ou deploy de produção.
+
 
 ## 0. F6 publicado — 15/12/2026 BRT
 
@@ -13,7 +13,7 @@ Atualizado em 15/12/2026 (BRT). Este arquivo é o ponto de partida de cada novo 
 - Uplink público consultado pelo navegador. O perfil disponível recebeu `STARSHIP PROFILE REQUIRED`; o caminho de rejeição respondeu, mas a importação e gravação de um OFP Starship real ainda não foram verificadas em produção.
 - O checkpoint anterior abaixo é histórico e não representa o estado atual de publicação.
 
-## 0. Continuidade da candidata — 15/12/2026 BRT
+## Histórico do checkpoint pré-publicação — supersedido pelo estado F6 publicado acima
 
 ### FINALIZAÇÃO F6 — escopo congelado (15/12/2026 BRT)
 
