@@ -36,6 +36,12 @@ try{
     await page.locator('#led.valid').waitFor();
     await page.keyboard.press('F2');
     const crz=page.locator('#cruise-view');await crz.waitFor();
+    const sca=await crz.evaluate(async root=>{
+      const controller=root.stepClimbAdvisor;
+      const report=await controller.evaluate();
+      return [typeof controller.propose,typeof controller.rollback,report.status,report.recommendation];
+    });
+    assert.deepEqual(sca,['function','function','UNAVAILABLE',null]);
     await page.evaluate(()=>document.fonts.ready);
     async function geometry(){
       const g=await crz.evaluate(root=>{
