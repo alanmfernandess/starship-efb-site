@@ -1,10 +1,38 @@
 # Step Climb Advisor · SCA 1 · F2 CRZ
 
-**Candidata experimental para o simulador. Não publicada.** O proprietário autorizou
-a implementação permanente do SCA e a calibração progressiva de transições verticais
-com o uso. Essa exceção substitui a restrição anterior **somente para o SCA**.
-Não autoriza as demais pesquisas, mudança de fatores de cruzeiro, escrita em F6,
-alteração visual sem aprovação, publicação, migração ou decisão automática.
+**Módulo permanente para simulação, comparação experimental.** Em 25/12/2026
+o proprietário aprovou o layout e autorizou a integração ao F2 CRZ, a publicação
+e a calibração progressiva independente das transições verticais. A autorização
+é exclusiva do SCA. Não inclui migrações, escrita pelo SCA no F6, mudanças de
+fatores de cruzeiro, outras pesquisas ou decisões automáticas.
+
+## Uso no terminal
+
+O módulo usa a mesma seleção MNOP/RCP do F2, comandos diretos com inversão
+e o teclado do EFB. Teclas 1–3 somente no F2, fora de edição e de diálogos.
+A [prévia isolada](sca-preview.html) mantém os três cenários sintéticos de revisão;
+eles não existem no aplicativo.
+
+1. **1=MAIN** — importar o OFP, vincular o livro e selecionar o regime do F6.
+   Com os fatores disponíveis e ANTI-ICE OFF, LOAD F6 consulta a MAIN em
+   cruzeiro. Verificar fix, revisão e AFOB. RELOAD F6 descarta as entradas.
+   Se o voo avançar, atualizar a posição em F6 antes de repetir a consulta.
+2. **2=LEVEL WX** — um FL superior por comparação; informar atraso máximo
+   em min, provisão verificada após TOD **em lb**, fonte e validade restante em
+   minutos a partir da entrada dessa validade. Preencher cada perna até TOD:
+   vento de origem verdadeiro (°T e kt), desvio ISA (°C), componente média de
+   subida e, na última, de descida (kt; positiva a favor). Zero é uma medição
+   explícita, não o padrão. Trocar FL limpa a meteorologia. Conferir posição,
+   perfil, níveis e validade; CONFIRM e COMPARE. A releitura da âncora é obrigatória.
+   Ler diferenças contra HOLD por fix, não como autorização. VALIDATION REQUIRED
+   indica falta de validação independente, não ausência de resultado numérico.
+3. **3=CAL** — HISTORY lê o histórico qualificado V2 da matrícula. Selecionar
+   voo e intervalo e verificar ID físico, UTC real e regime de cruzeiro adjacente
+   efetivamente voado. VERIFY adiciona à revisão temporária. REMOVE exclui só
+   dessa seleção. Com amostra suficiente, PROPOSE testa a proposta; revisar
+   domínio, referência, versão, MAE e margens. APPLY é manual e somente na
+   sessão; ROLLBACK remove ambas as correções. O SCA não cria observações
+   por clique, nem considera ganho calculado como combustível medido.
 
 ## O que o piloto pode conferir
 
@@ -15,14 +43,6 @@ o objetivo; atraso, reserva e limites de massa são restrições. Não seleciona
 outro regime, não altera o OFP, não atua no avião e não oferece nível ATC.
 O caso com várias subidas, mudanças de regime, anti-ice ligado, gelo, desvio,
 circuito, trecho terminal e extrapolação está fora deste domínio.
-
-[Prévia navegável separada](sca-preview.html): servir a raiz local por HTTP e
-abrir /docs/performance/sca-preview.html. Os três cenários são exclusivos do mockup.
-Usar os botões visíveis ou as teclas 1 (sem vento superior), 2 (dois níveis)
-e 3 (trecho curto). A escolha do cenário não troca MNOP/RCP. Seguir a inversão
-do F2, sem menus suspensos nem seletores nativos visíveis. Usa o código da candidata com dados sintéticos,
-não o livro do piloto. Não está na árvore publicada de data-card. Layout F2
-inalterado até aprovação do proprietário (AGENTS §3).
 
 ## Contrato F2 → F6
 
@@ -137,7 +157,7 @@ nenhuma indicação sem dados completos, histórico isolado, reprovação de pro
 fraca, confirmação manual vinculada à versão, reversão e regressão F1–F6.
 Resultados e exceções em [PROJECT-STATUS.md](../../PROJECT-STATUS.md).
 
-Antes de aprovar operação no simulador: revisar a prévia; trazer OFP STAR
+Antes de aprovar operação no simulador: trazer OFP STAR
 representativo, meteorologia real por nível e observações independentes de
 subida, retorno e cruzeiro com medições de consumo, tempo, distância e incertezas.
 Validar também a comparação completa em voos não reutilizados para ajuste ou
