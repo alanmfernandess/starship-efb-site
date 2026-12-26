@@ -1,3 +1,5 @@
+import { bindScaView } from './sca-view.js';
+import { createScaRuntime } from './sca-runtime.js';
 import { createRecordingMode, bindRecordingControls } from './recording-mode.js';
 import { createAlerts } from './alerts.js';
 import { applyCruiseFactor } from './perf-model.js';
@@ -75,6 +77,24 @@ let importedFlight = false;
 let runwayCourses = null;
 const runwayPlot = createRunwayPlot(document.querySelector('.app'));
 let cruisePlan = null;
+// F2 owns the regime and factor. SCA does not alter the loaded plan.
+let scaStorage;
+try { scaStorage=globalThis.sessionStorage; } catch { /* recovery checks fail closed */ }
+Object.defineProperty($('cruise-view'),'stepClimbAdvisor',{value:createScaRuntime({
+  waypoints:logbook.waypoints,historical:logbook.historical,historicalList:logbook.historicalList,storage:scaStorage,
+  context:()=>{
+    const regime=$('select-rcp').getAttribute('aria-pressed')==='true'?'RCP':'MNOP';
+    return {...logbook.performanceContext(),plan:cruisePlan,tail:cruisePlan?.tail,flightId:cruisePlan?.key,
+      regime,antiIce:form.elements.cruiseAntiIce.value,
+      factorPct:cruisePlan&&performance.calibrationReady()?performance.factor(cruisePlan.tail,regime):null};
+  }
+})});
+const scaView=bindScaView($('sca'),$('cruise-view').stepClimbAdvisor,units,()=>{
+  const regime=$('select-rcp').getAttribute('aria-pressed')==='true'?'RCP':'MNOP';
+  return {plan:cruisePlan,regime,antiIce:form.elements.cruiseAntiIce.value,
+    factor:cruisePlan&&performance.calibrationReady()?performance.factor(cruisePlan.tail,regime):null,
+    ...logbook.performanceContext()};
+});
 const rcpView = createRcpView({ $, units, format, plannedLevel, flightDuration,
   onSelectRcp:()=>performance.markRcpSelection(), refresh:()=>renderCruise() });
 let departureReference = null;
@@ -97,6 +117,7 @@ function flightDuration(seconds) {
 function renderCruise() {
   const context = renderMnopCruise();
   rcpView.render({ route:cruisePlan, ...context, rcpFactor:performance.calibrationReady()?performance.factor(cruisePlan?.tail,'RCP'):undefined });
+  scaView.sync();
 }
 
 function renderMnopCruise() {
@@ -418,7 +439,7 @@ uplinkForm.addEventListener('submit', async event => {
     importedValue('altitude', weather?.pressureAltitudeFt);
     const windSpeed = importTakeoffWind($('wind-direction'), weather, data.originMetar, data.origin);
     importedValue('wind-speed', windSpeed);
-    cruisePlan = { tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, rcp: data.rcp,
+    cruisePlan = { data, tail:data.registration, origin: data.origin, destination: data.destination, result: data.cruise, enrouteSeconds: data.enrouteSeconds, rcp: data.rcp,
       key:[data.generatedAt,data.origin,data.destination,data.registration].join('/') };
     performance.setFlight(data,{regime:'MNOP',antiIce:form.elements.cruiseAntiIce.value});
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
@@ -479,6 +500,7 @@ for (const control of phaseControls) {
       const cruise = phase === 'cruise';
       $('takeoff-view').hidden = phase !== 'takeoff';
       $('cruise-view').hidden = !cruise;
+      if(cruise)scaView.sync();else scaView.leave();
       $('landing-view').hidden = phase !== 'landing';
       $('mmel-view').hidden = phase !== 'mmel';
       $('logbook-view').hidden = phase !== 'logbook';
