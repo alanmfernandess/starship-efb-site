@@ -5,34 +5,58 @@
 <title>Starship EFB | F2 CRZ · Step Climb Advisor preview</title>
 <style>
 @font-face{font-family:Station;src:url('../../data-card/assets/station-bitmap.woff')}
-:root{color-scheme:dark;background:#020805;color:#96ff9d;font:20px/1.32 Station,monospace}
-body{margin:0 auto;max-width:38rem;padding:16px;overflow-wrap:anywhere}
-header,footer,section,nav{padding:12px 0;border-bottom:1px solid currentColor}
-header,footer,nav,div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-button,select{font:inherit;min-height:44px;min-width:44px;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 10px}
-button[aria-pressed=true],:focus-visible{color:#020805;background:#96ff9d}
-h1,p{font:inherit;margin:0 0 8px}
-strong{font-weight:normal;text-decoration:underline}
-@media(max-width:440px){:root{font-size:16px}}
+:root{
+ --tube:#080e09;--beam:#adffb2;--text:#83d58a;--rule:#396b40;--cell:20px;--line:26px;
+ color-scheme:dark;background:var(--tube);color:var(--text);
+ font:var(--cell)/var(--line) Station,monospace;text-shadow:0 0 4px #adffb24d;
+ -webkit-text-size-adjust:100%;
+}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:38rem;padding:1ch;overflow-wrap:anywhere}
+body::after{content:"";pointer-events:none;position:fixed;inset:0;background:repeating-linear-gradient(transparent 0 2px,#0208051a 2px 3px)}
+header,footer,section,nav{padding:8px 0;border-bottom:1px dashed var(--rule)}
+header,footer,.card-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card-row{padding:3px 0}
+.card-row span:last-child{margin-left:auto;text-align:right;color:var(--beam)}
+header,.rcp-regime{align-items:center;color:var(--beam)}
+.rcp-regime,nav{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rcp-regime{width:clamp(176px,24vw,240px)}
+nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+button{font:inherit;min-height:44px;min-width:44px;cursor:pointer;color:var(--beam);background:transparent;
+ border:1px solid var(--beam);border-radius:0;padding:4px 6px;text-shadow:inherit;touch-action:manipulation}
+button[aria-pressed=true]{color:var(--tube);background:var(--beam);text-shadow:none}
+button:focus-visible{outline:2px solid var(--beam);outline-offset:2px}
+p{margin:8px 0 0}
+@media(max-width:840px){:root{--cell:16px;--line:21px}}
+@media(max-width:560px){.rcp-regime{width:100%}}
+@media(max-width:424px){nav{grid-template-columns:1fr}}
 </style>
-<header><span>F2 CRZ / STEP CLIMB</span><span>SIM · PREVIEW</span></header>
-<nav aria-label="Synthetic scenario">
- <button aria-pressed="true">MNOP</button><button aria-pressed="false">RCP</button>
- <select aria-label="Weather"><option value="missing">NO UPPER WX</option><option value="upper">TWO LEVELS</option><option value="short">SHORT LEG</option></select>
-</nav>
+<header><span>F2 CRZ / STEP CLIMB</span>
+ <div class="rcp-regime" role="group" aria-label="Cruise regime">
+  <button type="button" aria-pressed="true">MNOP</button>
+  <button type="button" aria-pressed="false">RCP</button>
+ </div>
+</header>
 <section>
- <div><span>MAIN / FIX → TOD</span><span id="nm"></span></div>
- <div><span>FL260 → FL280 → FL260</span><span>AFOB 2400 LB</span></div>
+ <div class="card-row"><span>MAIN / FIX → TOD</span><span id="nm"></span></div>
+ <div class="card-row"><span>FL260 → FL280 → FL260</span><span>AFOB 2400 LB</span></div>
 </section>
+<nav aria-label="Synthetic scenario">
+ <button type="button" data-case="missing" aria-pressed="true" aria-keyshortcuts="1">1=NO UPPER WX</button>
+ <button type="button" data-case="upper" aria-pressed="false" aria-keyshortcuts="2">2=TWO LEVELS</button>
+ <button type="button" data-case="short" aria-pressed="false" aria-keyshortcuts="3">3=SHORT LEG</button>
+</nav>
 <section aria-live="polite" id="results"></section>
 <footer><span>CAL · NOMINAL</span><span>MANUAL REVIEW ONLY</span></footer>
 <p>MOCKUP · SYNTHETIC DATA · NO FLIGHT USE</p>
 <script type="module">
 import {evaluateSca} from '../../data-card/sca.js';
 import {CLIMB_CHART_PROFILE} from '../../data-card/f6-phase-charts.js';
-const select=document.querySelector('select'),buttons=document.querySelectorAll('button');
+const modes=document.querySelector('.rcp-regime'),scenarios=document.querySelector('nav');
+const active=group=>group.querySelector('button[aria-pressed="true"]');
 function render(){
- const regime=document.querySelector('[aria-pressed=true]').textContent,distance=select.value==='short'?1:350;
+ const scenario=active(scenarios).dataset.case;
+ const regime=active(modes).textContent,distance=scenario==='short'?1:350;
  document.querySelector('#nm').textContent=distance+' NM';
  const points=['FIX','TOD'].map((ident,sequence)=>({sequence,ident,type:sequence?'ltlg':'wpt',stage:'CRZ',altitudeFt:26000,
    distanceNm:sequence?distance:0,isaDeviationC:0,windKt:20,windFrom:90,trackTrue:90}));
@@ -41,12 +65,12 @@ function render(){
   antiIce:'off',iceAccumulation:false,factorPct:0,pressureLevelsConfirmed:true,cleanUninterruptedConfirmed:true,
   levels:[28000],profile:CLIMB_CHART_PROFILE+'+VMO_MINUS_25_CLEAN',maxDelayMinutes:5,
   weather:{flightId:'DEMO',source:'SYNTHETIC',validFrom:1,validUntil:4102444800000,anchorRevision:1,
-    legs:select.value==='missing'?[]:[{sequence:1,altitudeFt:28000,isaDeviationC:0,windKt:60,windFrom:270,climbAlongKt:0,descentAlongKt:0}]}};
+    legs:scenario==='missing'?[]:[{sequence:1,altitudeFt:28000,isaDeviationC:0,windKt:60,windFrom:270,climbAlongKt:0,descentAlongKt:0}]}};
  const report=evaluateSca(input),out=document.querySelector('#results');
  out.replaceChildren();
  function line(label,value){
    const row=document.createElement('div'),key=document.createElement('span'),v=document.createElement('span');
-   key.textContent=label;v.textContent=value;row.append(key,v);out.append(row);
+   row.className='card-row';key.textContent=label;v.textContent=value;row.append(key,v);out.append(row);
  }
  const fix=report.candidates?.[0];
  const summary=x=>Math.round(x.burnLb)+' LB / '+x.minutes.toFixed(1)+' MIN';
@@ -55,9 +79,20 @@ function render(){
  if(fix)line('EST SAVING',Math.round(fix.savingLb)+' LB');
  line('ADVISORY','INHIBITED');
  line('REASON',report.rejected?.[0]?.reason??report.reason);
- line('ACTION',select.value==='missing'?'SUPPLY LEVEL WX':fix?'VALIDATE STEP PROFILE':'CHECK DISTANCE');
+ line('ACTION',scenario==='missing'?'SUPPLY LEVEL WX':fix?'VALIDATE STEP PROFILE':'CHECK DISTANCE');
 }
-buttons.forEach(button=>button.onclick=()=>{buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();});
-select.onchange=render;render();
+for(const group of [modes,scenarios]){
+ const choices=[...group.querySelectorAll('button')];
+ for(const button of choices)button.onclick=()=>{
+   for(const b of choices)b.setAttribute('aria-pressed',String(b===button));
+   render();
+ };
+}
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat||!['1','2','3'].includes(e.key))return;
+ const button=scenarios.querySelector('[aria-keyshortcuts="'+e.key+'"]');
+ e.preventDefault();button.focus();button.click();
+});
+render();
 </script>
 </html>

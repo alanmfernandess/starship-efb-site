@@ -17,8 +17,10 @@ O caso com várias subidas, mudanças de regime, anti-ice ligado, gelo, desvio,
 circuito, trecho terminal e extrapolação está fora deste domínio.
 
 [Prévia navegável separada](sca-preview.html): servir a raiz local por HTTP e
-abrir /docs/performance/sca-preview.html. Selecionar vento ausente, dois níveis
-ou trecho curto e trocar MNOP/RCP. Usa o código da candidata com dados sintéticos,
+abrir /docs/performance/sca-preview.html. Os três cenários são exclusivos do mockup.
+Usar os botões visíveis ou as teclas 1 (sem vento superior), 2 (dois níveis)
+e 3 (trecho curto). A escolha do cenário não troca MNOP/RCP. Seguir a inversão
+do F2, sem menus suspensos nem seletores nativos visíveis. Usa o código da candidata com dados sintéticos,
 não o livro do piloto. Não está na árvore publicada de data-card. Layout F2
 inalterado até aprovação do proprietário (AGENTS §3).
 
