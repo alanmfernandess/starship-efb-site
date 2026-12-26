@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starship EFB | F2 CRZ · Step Climb Advisor preview</title>
+<style>
+@font-face{font-family:Station;src:url('../../data-card/assets/station-bitmap.woff')}
+:root{color-scheme:dark;background:#020805;color:#96ff9d;font:20px/1.32 Station,monospace}
+body{margin:0 auto;max-width:38rem;padding:16px;overflow-wrap:anywhere}
+header,footer,section,nav{padding:12px 0;border-bottom:1px solid currentColor}
+header,footer,nav,div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+button,select{font:inherit;min-height:44px;min-width:44px;color:inherit;background:transparent;border:1px solid currentColor;padding:6px 10px}
+button[aria-pressed=true],:focus-visible{color:#020805;background:#96ff9d}
+h1,p{font:inherit;margin:0 0 8px}
+strong{font-weight:normal;text-decoration:underline}
+@media(max-width:440px){:root{font-size:16px}}
+</style>
+<header><span>F2 CRZ / STEP CLIMB</span><span>SIM · PREVIEW</span></header>
+<nav aria-label="Synthetic scenario">
+ <button aria-pressed="true">MNOP</button><button aria-pressed="false">RCP</button>
+ <select aria-label="Weather"><option value="missing">NO UPPER WX</option><option value="upper">TWO LEVELS</option><option value="short">SHORT LEG</option></select>
+</nav>
+<section>
+ <div><span>MAIN / FIX → TOD</span><span id="nm"></span></div>
+ <div><span>FL260 → FL280 → FL260</span><span>AFOB 2400 LB</span></div>
+</section>
+<section aria-live="polite" id="results"></section>
+<footer><span>CAL · NOMINAL</span><span>MANUAL REVIEW ONLY</span></footer>
+<p>MOCKUP · SYNTHETIC DATA · NO FLIGHT USE</p>
+<script type="module">
+import {evaluateSca} from '../../data-card/sca.js';
+import {CLIMB_CHART_PROFILE} from '../../data-card/f6-phase-charts.js';
+const select=document.querySelector('select'),buttons=document.querySelectorAll('button');
+function render(){
+ const regime=document.querySelector('[aria-pressed=true]').textContent,distance=select.value==='short'?1:350;
+ document.querySelector('#nm').textContent=distance+' NM';
+ const points=['FIX','TOD'].map((ident,sequence)=>({sequence,ident,type:sequence?'ltlg':'wpt',stage:'CRZ',altitudeFt:26000,
+   distanceNm:sequence?distance:0,isaDeviationC:0,windKt:20,windFrom:90,trackTrue:90}));
+ const input={flightId:'DEMO',points,anchor:{sequence:0,fuelLb:2400,revision:1},regime,asOf:1000,
+  basis:{zfw:10600,minimum:500,limits:{tankCapacity:3752,maxLanding:14500,maxTakeoff:14900}},afterTodLb:300,
+  antiIce:'off',iceAccumulation:false,factorPct:0,pressureLevelsConfirmed:true,cleanUninterruptedConfirmed:true,
+  levels:[28000],profile:CLIMB_CHART_PROFILE+'+VMO_MINUS_25_CLEAN',maxDelayMinutes:5,
+  weather:{flightId:'DEMO',source:'SYNTHETIC',validFrom:1,validUntil:4102444800000,anchorRevision:1,
+    legs:select.value==='missing'?[]:[{sequence:1,altitudeFt:28000,isaDeviationC:0,windKt:60,windFrom:270,climbAlongKt:0,descentAlongKt:0}]}};
+ const report=evaluateSca(input),out=document.querySelector('#results');
+ out.replaceChildren();
+ function line(label,value){
+   const row=document.createElement('div'),key=document.createElement('span'),v=document.createElement('span');
+   key.textContent=label;v.textContent=value;row.append(key,v);out.append(row);
+ }
+ const fix=report.candidates?.[0];
+ const summary=x=>Math.round(x.burnLb)+' LB / '+x.minutes.toFixed(1)+' MIN';
+ line('HOLD',report.hold?summary(report.hold):'—');
+ line('STEP',fix?summary(fix.adjusted):'—');
+ if(fix)line('EST SAVING',Math.round(fix.savingLb)+' LB');
+ line('ADVISORY','INHIBITED');
+ line('REASON',report.rejected?.[0]?.reason??report.reason);
+ line('ACTION',select.value==='missing'?'SUPPLY LEVEL WX':fix?'VALIDATE STEP PROFILE':'CHECK DISTANCE');
+}
+buttons.forEach(button=>button.onclick=()=>{buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();});
+select.onchange=render;render();
+</script>
+</html>
