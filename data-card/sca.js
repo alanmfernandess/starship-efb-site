@@ -13,7 +13,7 @@ const unavailable=reason=>({status:'UNAVAILABLE',reason,recommendation:null});
 const oat=(ft,delta)=>Math.max(-56.5,15-0.0065*ft*0.3048)+delta;
 const validWind=p=>finite(p?.windFrom)&&p.windFrom>=0&&p.windFrom<=360&&finite(p.windKt)&&p.windKt>=0;
 const validWx=p=>validWind(p)&&finite(p.isaDeviationC);
-const profile=CLIMB_CHART_PROFILE+'+VMO_MINUS_25_CLEAN';
+export const SCA_PROFILE=CLIMB_CHART_PROFILE+'+VMO_MINUS_25_CLEAN';
 const available=x=>{requireData(x.status==='AVAILABLE',x.reason);return x;};
 function transition(chart,alongTrackKt){
   // Equivalent mean along-track ground correction, not an upper-level wind.
@@ -47,7 +47,7 @@ function compare(s,model){
     s.pressureLevelsConfirmed===true&&weather.anchorRevision===anchor.revision&&
     Number.isSafeInteger(weather.validFrom)&&Number.isSafeInteger(weather.validUntil)&&
     Number.isSafeInteger(s.asOf)&&weather.validFrom<=s.asOf&&s.asOf<weather.validUntil,'LEVEL_WEATHER_REQUIRED');
-  requireData(s.profile===profile&&s.cleanUninterruptedConfirmed===true,'STEP_PROFILE_REQUIRED');
+  requireData(s.profile===SCA_PROFILE&&s.cleanUninterruptedConfirmed===true,'STEP_PROFILE_REQUIRED');
   requireData(finite(s.maxDelayMinutes)&&s.maxDelayMinutes>=0,'DELAY_LIMIT_REQUIRED');
   requireData(validWx(points[a])&&points[a].sequence===a,'CURRENT_FIX_WEATHER_REQUIRED');
   const base=points[a].altitudeFt;

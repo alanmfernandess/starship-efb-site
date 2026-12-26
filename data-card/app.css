@@ -1198,3 +1198,25 @@ select {
 
 /* Long historic rows may grow; all ordinary controls retain the 44 px target. */
 @media(max-width:350px){#performance-view #fh-evidence .perf-actions{grid-template-columns:minmax(0,1fr);}}
+
+/* SCA: F2 terminal controls, with no native picker. */
+#cruise-view div.phase-details { display:flex; flex-direction:column; }
+#sca { grid-column:1/-1; container-type:inline-size; width:100%; min-width:0; overflow-wrap:anywhere; }
+#sca :is(.sca-regimes,.sca-nav,#sca-actions,.sca-fields,.sca-list,#sca-body) {
+  display:grid; gap:8px; min-width:0;
+}
+#sca .sca-regimes { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(100%,240px); }
+#sca .sca-nav { grid-template-columns:repeat(3,minmax(0,1fr)); margin-block:8px; }
+#sca :is(button,input) { height:var(--target); min-width:0; font:inherit; padding:2px 4px; width:100%; border-radius:0; }
+#sca button[aria-pressed=true] { background:var(--beam); color:var(--tube); border-color:var(--beam); text-shadow:none; }
+#sca :is(#sca-actions,.sca-fields) { grid-template-columns:repeat(auto-fit,minmax(min(100%,17ch),1fr)); }
+#sca label { display:grid; align-content:end; min-width:0; }
+#sca input { text-align:right; }
+#sca .sca-line { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:8px; border-bottom:1px solid var(--rule); padding-block:4px; }
+#sca strong { text-align:right; font-weight:400; color:var(--beam); }
+#sca-status { display:block; margin-block:8px; color:var(--beam); }
+#sca .sca-list button { overflow-wrap:anywhere; line-height:1.05; }
+@container (max-width:42ch) {
+  #sca :is(.sca-nav,#sca-actions,.sca-fields) { grid-template-columns:1fr; }
+  #sca .sca-regimes { width:100%; }
+}

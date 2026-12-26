@@ -438,6 +438,23 @@
               </div>
             </div>
             <div class="phase-details column">
+              <section class="panel" id="sca" aria-labelledby="sca-title">
+                <header class="card-heading">
+                  <h2 id="sca-title">STEP CLIMB</h2>
+                  <div class="sca-regimes" role="group" aria-label="F2 regime">
+                    <button type="button" data-regime="MNOP" aria-pressed="true">MNOP</button>
+                    <button type="button" data-regime="RCP" aria-pressed="false" disabled>RCP</button>
+                  </div>
+                </header>
+                <nav class="sca-nav" aria-label="Step climb pages">
+                  <button type="button" data-section="main" aria-keyshortcuts="1" aria-pressed="true">1=MAIN</button>
+                  <button type="button" data-section="wx" aria-keyshortcuts="2" aria-pressed="false">2=LEVEL WX</button>
+                  <button type="button" data-section="cal" aria-keyshortcuts="3" aria-pressed="false">3=CAL</button>
+                </nav>
+                <div id="sca-body"></div>
+                <output id="sca-status" aria-live="polite" role="status">IMPORT STARSHIP OFP</output>
+                <div id="sca-actions"></div>
+              </section>
               <section class="panel rcp-comparison" aria-labelledby="rcp-comparison-title">
                 <h2 id="rcp-comparison-title">CRUISE COMPARISON</h2>
                 <table aria-label="Cruise comparison">

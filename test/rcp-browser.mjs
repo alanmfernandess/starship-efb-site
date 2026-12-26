@@ -53,7 +53,9 @@ try{
     await page.locator('#select-mnop').click();
     assert.equal(await page.locator('#cruise-arrival').textContent(),before);
     await page.keyboard.press('F6');
-    await page.locator('#perf-rcp-lock').waitFor();
+    await page.locator('#performance-view [data-perf-screen=waypoints]').waitFor();
+    assert.equal(await page.locator('[data-f6-view=waypoints]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#perf-rcp-lock').evaluate(e=>e.hidden),false);
     assert.ok(await page.locator('[data-perf-page=start]').first().isDisabled());
     for(const key of ['F1','F2','F3','F4','F5','F6'])await page.keyboard.press(key);
     await page.keyboard.press('F2');

@@ -1,3 +1,4 @@
+import { bindScaView } from './sca-view.js';
 import { createScaRuntime } from './sca-runtime.js';
 import { createRecordingMode, bindRecordingControls } from './recording-mode.js';
 import { createAlerts } from './alerts.js';
@@ -76,8 +77,7 @@ let importedFlight = false;
 let runwayCourses = null;
 const runwayPlot = createRunwayPlot(document.querySelector('.app'));
 let cruisePlan = null;
-// F2 owns the selected regime. Expose the read-only advisory without changing
-// the approved terminal layout or running any calculation during normal render.
+// F2 owns the regime and factor. SCA does not alter the loaded plan.
 let scaStorage;
 try { scaStorage=globalThis.sessionStorage; } catch { /* recovery checks fail closed */ }
 Object.defineProperty($('cruise-view'),'stepClimbAdvisor',{value:createScaRuntime({
@@ -89,6 +89,12 @@ Object.defineProperty($('cruise-view'),'stepClimbAdvisor',{value:createScaRuntim
       factorPct:cruisePlan&&performance.calibrationReady()?performance.factor(cruisePlan.tail,regime):null};
   }
 })});
+const scaView=bindScaView($('sca'),$('cruise-view').stepClimbAdvisor,units,()=>{
+  const regime=$('select-rcp').getAttribute('aria-pressed')==='true'?'RCP':'MNOP';
+  return {plan:cruisePlan,regime,antiIce:form.elements.cruiseAntiIce.value,
+    factor:cruisePlan&&performance.calibrationReady()?performance.factor(cruisePlan.tail,regime):null,
+    ...logbook.performanceContext()};
+});
 const rcpView = createRcpView({ $, units, format, plannedLevel, flightDuration,
   onSelectRcp:()=>performance.markRcpSelection(), refresh:()=>renderCruise() });
 let departureReference = null;
@@ -111,6 +117,7 @@ function flightDuration(seconds) {
 function renderCruise() {
   const context = renderMnopCruise();
   rcpView.render({ route:cruisePlan, ...context, rcpFactor:performance.calibrationReady()?performance.factor(cruisePlan?.tail,'RCP'):undefined });
+  scaView.sync();
 }
 
 function renderMnopCruise() {
@@ -493,6 +500,7 @@ for (const control of phaseControls) {
       const cruise = phase === 'cruise';
       $('takeoff-view').hidden = phase !== 'takeoff';
       $('cruise-view').hidden = !cruise;
+      if(cruise)scaView.sync();else scaView.leave();
       $('landing-view').hidden = phase !== 'landing';
       $('mmel-view').hidden = phase !== 'mmel';
       $('logbook-view').hidden = phase !== 'logbook';
