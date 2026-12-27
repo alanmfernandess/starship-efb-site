@@ -54,6 +54,7 @@ export function createRcpView({$,units,format,plannedLevel,flightDuration,onSele
     const {rcp,basis,comparison}=cruiseComparison(route,basePlan,plan,antiIce,rcpFactor);
     const p=available(rcp)?rcp:null;
     const avg=p?.average;
+    put('rcp-rpm',p?'1600 RPM':'—');
     put('rcp-level',Number.isFinite(p?.primaryLevelFt)?plannedLevel(p.primaryLevelFt):'—');
     put('rcp-tas',format(avg?.tas));
     put('rcp-gs',format(avg?.gs));
@@ -89,6 +90,15 @@ export function createRcpView({$,units,format,plannedLevel,flightDuration,onSele
     }
     put('rcp-comparison-basis','SAME OFP · MNOP FACTOR '+format(factor,1)+'% · RCP '+(antiIce==='off'&&Number.isFinite(rcpFactor)&&p?'FACTOR '+format(rcpFactor,1)+'%':'NOMINAL / PRELIMINARY'));
     put('rcp-recommendation',!route?'IMPORT STARSHIP OFP':comparison?.recommended?'RECOMMENDED: '+comparison.recommended:'NO RECOMMENDATION');
+    // RCP minus MNOP, before display rounding. Never subtract a missing projection.
+    const diff=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?a-b:NaN;
+    const trip=Number.isFinite(basis?.takeoff)?diff(plan?.arrivalFuelLb,p?.arrivalFuelLb):NaN;
+    const arrival=diff(p?.arrivalFuelLb,plan?.arrivalFuelLb);
+    const time=diff(p?.enrouteSeconds,plan?.enrouteSeconds);
+    put('compare-delta-time',Number.isFinite(time)?(time<0?'−':'+')+Math.round(Math.abs(time)/60)+' MIN':'—');
+    put('compare-delta-trip',signed(trip));
+    put('compare-delta-arrival',signed(arrival));
+    put('compare-delta-margin',Number.isFinite(basis?.minimum)?signed(arrival):'—');
     const delta=Number.isFinite(comparison?.deltaFuelLb)&&Number.isFinite(comparison?.deltaTimeSeconds)
       ?'RCP − MNOP: '+signed(comparison.deltaFuelLb)+' FUEL · '+(comparison.deltaTimeSeconds>=0?'+':'−')+Math.round(Math.abs(comparison.deltaTimeSeconds)/60)+' MIN':'';
     put('rcp-comparison-reason',!route?'':[

@@ -23,6 +23,77 @@ const fl=ft=>'FL'+String(ft/100).padStart(3,'0');
 const reason=e=>String(e||'CHECK INPUT').replaceAll('_',' ');
 const fixed=n=>n.toFixed(1);
 
+// One schematic at a time, in route order. Only the fix position is distance-based;
+// the evaluator exposes no top-of-step / descent coordinates in its report.
+function stepProfile(report,legs){
+  const panel=element('section','','sca-profile');
+  const title=element('h3','STEP PROFILE · SCHEMATIC · ADVICE INHIBITED');
+  const legend=element('div','','sca-key');
+  const plot=element('div','','sca-plot');
+  plot.setAttribute('role','img');
+  const readout=element('div','','sca-summary');
+  const nav=element('div','','sca-picker');
+  const list=report.candidates;
+  let index=0;
+  function draw(){
+    const x=list[index],pos=legs.findIndex(p=>p.sequence===x.sequence);
+    const distances=legs.slice(1).map(p=>p.distanceNm);
+    const total=distances.reduce((a,d)=>a+d,0);
+    if(pos<0||pos>=legs.length-1||!distances.every(d=>Number.isFinite(d)&&d>=0)||!Number.isFinite(total)||total<=0){
+      plot.replaceChildren();
+      plot.removeAttribute('aria-label');
+      legend.replaceChildren();
+      readout.replaceChildren();
+      plot.hidden=true;
+    }else{
+      plot.hidden=false;
+      drawProfile(x,pos,distances,total);
+    }
+    counter.textContent='STEP '+(index+1)+' / '+list.length;
+    prev.disabled=index===0;next.disabled=index===list.length-1;
+  }
+  function drawProfile(x,pos,distances,total){
+    const fix=100*distances.slice(0,pos).reduce((a,d)=>a+d,0)/total;
+    const base=fl(report.base),upper=fl(x.altitudeFt);
+    const label='FIX '+x.sequence+' '+x.ident;
+    legend.replaceChildren(element('span',upper+' CANDIDATE'),element('span',base+' BASELINE'));
+    plot.setAttribute('aria-label',base+' hold to TOD; '+label+' step to '+upper+' and back to '+base+'. Schematic only.');
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-hidden','true');
+    function line(points,cls){
+      const path=document.createElementNS(svg.namespaceURI,'polyline');
+      path.setAttribute('points',points);
+      path.setAttribute('class',cls);
+      path.setAttribute('vector-effect','non-scaling-stroke');
+      svg.append(path);
+    }
+    line('0,90 100,90','sca-baseline');
+    const ramp=(100-fix)*.21;
+    line(fix+',90 '+(fix+ramp)+',10 '+(100-ramp)+',10 100,90','sca-candidate');
+    plot.replaceChildren(svg);
+    const summary=element('div','','sca-profile-data');
+    for(const [k,v] of [['BASE LEVEL',base],['UPPER LEVEL',upper],['LEVEL CHANGE','+'+(x.altitudeFt-report.base)+' FT']])
+      row(summary,k,v);
+    readout.replaceChildren(summary);
+    row(readout,'STEP FIX',x.sequence+' '+x.ident);
+  }
+  const prev=button('PREV',()=>{index--;draw();});
+  const next=button('NEXT',()=>{index++;draw();});
+  const counter=element('span');
+  counter.setAttribute('aria-live','polite');
+  nav.append(prev,counter,next);
+  const axis=element('div','','sca-axis');
+  axis.append(element('span','ANCHOR'),element('span','TOD'));
+  panel.append(title);
+  if(list.length>1)panel.append(nav);
+  panel.append(legend,plot,axis,readout);
+  draw();
+  return panel;
+}
+
+
 export function bindScaView(root,api,units,context){
   const body=root.querySelector('#sca-body'),status=root.querySelector('#sca-status'),actions=root.querySelector('#sca-actions');
   const nav=[...root.querySelectorAll('[data-section]')];
@@ -104,6 +175,7 @@ export function bindScaView(root,api,units,context){
   }
   function show(name){
     section=name;
+    root.dataset.page=name;
     clearTimeout(expiry);
     for(const b of nav)b.setAttribute('aria-pressed',String(name===b.dataset.section));
     body.replaceChildren();actions.replaceChildren();say('');
@@ -191,6 +263,7 @@ export function bindScaView(root,api,units,context){
         show('main');
         row(body,'UPPER WX',input.weather.source+' / '+fl(h));
         row(body,'HOLD TO TOD',mass(result.hold.burnLb)+' / '+fixed(result.hold.minutes)+' MIN');
+        if(result.candidates.length)body.append(stepProfile(result,anchor.legs));
         for(const x of result.candidates){
           row(body,'STEP '+x.sequence+' '+x.ident,fl(result.base)+' → '+fl(x.altitudeFt)+' → '+fl(result.base));
           row(body,'STEP TO TOD',mass(x.adjusted.burnLb)+' / '+fixed(x.adjusted.minutes)+' MIN');
