@@ -51,13 +51,30 @@ export function createOeiReview(form, units, format) {
   let stageIndex = 0;
   let takeoffData;
 
+  function showProfile(nadp) {
+    $('f1-nadp-data').hidden = !nadp;
+    $('oei-trajectory').hidden = nadp;
+    $('f1-scale').hidden = nadp || tabs[0].getAttribute('aria-pressed') !== 'true';
+    $('f1-profile').setAttribute('aria-pressed', String(nadp));
+    $('f1-path').setAttribute('aria-pressed', String(!nadp));
+  }
+  $('f1-path').onclick = () => selectTab(tabs[0]);
+  $('f1-profile').onclick = () => showProfile(true);
+  for (const id of ['f1-oei','f1-nadp']) $(id).onclick = () => {
+    showProfile(id === 'f1-nadp');
+    if (id === 'f1-oei') selectTab(tabs[0]);
+    const selected = $(id === 'f1-nadp' ? 'f1-profile' : 'f1-path');
+    selected.focus({preventScroll:true});
+    selected.closest('section').scrollIntoView({block:'start'});
+  };
+
   function selectTab(tab) {
     for (const button of tabs) {
       const active = tab === button;
       button.setAttribute('aria-pressed', String(active));
       $(button.getAttribute('aria-controls')).hidden = !active;
     }
-    $('oei-trajectory').hidden = tab.getAttribute('aria-controls') === 'oei-ceiling-view';
+    showProfile(false);
   }
   for (const tab of tabs) tab.addEventListener('click', () => selectTab(tab));
 

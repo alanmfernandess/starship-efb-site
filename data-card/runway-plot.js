@@ -29,6 +29,7 @@ export function createRunwayPlot(root) {
     cancelLoading = undefined;
     sweep.setAttribute("width", "100%");
     scan.setAttribute("opacity", "0");
+    status.hidden = phase === "takeoff";
     status.value = ready ? "DISTANCE SCHEMATIC" : "DATA REQUIRED";
     progress.textContent = "";
     svg.removeAttribute("aria-busy");
@@ -37,6 +38,7 @@ export function createRunwayPlot(root) {
   function animate() {
     finish();
     if (!ready || motion.matches) return;
+    status.hidden = false;
     status.value = "LOADING: PLEASE WAIT";
     svg.setAttribute("aria-busy", "true");
     cancelLoading = playLoading({
@@ -60,6 +62,9 @@ export function createRunwayPlot(root) {
     const current = root.querySelector('.phase-control[aria-pressed="true"]')?.dataset.phase;
     const config = phases[current];
     panel.hidden = !config;
+    const departure = current === "takeoff";
+    panel.classList.toggle("f1-plot", departure);
+    get("f1-alerts").hidden = get("f1-use").hidden = !departure;
     if (!config) { finish(); phase = current; return; }
     const unit = get("length-unit").value;
     const designator = get(config.runway).value.trim().toUpperCase();
@@ -78,6 +83,15 @@ export function createRunwayPlot(root) {
     const end = (value) => 3 + 94 * value / max;
     const availableEnd = end(available || 0);
     const requiredEnd = end(required || 0);
+    const measures = get("f1-measures");
+    measures.hidden = !departure || !ready;
+    if (departure) {
+      // Match the plotted, conservatively rounded distances. Do not cap overruns.
+      get("f1-percent").value = ready ? (100 * required / available).toFixed(1) + "%" : "—";
+      measures.style.setProperty("--required", (requiredEnd - 3) / 94 * 100 + "%");
+      get("f1-remaining").hidden = !(margin > 0);
+      measures.classList.toggle("compact", requiredEnd < 17 || requiredEnd > 72);
+    }
     get("rwy-available").toggleAttribute("hidden", !(available > 0));
     get("rwy-required").toggleAttribute("hidden", !ready);
     setX("rwy-outline", { width: availableEnd - 3 });
@@ -103,7 +117,7 @@ export function createRunwayPlot(root) {
     }
     get("rwy-available-label").textContent = config.availableLabel;
     get("rwy-required-label").textContent = config.requiredLabel;
-    get("rwy-margin-label").textContent = config.marginLabel;
+    get("rwy-margin-label").textContent = departure ? "RWY MARGIN" : config.marginLabel;
     get("rwy-available-value").value = display(available);
     get("rwy-required-value").value = display(required);
     get("rwy-margin-value").value = display(margin, true);

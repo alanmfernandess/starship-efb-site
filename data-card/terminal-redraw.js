@@ -20,6 +20,7 @@ export function createTerminalRedraw(main, indicator) {
 
     const screen = main.querySelector('#' + phase + '-view');
     const selectors = {
+      takeoff: ':scope > .f1-panel',
       mmel: '.mmel-bar, #mmel-index, #mmel-detail',
       performance: '.perf-header, .perf-actions, [data-perf-screen]',
       logbook: '.log-title, .log-flight, .log-index, .log-detail, .log-footer',

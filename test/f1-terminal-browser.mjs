@@ -38,7 +38,29 @@ try{
     const to=page.locator('#takeoff-view'),oei=page.locator('#oei-departure-review');
     await to.waitFor();await oei.waitFor();
     await page.evaluate(()=>document.fonts.ready);
+    const dialog=page.locator('#f1-dialog');
+    const source=id=>page.locator('#'+id+' + .f1-source').textContent();
+    assert.equal(await source('weight'),'AUTO');
+    assert.equal(await source('tora'),'');
+    if(viewport.width>=1024){
+      const cards=await page.locator('.f1-panel').evaluateAll(nodes=>nodes.map(n=>{
+        const {x,y,width}=n.getBoundingClientRect(); return [x,y,width];
+      }));
+      assert.equal(cards.length,9);
+      for(const [i,[x,y,w]] of cards.entries()){
+        assert.ok(Math.abs(w-cards[0][2])<=1);
+        assert.equal(x,cards[i%3][0]);
+        assert.equal(y,cards[i-i%3][1]);
+      }
+    }
+    async function acknowledge(){
+      if(await dialog.isVisible()){
+        assert.ok(await page.locator('#f1-reason').textContent());
+        await page.locator('#f1-close').click();
+      }
+    }
     async function geometry(){
+      await acknowledge();
       const g=await page.evaluate(()=>{
         const box=e=>e.getBoundingClientRect(),vis=e=>box(e).width>0&&box(e).height>0;
         const roots=[document.querySelector('#takeoff-view'),document.querySelector('#oei-departure-review')];
@@ -60,6 +82,34 @@ try{
     await geometry();
     const snapshot=async()=>Object.fromEntries(await Promise.all(['v1','vr','v2','tofl','torque','margin','v35','climb-limit','tire-limit','two-rate','two-gradient'].map(async id=>[id,await page.locator('#'+id).textContent()])));
     const before=await snapshot();assert.notEqual(before.v2,'—');assert.notEqual(before.tofl,'—');
+    assert.equal(await page.locator('#status').isVisible(),false);
+    assert.equal(await page.locator('#f1-percent').textContent(),(Number(before.tofl)/100).toFixed(1)+'%');
+    await page.locator('#f1-alerts').click();
+    assert.equal(await dialog.isVisible(),true);
+    await page.keyboard.press('Escape');
+    await page.locator('#f1-afm').click();
+    assert.equal(await page.locator('#f1-basis').isVisible(),true);
+    await page.locator('#f1-close').click();
+    await page.locator('#f1-profile').click();
+    assert.equal(await page.locator('#nadp-ruler').isVisible(),true);
+    await geometry();
+    assert.equal(await source('weight'),'MAN');
+    await page.locator('#f1-path').click();
+    await page.locator('#tora').fill('1000');
+    await page.locator('#tora').press('Tab');
+    await dialog.waitFor({timeout:2500});
+    assert.match(await page.locator('#f1-reason').textContent(),/TOFL/i);
+    assert.equal(await page.locator('#f1-remaining').isVisible(),false);
+    assert.ok(parseFloat(await page.locator('#f1-percent').textContent())>100);
+    await page.locator('#f1-close').click();
+    assert.equal(await page.locator('#f1-alerts').getAttribute('data-active'),'');
+    await page.locator('#f1-alerts').click();
+    await page.keyboard.press('Escape');
+    await page.locator('#tora').fill('10000');
+    await page.locator('#tora').press('Tab');
+    assert.equal(await page.locator('#f1-alerts').getAttribute('data-active'),null);
+    assert.equal(await page.locator('#f1-remaining').isVisible(),true);
+    assert.deepEqual(await snapshot(),before);
     for(const name of ['flaps','antiIce','antiSkid','nadp']){
       const group=to.locator('input[name='+name+']');
       const selected=await to.locator('input[name='+name+']:checked').getAttribute('value');
@@ -68,6 +118,7 @@ try{
       await to.locator('input[name='+name+'][value='+selected+']').evaluate(e=>e.click());
     }
     assert.deepEqual(await snapshot(),before);
+    await page.locator("#f1-path").click();
     for(const step of await oei.locator('[data-step]').all()){await step.click();await geometry();}
     await oei.getByRole('button',{name:'OBSTACLE',exact:true}).click();
     await page.locator('#obstacle-height').fill('100');await page.locator('#obstacle-distance').fill('8000');
@@ -78,7 +129,11 @@ try{
     await geometry();
     assert.deepEqual(await snapshot(),before);
     await page.keyboard.press('F3');await page.locator('#landing-view').waitFor();assert.equal(await oei.isVisible(),false);
+    assert.equal(await page.locator('#f1-use').isVisible(),false);
+    assert.equal(await page.locator('#f1-alerts').isVisible(),false);
     await page.keyboard.press('F1');await geometry();
+    assert.equal(await page.locator('#f1-use').isVisible(),true);
+    assert.deepEqual(await snapshot(),before);
     assert.deepEqual(errors,[]);
     console.log('F1 terminal geometry passed',viewport);
     await context.close();
