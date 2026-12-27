@@ -78,6 +78,8 @@ try{
     }
     await sca.waitFor();
     await sca.getByText('LOAD F6',{exact:true}).waitFor();
+    const plot=sca.locator('.sca-plot');
+    assert.equal(await plot.count(),0);
     const prior=reads;
     await geometry();
     await click('LOAD F6');
@@ -92,6 +94,7 @@ try{
       '1-from':'270','1-kt':'60','1-isa':'0','1-up':'0'}))await fill(k,value);
     await click('CONFIRM');await click('COMPARE');
     assert.match(await status.innerText(),/TRANSITION WIND REQUIRED/);
+    assert.equal(await plot.count(),0);
     await fill('1-down','0');
     assert.equal(await sca.getByText('CONFIRM',{exact:true}).getAttribute('aria-pressed'),'false');
     await click('CONFIRM');await click('COMPARE');
@@ -99,12 +102,23 @@ try{
     assert.match(await status.innerText(),/VALIDATION REQUIRED/);
     assert.match(await sca.innerText(),/EST SAVING/);
     assert.equal(reads,prior+2);
+    assert.match(await plot.getAttribute('aria-label'),/FL260.*FL280.*FL260/);
+    const candidate=plot.locator('.sca-candidate'),baseline=plot.locator('.sca-baseline');
+    const animation=node=>node.evaluate(e=>getComputedStyle(e).animationName);
+    assert.equal(await animation(candidate),'none');
+    assert.equal(await baseline.evaluate(e=>getComputedStyle(e).strokeDasharray),'none');
+    assert.notEqual(await candidate.evaluate(e=>getComputedStyle(e).strokeDasharray),'none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await animation(candidate),'sca-candidate-fade');
+    assert.equal(await animation(baseline),'none');
+    await page.emulateMedia({reducedMotion:'reduce'});
     await geometry();
     if(viewport.width===1100){
       stale=true;
       await page.keyboard.press('2');await click('CONFIRM');await click('COMPARE');
       await status.getByText('F6 REQUIRED',{exact:false}).waitFor();
       assert.doesNotMatch(await sca.innerText(),/EST SAVING/);
+      assert.equal(await plot.count(),0);
       stale=false;await click('LOAD F6');await sca.getByText('LEVEL WX',{exact:true}).waitFor();
     }
     await page.keyboard.press('2');

@@ -1,3 +1,4 @@
+import { bindCruiseReview } from './cruise-review.js';
 import { bindScaView } from './sca-view.js';
 import { createScaRuntime } from './sca-runtime.js';
 import { createRecordingMode, bindRecordingControls } from './recording-mode.js';
@@ -82,6 +83,7 @@ let importedFlight = false;
 let runwayCourses = null;
 const runwayPlot = createRunwayPlot(document.querySelector('.app'));
 let cruisePlan = null;
+bindCruiseReview($);
 // F2 owns the regime and factor. SCA does not alter the loaded plan.
 let scaStorage;
 try { scaStorage=globalThis.sessionStorage; } catch { /* recovery checks fail closed */ }
@@ -163,7 +165,7 @@ function renderMnopCruise() {
     margin.dataset.state = '';
     for (const id of ['cruise-torque', 'cruise-flow', 'cruise-arrival', 'cruise-margin',
       'cruise-level', 'cruise-tas', 'cruise-gs', 'cruise-isa']) $(id).textContent = '—';
-    $('cruise-rpm').textContent = '';
+    $('cruise-rpm').textContent = '—';
     $('cruise-detail').open = false;
     return { antiIce, basePlan, plan, factor };
   }
@@ -536,7 +538,7 @@ for (const control of phaseControls) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || $('f1-dialog').open || $('recording-dialog').open || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.defaultPrevented || $('f1-dialog').open || $('f2-dialog').open || $('recording-dialog').open || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const control = phaseControls.find(button => button.getAttribute('aria-keyshortcuts') === event.key);
   if (!control) return;
   event.preventDefault();

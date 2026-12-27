@@ -31,6 +31,12 @@ try{
   assert.equal(await recording.locator('[data-record-module=f6][data-record-value=off]').getAttribute('aria-pressed'),'true');
   await recording.locator('[data-record-module=f6][data-record-value=on]').click();
   await page.locator('#recording-confirm').click();
+    await page.keyboard.press('F2');
+    await page.locator('#f2-alerts').click();
+    assert.match(await page.locator('#f2-dialog').innerText(),/IMPORT STARSHIP OFP/);
+    assert.equal(await page.locator('#compare-delta-trip').textContent(),'—');
+    await page.locator('#f2-close').click();
+    await page.keyboard.press('F1');
     await page.locator('#pilot-id').fill('123');
     await page.locator('#uplink').click();
     await page.locator('#led.valid').waitFor();
@@ -46,21 +52,37 @@ try{
     async function geometry(){
       const g=await crz.evaluate(root=>{
         const box=e=>e.getBoundingClientRect(),vis=e=>box(e).width>0&&box(e).height>0;
-        const controls=[...root.querySelectorAll('.rcp-regime button,.switches input+span')].filter(vis);
-        const widths=[...root.querySelectorAll('.rcp-regime,.switches')].map(g=>[...g.querySelectorAll('button,input+span')].filter(vis).map(e=>box(e).width));
+        const controls=[...root.querySelectorAll('.f2-commands button,.switches input+span')].filter(vis);
+        const widths=[...root.querySelectorAll('.rcp-regime,.switches,.f2-pair')].map(g=>[...g.querySelectorAll('button,input+span')].filter(vis).map(e=>box(e).width));
         const cells=[...root.querySelectorAll('th,td,.card-row dt,.card-row dd')].filter(vis);
-        return {heights:controls.map(e=>box(e).height),widths,
+        const columns=[...root.querySelectorAll('.f2-panel')].filter(vis);
+        const rows=columns.map(c=>[...c.querySelectorAll('h2,.card-row')].map(e=>box(e).top));
+        const aligned=window.innerWidth<=610||(
+          rows.every(col=>col.every((y,i)=>Math.abs(y-rows[0][i])<1))&&
+          controls.every(b=>Math.abs(box(b).top-box(controls[0]).top)<1&&Math.abs(box(b).width-box(controls[0]).width)<=1));
+        return {aligned,heights:controls.map(e=>box(e).height),widths,
           overflow:root.scrollWidth>root.clientWidth+1,
           clipping:[...controls,...cells].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>e.textContent),
           native:root.querySelectorAll('select,input[type=checkbox]').length};
       });
-      assert.equal(g.heights.length,4);assert.ok(g.heights.every(h=>Math.abs(h-44)<=1),JSON.stringify(g.heights));
+      assert.equal(g.heights.length,6);assert.ok(g.aligned,'F2 row or control not aligned');assert.ok(g.heights.every(h=>Math.abs(h-44)<=1),JSON.stringify(g.heights));
       for(const widths of g.widths)if(widths.length)assert.ok(Math.max(...widths)-Math.min(...widths)<=1,JSON.stringify(widths));
       assert.equal(g.overflow,false);assert.deepEqual(g.clipping,[]);assert.equal(g.native,0);
     }
     await geometry();
     assert.equal(await page.locator('#rcp-recommendation').textContent(),'RECOMMENDED: RCP');
     assert.equal(await page.locator('#rcp-selected').textContent(),'MNOP');
+    assert.equal(await page.locator('#compare-delta-time').textContent(),'+3 MIN');
+    assert.match(await page.locator('#compare-delta-trip').textContent(),/^-28\.9 lb$/);
+    assert.equal(await page.locator('#compare-delta-arrival').textContent(),'+28.9 lb');
+    const dialog=page.locator('#f2-dialog');
+    await page.locator('#f2-basis').click();
+    assert.match(await dialog.innerText(),/NO ICE ACCUM/);
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.isVisible(),false);
+    await page.locator('#f2-alerts').click();
+    assert.match(await dialog.innerText(),/NO ACTIVE CRUISE ALERTS/);
+    await page.locator('#f2-close').click();
     const before=await page.locator('#cruise-arrival').textContent();
     await page.locator('#select-rcp').click();
     assert.equal(await page.locator('#rcp-selected').textContent(),'RCP');
@@ -79,7 +101,11 @@ try{
     assert.equal(await page.locator('#cruise-arrival').textContent(),before);
     await geometry();
     const detail=page.locator('#cruise-detail');
-    if(await detail.isVisible()){await detail.locator('summary').click();await geometry();await detail.locator('summary').click();}
+    if(await detail.isVisible()){
+      await page.locator('#f2-levels').click();
+      assert.equal(await detail.evaluate(d=>d.open),true);
+      await geometry();await detail.locator('summary').click();
+    }
     // Fixture-only multi-level table layout: actual mission fixture above tests the calculation path.
     for(const [detailId,bodyId] of [['cruise-detail','cruise-levels'],['rcp-detail','rcp-levels']]){
       await page.evaluate(([detailId,bodyId])=>{

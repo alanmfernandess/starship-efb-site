@@ -375,59 +375,84 @@
           </div>
 
           <div id="cruise-view" class="phase-layout cruise-layout" data-phase-view hidden>
-            <div class="card-frame phase-card">
-              <section class="data-card cruise-card" aria-labelledby="cruise-title">
-                <header class="card-heading">
-                  <h2 id="cruise-title">CRUISE DATA</h2>
+            <section class="phase-card" aria-labelledby="cruise-title">
+              <header class="card-heading"><h2 id="cruise-title">CRUISE DATA · <output id="rcp-selected">MNOP</output></h2><button type="button" id="f2-alerts" aria-haspopup="dialog" aria-controls="f2-dialog">ALERTS [00]</button></header>
+              <div id="mnop-cruise-data">
+                <section class="f2-panel">
+                  <h2>FLIGHT CONDITIONS</h2>
+                  <dl>
+                    <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="cruise-level">—</output></dd></div>
+                    <div class="card-row"><dt>AVG TAS</dt><dd><output id="cruise-tas">—</output><small>KTAS</small></dd></div>
+                    <div class="card-row"><dt>AVG GS</dt><dd><output id="cruise-gs">—</output><small>kt</small></dd></div>
+                    <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="cruise-isa">—</output><small>°C</small></dd></div>
+                  </dl>
+                </section>
+                <section class="f2-panel">
+                  <h2>ENGINE PERFORMANCE</h2>
+                  <dl>
+                    <div class="card-row"><dt>AVG TORQUE</dt><dd><output id="cruise-torque">—</output></dd></div>
+                    <div class="card-row"><dt>PROP SPEED</dt><dd><small id="cruise-rpm">—</small></dd></div>
+                    <div class="card-row"><dt>AVG TOTAL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
+                    <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="cruise-factor">0.0%</output></dd></div>
+                  </dl>
+                </section>
+                <section class="f2-panel">
+                  <h2>FUEL & TIME</h2>
+                  <dl>
+                    <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt>BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt id="cruise-time-label">EST. TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
+                    <div class="card-row"><dt id="cruise-margin-label">VS PLAN</dt><dd><output id="cruise-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  </dl>
+                </section>
+              </div>
+              <div id="rcp-cruise-data" hidden>
+                <section class="f2-panel">
+                  <h2>FLIGHT CONDITIONS</h2>
+                  <dl>
+                    <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="rcp-level">—</output></dd></div>
+                    <div class="card-row"><dt>AVG TAS</dt><dd><output id="rcp-tas">—</output><small>KTAS</small></dd></div>
+                    <div class="card-row"><dt>AVG GS</dt><dd><output id="rcp-gs">—</output><small>kt</small></dd></div>
+                    <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="rcp-isa">—</output><small>°C</small></dd></div>
+                  </dl>
+                </section>
+                <section class="f2-panel">
+                  <h2>ENGINE PERFORMANCE</h2>
+                  <dl>
+                    <div class="card-row"><dt>AVG TORQUE</dt><dd><output id="rcp-torque">—</output></dd></div>
+                    <div class="card-row"><dt>PROP SPEED</dt><dd><small id="rcp-rpm">—</small></dd></div>
+                    <div class="card-row"><dt>AVG TOTAL FLOW</dt><dd><output id="rcp-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
+                    <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="rcp-factor">—</output></dd></div>
+                  </dl>
+                </section>
+                <section class="f2-panel">
+                  <h2>FUEL & TIME</h2>
+                  <dl>
+                    <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="rcp-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt>BLOCK FUEL</dt><dd><output id="rcp-block">—</output><small data-unit-label="weight">lb</small></dd></div>
+                    <div class="card-row"><dt>EST. TIME</dt><dd><output id="rcp-time">—</output><small>HH:MM</small></dd></div>
+                    <div class="card-row"><dt><span id="rcp-margin-label">VS OFP MIN</span></dt><dd><output id="rcp-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
+                  </dl>
+                </section>
+              </div>
+              <div class="f2-commands">
+                <div><fieldset class="control">
+                  <legend>ENGINE ANTI-ICE</legend>
+                  <div class="switches">
+                    <label><input name="cruiseAntiIce" type="radio" value="off" checked><span>OFF</span></label>
+                    <label><input name="cruiseAntiIce" type="radio" value="on"><span>ON</span></label>
+                  </div></fieldset></div>
+                <div><h3>SELECTED REGIME</h3>
                   <div class="rcp-regime" role="group" aria-label="Cruise regime">
                     <button type="button" id="select-mnop" aria-pressed="true">MNOP</button>
                     <button type="button" id="select-rcp" aria-pressed="false" disabled>RCP</button>
                   </div>
-                </header>
-                <div id="mnop-cruise-data">
-                <div class="card-body">
-                  <dl class="card-column" aria-label="Flight conditions">
-                    <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="cruise-level">—</output></dd></div>
-                    <div class="card-row"><dt>AVG TAS</dt><dd><output id="cruise-tas">—</output><small>KTAS</small></dd></div>
-                    <div class="card-row"><dt>AVG GROUND SPEED</dt><dd><output id="cruise-gs">—</output><small>kt</small></dd></div>
-                    <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="cruise-isa">—</output><small>°C</small></dd></div>
-                  </dl>
-                  <dl class="card-column" aria-label="Engine and fuel">
-                    <div class="card-row"><dt>AVG MNOP TORQUE</dt><dd><output id="cruise-torque">—</output><small id="cruise-rpm"></small></dd></div>
-                    <div class="card-row"><dt>AVG TOTAL FUEL FLOW</dt><dd><output id="cruise-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
-                    <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="cruise-factor">0.0%</output></dd></div>
-                    <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="cruise-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
-                    <div class="card-row"><dt id="cruise-margin-label">VS PLAN</dt><dd><output id="cruise-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
-                  </dl>
                 </div>
-                <dl class="card-column" aria-label="Planned flight time">
-                  <div class="card-row"><dt>MNOP BLOCK FUEL</dt><dd><output id="cruise-block-fuel">—</output><small data-unit-label="weight">lb</small></dd></div>
-                  <div class="card-row"><dt id="cruise-time-label">EST. FLIGHT TIME</dt><dd><output id="cruise-enroute">—</output><small>HH:MM</small></dd></div>
-                </dl>
+                <div><h3>REVIEW</h3>
+                  <div class="f2-pair"><button type="button" id="f2-levels">DETAILS</button><button type="button" id="f2-basis" aria-haspopup="dialog">BASIS</button></div>
                 </div>
-                <div id="rcp-cruise-data" hidden>
-                  <div class="card-body">
-                    <dl class="card-column" aria-label="RCP flight conditions">
-                    <div class="card-row"><dt>CRUISE LEVEL</dt><dd><output id="rcp-level">—</output></dd></div>
-                    <div class="card-row"><dt>AVG TAS</dt><dd><output id="rcp-tas">—</output><small>KTAS</small></dd></div>
-                    <div class="card-row"><dt>AVG GROUND SPEED</dt><dd><output id="rcp-gs">—</output><small>kt</small></dd></div>
-                    <div class="card-row"><dt>AVG ISA DEV</dt><dd><output id="rcp-isa">—</output><small>°C</small></dd></div>
-                    </dl>
-                    <dl class="card-column" aria-label="RCP engine and fuel">
-                    <div class="card-row"><dt>AVG RCP TORQUE</dt><dd><output id="rcp-torque">—</output><small>1600 RPM</small></dd></div>
-                    <div class="card-row"><dt>AVG TOTAL FUEL FLOW</dt><dd><output id="rcp-flow">—</output><small data-unit-label="weight" data-unit-suffix="/h">lb/h</small></dd></div>
-                    <div class="card-row"><dt>PERF FACTOR</dt><dd><output id="rcp-factor">—</output></dd></div>
-                    <div class="card-row"><dt>FUEL AT DEST</dt><dd><output id="rcp-arrival">—</output><small data-unit-label="weight">lb</small></dd></div>
-                    <div class="card-row"><dt><span id="rcp-margin-label">VS OFP MIN</span></dt><dd><output id="rcp-margin">—</output><small data-unit-label="weight">lb</small></dd></div>
-                    </dl>
-                  </div>
-                  <dl class="card-column" aria-label="RCP planned flight time">
-                    <div class="card-row"><dt>RCP BLOCK FUEL</dt><dd><output id="rcp-block">—</output><small data-unit-label="weight">lb</small></dd></div>
-                    <div class="card-row"><dt>EST. FLIGHT TIME</dt><dd><output id="rcp-time">—</output><small>HH:MM</small></dd></div>
-                  </dl>
-                </div>
-              </section>
-              <div class="card-meta cruise-meta">
+              </div>
+              <div id="f2-messages" hidden>
                 <div class="column" id="mnop-cruise-meta">
                   <output id="cruise-status" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
                   <output id="cruise-time-warning" class="status" data-alert-code="MNOP TIME UNAVAILABLE" aria-live="polite"></output>
@@ -440,16 +465,53 @@
                   <p class="footnote">RCP NOMINAL · PRELIMINARY · NO ICE ACCUM.</p>
                   <p class="footnote">F3 / F6 PHASE REFERENCE: MNOP · CONFIRM ACTUAL SAMPLE REGIME IN F6</p>
                 </div>
-                <fieldset class="control">
-                  <legend>ENGINE ANTI-ICE</legend>
-                  <div class="switches">
-                    <label><input name="cruiseAntiIce" type="radio" value="off" checked><span>OFF</span></label>
-                    <label><input name="cruiseAntiIce" type="radio" value="on"><span>ON</span></label>
-                  </div>
-                </fieldset>
+                <output id="rcp-selection-note" class="status" aria-live="polite"></output>
+                <p id="rcp-comparison-reason" class="footnote"></p>
               </div>
-            </div>
+              <dialog id="f2-dialog" aria-labelledby="f2-title">
+                <h2 id="f2-title">CRUISE REVIEW</h2>
+                <div id="f2-notices"></div>
+                <section id="f2-reference" hidden>
+                  <div id="f2-assumptions"></div>
+                  <p>MNOP / RCP · SEPARATE CHARTS. RCP NOMINAL AT 1600 RPM. NO ICE ACCUM.</p>
+                  <p>RCP ANTI-ICE ON · APPROXIMATE · OFF FACTOR NOT APPLIED.</p>
+                  <p>AVG TOTAL FLOW · BOTH ENGINES. DELTA = RCP − MNOP. TIME ROUNDED TO MINUTES.</p>
+                  <p>SELECTION IS MANUAL. F3 / F6 PHASE REFERENCE: MNOP. CONFIRM ACTUAL REGIME IN F6.</p>
+                </section>
+                <button type="button" autofocus id="f2-close">ACK</button>
+              </dialog>
+            </section>
             <div class="phase-details column">
+              <section class="panel rcp-comparison" aria-labelledby="rcp-comparison-title">
+                <h2 id="rcp-comparison-title">CRUISE COMPARISON</h2>
+                <table aria-label="Cruise comparison">
+                  <thead><tr><th scope="col">ESTIMATED</th><th scope="col" data-regime-label="MNOP">MNOP</th><th scope="col" data-regime-label="RCP">RCP</th><th scope="col">RCP − MNOP</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">FLIGHT TIME</th><td data-regime-label="MNOP"><output id="compare-mnop-time">—</output></td><td data-regime-label="RCP"><output id="compare-rcp-time">—</output></td><td data-regime-label="RCP − MNOP"><output id="compare-delta-time">—</output></td></tr>
+                    <tr><th scope="row">TRIP FUEL</th><td data-regime-label="MNOP"><output id="compare-mnop-trip">—</output></td><td data-regime-label="RCP"><output id="compare-rcp-trip">—</output></td><td data-regime-label="RCP − MNOP"><output id="compare-delta-trip">—</output></td></tr>
+                    <tr><th scope="row">FUEL AT DEST</th><td data-regime-label="MNOP"><output id="compare-mnop-arrival">—</output></td><td data-regime-label="RCP"><output id="compare-rcp-arrival">—</output></td><td data-regime-label="RCP − MNOP"><output id="compare-delta-arrival">—</output></td></tr>
+                    <tr><th scope="row">OFP MIN MARGIN</th><td data-regime-label="MNOP"><output id="compare-mnop-margin">—</output></td><td data-regime-label="RCP"><output id="compare-rcp-margin">—</output></td><td data-regime-label="RCP − MNOP"><output id="compare-delta-margin">—</output></td></tr>
+                  </tbody>
+                </table>
+                <p id="rcp-comparison-basis" class="footnote">SAME OFP · RCP NOMINAL</p>
+                <output id="rcp-recommendation" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
+              </section>
+              <details class="disclosure cruise-levels" id="rcp-detail" hidden>
+                <summary>RCP DETAILS BY LEVEL</summary>
+                <div class="disclosure-body">
+                  <table><thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead><tbody id="rcp-levels"></tbody></table>
+                </div></details>
+              <details class="disclosure cruise-levels" id="cruise-detail" hidden>
+                <summary id="cruise-detail-label">DETAILS BY LEVEL</summary>
+                <div class="disclosure-body" role="region" aria-label="Cruise details">
+                  <dl id="cruise-planned-time-row" hidden>
+                    <div class="card-row"><dt>SIMBRIEF TIME</dt><dd><output id="cruise-planned-time">—</output><small>HH:MM</small></dd></div>
+                  </dl>
+                  <table id="cruise-level-table">
+                    <thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead>
+                    <tbody id="cruise-levels"></tbody>
+                  </table>
+                </div></details>
               <section class="panel" id="sca" aria-labelledby="sca-title">
                 <header class="card-heading">
                   <h2 id="sca-title">STEP CLIMB</h2>
@@ -465,45 +527,9 @@
                 </nav>
                 <div id="sca-body"></div>
                 <output id="sca-status" aria-live="polite" role="status">IMPORT STARSHIP OFP</output>
-                <div id="sca-actions"></div>
-              </section>
-              <section class="panel rcp-comparison" aria-labelledby="rcp-comparison-title">
-                <h2 id="rcp-comparison-title">CRUISE COMPARISON</h2>
-                <table aria-label="Cruise comparison">
-                  <thead><tr><th scope="col">ESTIMATED</th><th scope="col">MNOP</th><th scope="col">RCP</th></tr></thead>
-                  <tbody>
-                    <tr><th scope="row">FLIGHT TIME</th><td><output id="compare-mnop-time">—</output></td><td><output id="compare-rcp-time">—</output></td></tr>
-                    <tr><th scope="row">TRIP FUEL</th><td><output id="compare-mnop-trip">—</output></td><td><output id="compare-rcp-trip">—</output></td></tr>
-                    <tr><th scope="row">FUEL AT DEST</th><td><output id="compare-mnop-arrival">—</output></td><td><output id="compare-rcp-arrival">—</output></td></tr>
-                    <tr><th scope="row">OFP MIN MARGIN</th><td><output id="compare-mnop-margin">—</output></td><td><output id="compare-rcp-margin">—</output></td></tr>
-                  </tbody>
-                </table>
-                <p id="rcp-comparison-basis" class="footnote">SAME OFP · RCP NOMINAL</p>
-                <output id="rcp-recommendation" class="status" aria-live="polite">IMPORT STARSHIP OFP</output>
-                <p id="rcp-comparison-reason" class="footnote"></p>
-                <dl><div class="card-row"><dt>SELECTED REGIME</dt><dd><output id="rcp-selected">MNOP</output></dd></div></dl>
-                <output id="rcp-selection-note" class="status" aria-live="polite"></output>
-              </section>
-              <details class="disclosure cruise-levels" id="rcp-detail" hidden>
-                <summary>RCP DETAILS BY LEVEL</summary>
-                <div class="disclosure-body">
-                  <table><thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead><tbody id="rcp-levels"></tbody></table>
-                </div>
-              </details>
-            <details class="disclosure cruise-levels phase-details" id="cruise-detail" hidden>
-              <summary id="cruise-detail-label">DETAILS BY LEVEL</summary>
-              <div class="disclosure-body" role="region" aria-label="Cruise details">
-                <dl id="cruise-planned-time-row" hidden>
-                  <div class="card-row"><dt>SIMBRIEF TIME</dt><dd><output id="cruise-planned-time">—</output><small>HH:MM</small></dd></div>
-                </dl>
-                <table id="cruise-level-table">
-                  <thead><tr><th scope="col">LEVEL</th><th scope="col">TORQUE</th><th scope="col">TOTAL FLOW</th><th scope="col">TAS</th><th scope="col">GS</th><th scope="col">ISA DEV</th></tr></thead>
-                  <tbody id="cruise-levels"></tbody>
-                </table>
-              </div>
-            </details>
+                <div id="sca-actions"></div></section>
             </div>
-          </div>
+            </div>
 
           <div id="landing-view" class="phase-layout" data-phase-view hidden>
             <div class="card-frame phase-card">
