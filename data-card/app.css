@@ -1220,3 +1220,130 @@ select {
   #sca :is(.sca-nav,#sca-actions,.sca-fields) { grid-template-columns:1fr; }
   #sca .sca-regimes { width:100%; }
 }
+
+/* F1 only: the runway panel is also used on F3. */
+#rwy-schematic.f1-plot {margin:8px 0;padding:6px 1ch 8px;border:1px solid var(--rule)}
+.f1-plot .rwy-header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.f1-plot .rwy-header>div {display:flex;align-items:baseline;flex-wrap:wrap;gap:.5ch}
+.f1-plot .rwy-status {margin:0;min-height:0}
+.f1-plot .rwy-status:has(#rwy-plot-status[hidden]) {display:none}
+.f1-plot .rwy-key {grid-template-columns:repeat(4,minmax(0,1fr));gap:1ch}
+.f1-plot .rwy-key>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 .5ch;padding:6px 0 0}
+.f1-plot .rwy-key dd {text-align:end;color:var(--beam);margin:0 0 0 auto}
+.f1-plot :is(.rwy-key,#f1-measures,#rwy-plot-title,.rwy-thresholds) * {font-size:var(--cell)}
+#f1-measures {display:grid;grid-template-columns:var(--required) minmax(0,1fr);margin:0 3% var(--line);text-align:center}
+#f1-measures span {min-width:0;overflow-wrap:normal;white-space:nowrap}
+#f1-remaining {border-top:1px dashed var(--text);padding-top:var(--line)}
+#f1-measures.compact {grid-template-columns:1fr}
+#f1-measures.compact #f1-remaining {border:0;padding:0}
+#f1-dialog {width:min(58ch,calc(100vw - 24px));max-height:82dvh;overflow:auto;overflow-wrap:anywhere;font:inherit;color:var(--text);background:var(--tube);border:1px solid var(--beam);padding:1ch}
+#f1-dialog::backdrop {background:color-mix(in srgb,var(--tube) 70%,transparent)}
+#f1-dialog :is(h2,h3) {margin:0;padding:4px 0;border-bottom:1px solid var(--rule);color:var(--beam)}
+#f1-dialog p {margin:var(--line) 0}
+#f1-dialog .f1-nav {position:sticky;bottom:0;background:var(--tube)}
+#f1-dialog .f1-nav button {flex:1}
+#takeoff-view.f1-grid {display:grid;grid-template: auto / repeat(3,minmax(0,1fr));gap:8px;padding:0 0 12px;align-items:stretch}
+#takeoff-view .f1-panel {min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px 1ch 10px;border:1px solid var(--rule);background:var(--field);overflow-wrap:break-word}
+#takeoff-view .f1-panel>h2 {display:flex;align-items:baseline;justify-content:space-between;gap:0 .5ch;flex-wrap:wrap;margin:0;padding:0 0 5px;border-bottom:1px solid var(--rule);line-height:var(--line);color:var(--beam)}
+#takeoff-view .f1-panel>h3 {margin:0;border-bottom:1px solid var(--rule)}
+#takeoff-view .f1-panel .field:has(.f1-source) {display:grid;align-items:center;grid-template: 'caption unit entry' var(--target) / minmax(0,1fr) auto minmax(9ch,40%);gap:0 .5ch;position:relative}
+#takeoff-view .field:has(.f1-source) .label {grid-area:caption;align-self:center;line-height:1.05}
+#takeoff-view .field:has(.f1-source) .unit {grid-area:unit;align-self:center}
+#takeoff-view .field:has(.f1-source) input {grid-area:entry;text-align:end;padding-left:4.6ch;min-width:0}
+#takeoff-view .field:has(.f1-source) input:focus {padding-left:4px}
+#takeoff-view .field:has(input:focus) .f1-source {visibility:hidden}
+.f1-source {grid-area:entry;position:relative;pointer-events:none;justify-self:start;padding-left:.4ch}
+#takeoff-view .f1-stats {margin:0;display:grid;gap:8px}
+#takeoff-view .f1-stats .metric {display:flex;justify-content:space-between;flex-wrap:wrap;min-height:var(--target);padding:0;gap:0 .5ch;line-height:1.05;min-width:0}
+#takeoff-view .f1-stats dd {display:flex;align-items:center;justify-content:end;margin:0 0 0 auto;gap:.5ch;color:var(--beam)}
+#takeoff-view .f1-stats dd small {min-width:4ch;text-align:end;margin:0}
+#takeoff-view .f1-stats dd output {overflow-wrap:normal}
+#takeoff-view .f1-stats sub {position:static;vertical-align:baseline}
+#takeoff-view .control {position:relative;min-width:0;padding:0}
+#takeoff-view .control legend {position:absolute;inset:0 auto auto 0;line-height:var(--target);margin:0}
+#takeoff-view .switches {margin-left:10ch}
+#takeoff-view #f1-nadp-data .switches {margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#takeoff-view #f1-nadp-data legend {position:static;line-height:var(--line)}
+#takeoff-view #f1-nadp-data .approach-speed-readouts>div {grid-template-columns:minmax(0,1fr)}
+#takeoff-view .f1-nav,#f1-dialog .f1-nav {display:flex;gap:8px}
+#takeoff-view .f1-nav button {flex:1;min-width:0;padding:0}
+#takeoff-view button,#f1-alerts,#f1-dialog button {border:1px solid var(--rule);min-height:var(--target);line-height:1.15}
+#takeoff-view button[aria-pressed=true],#f1-alerts[data-active],#takeoff-view [data-negative],#takeoff-view .field input[data-f1-attention]:not(:focus) {background:var(--beam);color:var(--tube);text-shadow:none}
+#takeoff-view .field input[data-f1-attention] + span {color:var(--tube);text-shadow:none}
+.app #takeoff-view #oei-departure-review {display:grid;grid-column:2/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;border:0;background:none}
+.app #takeoff-view #oei-departure-review .oei-review-nav {margin:0}
+.app #takeoff-view #trajectory-detail.takeoff-ruler-layout {grid-template-columns:minmax(0,1fr);margin-top:0}
+.app #takeoff-view #trajectory-detail .approach-readout {border:0;padding:0}
+#takeoff-view :is(#oei-departure-review,#f1-nadp-data) .field-grid {grid-template-columns:minmax(0,1fr)}
+#takeoff-view #f1-nadp-data .nadp-ruler-layout {grid-template-columns:minmax(0,1fr)}
+.app #takeoff-view #oei-departure-review .oei-result {flex-wrap:wrap}
+#takeoff-view :is(#trajectory-detail,.approach-readout,.approach-scale,.oei-result,.disclosure-body,.field) {min-width:0}
+#takeoff-view #f1-nadp-data .approach-speed-readouts dd {text-align:start}
+#takeoff-view #oei-departure-review .approach-speed-readouts dd {overflow-wrap:normal}
+#takeoff-view #oei-departure-review .approach-speed-readouts>div {display:flex;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:1000px) and (min-width:841px), (max-width:790px) {
+  #takeoff-view.f1-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app #takeoff-view>#oei-departure-review {grid-column:1/-1}
+}
+@media(max-width:610px) {
+  #takeoff-view.f1-grid,.app #takeoff-view #oei-departure-review {grid-template-columns:minmax(0,1fr)}
+  #takeoff-view .f1-panel {padding-inline:.6ch}
+  .f1-plot .rwy-key {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .f1-plot .rwy-key>div {display:block}
+  .f1-plot .rwy-key dd {text-align:start}
+}
+@media(max-width:360px) {
+  #takeoff-view .switches {margin-left:9ch}
+  .f1-plot .rwy-header>div {flex:1}
+  #takeoff-view #f1-nadp-data .switches {grid-template-columns:minmax(0,1fr)}
+}
+#takeoff-view .switches label {display:block}
+#takeoff-view .switches label input+span {padding-inline:1px}
+#takeoff-view .switches label {line-height:1}
+#takeoff-view .control {min-inline-size:0}
+#takeoff-view .field:has(.f1-source) .label {min-width:0}
+#takeoff-view :is(.field:has(.f1-source),.field:has(.f1-source) input) {margin:0}
+#takeoff-view .f1-nav button {height:44px}
+.app #takeoff-view #oei-departure-review .oei-review-nav button {padding-inline:1px}
+#takeoff-view button {white-space:normal}
+.app #takeoff-view .f1-panel>.field:has(.f1-source) {grid-template-areas:"caption unit entry";grid-template-columns:minmax(0,1fr) auto minmax(11ch,40%);align-items:center}
+.app #takeoff-view .f1-panel>.field:has(.f1-source) .label {grid-area:caption}
+#takeoff-view .switches input+span {overflow-wrap:normal}
+#takeoff-view .switches label {height:var(--target)}
+#takeoff-view .f1-panel .switches {min-width:0}
+#takeoff-view .f1-panel .switches input+span {min-width:0;line-height:1}
+#takeoff-view .f1-stats .metric {grid-area:auto}
+#takeoff-view .f1-panel .metric dt {min-width:0}
+#takeoff-view .f1-panel .field input[data-f1-attention] {outline:1px solid var(--beam);outline-offset:1px}
+#takeoff-view .f1-panel .field input[data-f1-attention]:not(:focus)::placeholder {color:var(--tube)}
+#takeoff-view .f1-panel .field input[data-f1-attention]:focus {outline-width:2px}
+#takeoff-view .f1-panel .field input:focus + .f1-source {visibility:hidden}
+.app #takeoff-view #oei-departure-review .trajectory-plot [data-step="0"] {left:15%}
+.app #takeoff-view #oei-departure-review .trajectory-plot [data-step="3"] {left:84%}
+@media(max-width:1000px) and (min-width:841px), (max-width:790px) {
+ #takeoff-view .f1-config {grid-column:1/-1}
+}
+@media(max-width:610px) {
+ #takeoff-view .switches label {margin:0}
+}
+
+#takeoff-view .f1-panel>h2 {min-height:calc(var(--line) + 6px)}
+#takeoff-view #f1-scale {margin-top:8px}
+#takeoff-view .f1-panel #f1-scale h3 {border-top:1px solid var(--rule);padding-top:6px}
+#takeoff-view .f1-panel #f1-scale #takeoff-ruler {height:170px}
+#takeoff-view .f1-panel .trajectory-plot svg {display:block}
+#takeoff-view .f1-panel .oei-context {margin-top:0}
+@media(max-width:760px){
+  #f1-measures {grid-template-columns:1fr}
+  #f1-remaining {border:0}
+}
+
+#takeoff-view [data-f1-unavailable] output,#takeoff-view #oei-segment-result[data-alert-link] {display:none}
+#takeoff-view [data-f1-unavailable]::after,#takeoff-view #trajectory-step-value:has([data-alert-link])::after {content:'—'}
+#takeoff-view .f1-panel:has(#weight) .control {margin-block:0}
+#takeoff-view .f1-panel .field input[data-f1-attention]:focus + .f1-source {display:none}
+#takeoff-view .f1-panel .field input[data-f1-attention]:not(:focus)::placeholder {opacity:1}
+#f1-dialog {margin:auto;padding:1ch}
+#f1-dialog .f1-nav button {height:var(--target)}
+#f1-dialog h3 {margin-top:var(--line)}
+#takeoff-view .f1-panel .switches input:focus-visible+span {outline-offset:1px}

@@ -1,6 +1,7 @@
 import { bindScaView } from './sca-view.js';
 import { createScaRuntime } from './sca-runtime.js';
 import { createRecordingMode, bindRecordingControls } from './recording-mode.js';
+import { createDepartureDisplay } from './departure-display.js';
 import { createAlerts } from './alerts.js';
 import { applyCruiseFactor } from './perf-model.js';
 import { createRcpView } from './rcp-view.js';
@@ -72,7 +73,11 @@ function renderNadp() {
 }
 
 const clear = () => ['v1','vr','v2','v35','tofl','margin','headwind','crosswind','climb-limit','tire-limit','two-rate','two-gradient'].forEach(id => $(id).textContent = '—');
-const importedValue = (id, value) => units.write($(id), value);
+const departureDisplay = createDepartureDisplay(form, units, format);
+const importedValue = (id, value) => {
+  units.write($(id), value);
+  departureDisplay.source($(id), true);
+};
 let importedFlight = false;
 let runwayCourses = null;
 const runwayPlot = createRunwayPlot(document.querySelector('.app'));
@@ -214,6 +219,7 @@ function renderOfpRoute(data) {
 }
 
 function clearImportedFlight() {
+  departureDisplay.resetSources();
   $('footer-aircraft').textContent = '—';
   recording.flight(null);
   logbook.setFlight(null);
@@ -306,6 +312,7 @@ function refresh() {
     const fields = result.fields?.map(id => takeoffFieldLabels[id]).join(' / ');
     status.textContent = fields ? `${result.reason} · ${fields}` : result.reason;
     status.dataset.state = 'partial';
+    departureDisplay.render(result, takeoffInputs);
     return;
   }
   const needsTora = result.dispatch === 'INCOMPLETE' && result.runway.tofl !== null && !(result.runway.tora > 0);
@@ -357,6 +364,7 @@ function refresh() {
   setDimensional('tire-limit', result.limits.tire, 'weight', 'floor');
   setDimensional('two-rate', result.segments.twoRate, 'length', 'floor');
   set('two-gradient', result.segments.twoGradient);
+  departureDisplay.render(result, takeoffInputs);
 }
 
 function uplinkValid(valid) {
@@ -444,10 +452,13 @@ uplinkForm.addEventListener('submit', async event => {
     performance.setFlight(data,{regime:'MNOP',antiIce:form.elements.cruiseAntiIce.value});
     landing.load(data.landing, data.origin, data.destination, data.destinationMetar);
     renderOfpRoute(data);
+    departureDisplay.source($('runway'), true);
+    departureDisplay.source($('wind-direction'), true);
     importedFlight = true;
     uplinkValid(true); refresh();
-    if ($('status').dataset.v1Issue) alerts.show($('status'));
+    if ($('takeoff-view').hidden && $('status').dataset.v1Issue) alerts.show($('status'));
     if(newRecordingFlight)recordingUI.prompt();
+    departureDisplay.announce();
   } catch {
     uplinkValid(false);
     if (importedFlight) clearImportedFlight();
@@ -460,6 +471,7 @@ uplinkForm.addEventListener('submit', async event => {
 form.addEventListener('input', event => {
   if (event.target.tagName === 'SELECT') return;
   units.forget(event.target);
+  departureDisplay.source(event.target, false);
   landing.inputChanged(event.target.id);
   const { id, value } = event.target;
   if (id === 'runway') {
@@ -524,7 +536,7 @@ for (const control of phaseControls) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || $('recording-dialog').open || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.defaultPrevented || $('f1-dialog').open || $('recording-dialog').open || !$('startup').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const control = phaseControls.find(button => button.getAttribute('aria-keyshortcuts') === event.key);
   if (!control) return;
   event.preventDefault();

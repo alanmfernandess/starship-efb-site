@@ -87,6 +87,7 @@
 <section id="rwy-schematic" aria-labelledby="rwy-plot-title">
   <header class="rwy-header">
     <div><h2 id="rwy-plot-title">RUNWAY PLOT</h2> <output id="rwy-plot-id"></output></div>
+    <button id="f1-alerts" aria-controls="f1-dialog" aria-live="polite" type="button" aria-haspopup="dialog">ALERTS [00]</button>
   </header>
   <div class="rwy-status"><output id="rwy-plot-status" aria-live="polite">SCHEMATIC</output><span id="rwy-plot-progress" aria-hidden="true"></span></div>
   <div class="rwy-thresholds" aria-label="Magnetic runway courses">
@@ -115,99 +116,16 @@
     </g>
     <line id="rwy-scan-line" y1="6" y2="85" opacity="0"></line>
   </svg>
+  <div id="f1-measures" hidden>
+    <span>TOFL</span><span id="f1-remaining">REMAINING DISTANCE</span>
+  </div>
   <dl class="rwy-key">
     <div><dt id="rwy-available-label">TORA</dt><dd><output id="rwy-available-value">—</output></dd></div>
     <div><dt id="rwy-required-label">TOFL</dt><dd><output id="rwy-required-value">—</output></dd></div>
     <div><dt id="rwy-margin-label">TORA − TOFL</dt><dd><output id="rwy-margin-value">—</output></dd></div>
+    <div id="f1-use"><dt>UTILIZATION</dt><dd><output id="f1-percent">—</output></dd></div>
   </dl>
-</section>
-<section id="oei-departure-review" class="oei-review" aria-labelledby="oei-review-title" hidden>
-  <header class="oei-review-head"><h2 id="oei-review-title">OEI TAKEOFF</h2><output id="oei-status" class="status" hidden></output><span>PERFORMANCE</span></header>
-  <nav class="oei-review-nav" aria-label="OEI takeoff views">
-    <button type="button" aria-controls="oei-path-view" aria-pressed="true">FLIGHT PATH</button>
-    <button type="button" aria-controls="oei-obstacle-view" aria-pressed="false">OBSTACLE</button>
-    <button type="button" aria-controls="oei-ceiling-view" aria-pressed="false">CEILING</button>
-  </nav>
-<div id="oei-trajectory">
-  <div class="trajectory-caption"><span>TAKEOFF FLIGHT PATH</span><span>NOT TO SCALE</span></div>
-  <div class="trajectory-plot">
-    <svg width="100%" height="160" role="img" aria-label="Schematic of initial climb, gear-up climb, level acceleration at 400 feet, and final climb">
-      <line class="altitude-guide" x1="12%" x2="91%" y1="67" y2="67"/>
-      <text class="trajectory-guide-text" x="10%" y="58">400 FT AGL</text>
-      <line class="ground-guide" x1="2%" x2="98%" y1="139" y2="139"/>
-      <line data-leg="0" x1="2%" x2="25%" y1="139" y2="114"/>
-      <line data-leg="1" x1="25%" x2="50%" y1="114" y2="67"/>
-      <line data-leg="2" x1="50%" x2="73%" y1="67" y2="67"/>
-      <line data-leg="3" x1="73%" x2="97%" y1="67" y2="20"/>
-      <g id="trajectory-obstacle-pin" hidden>
-        <line id="trajectory-obstacle-stem" y2="139"/>
-        <circle id="trajectory-obstacle-tip" r="5"/>
-      </g>
-    </svg>
-    <button type="button" data-step="0" aria-pressed="true" aria-controls="trajectory-detail" aria-label="1 Initial climb">1</button>
-    <button type="button" data-step="1" aria-pressed="false" aria-controls="trajectory-detail" aria-label="2 Gear-up climb">2</button>
-    <button type="button" data-step="2" aria-pressed="false" aria-controls="trajectory-detail" aria-label="3 Level acceleration">3</button>
-    <button type="button" data-step="3" aria-pressed="false" aria-controls="trajectory-detail" aria-label="4 Final climb">4</button>
-  </div>
-  <p id="trajectory-pin-label" hidden></p>
-</div>
-  <section id="oei-path-view" aria-label="Takeoff net flight path">
-    <p class="oei-context">INOPERATIVE PROP FEATHERED <span id="oei-flaps-label"></span></p>
-<div id="trajectory-detail" class="takeoff-ruler-layout" aria-live="polite">
-  <section class="approach-scale" aria-labelledby="takeoff-ruler-title">
-    <h3 id="takeoff-ruler-title">NET GAIN PER 1 NM HORIZONTAL</h3>
-    <div id="takeoff-ruler" aria-hidden="true"><span id="takeoff-available-line" hidden></span><div id="takeoff-ticks"></div></div>
-  </section>
-  <div class="approach-readout">
-    <h3 id="trajectory-step-title">INITIAL CLIMB</h3>
-    <p id="trajectory-step-config">GEAR DOWN / IN TRANSIT · V₂</p>
-    <dl class="approach-speed-readouts">
-      <div><dt id="takeoff-reference-label">V₂ · AFM</dt><dd><output id="takeoff-reference-speed">—</output><small id="takeoff-reference-unit"> KIAS</small></dd></div>
-<div id="takeoff-vs-row">
-  <dt>EST. NET V/S</dt>
-  <dd><output id="takeoff-estimated-vs" aria-live="polite">—</output> <small id="takeoff-vs-unit">ft/min</small></dd>
-</div>
-      <div><dt id="trajectory-step-measure">NET CLIMB GRAD</dt><dd><span class="oei-value" id="trajectory-step-value"><output id="oei-segment-result">—</output><small id="oei-segment-unit">%</small></span></dd></div>
-    </dl>
-    <output id="takeoff-net-gain"></output>
-  </div>
-</div>
-
-    <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>EXT 5-36–38 / 5-41 · RET 5-58–60 / 5-63</p><p>EST. NET V/S · NET GRADIENT × ESTIMATED ALONG-TRACK GROUND SPEED. FIELD OAT · IAS ≈ CAS.</p><p>FINAL: BLUE LINE REFERENCE (AFM 3-3, 14900 LB) AT FIELD PRESS ALT + 400 FT.</p></details>
-  </section>
-  <section id="oei-obstacle-view" aria-label="Takeoff obstacle check" hidden>
-    <div class="oei-result"><h3>OBSTACLE CHECK</h3><div id="oei-obstacle-status-slot"><output id="obstacle-status" class="status">NOT ASSESSED</output>
-                    <span id="obstacle-margin-group" class="disclosure-margin" hidden>MARGIN <output id="obstacle-margin" class="disclosure-value" aria-label="Obstacle margin"></output></span></div></div>
-    <div id="oei-obstacle-content"><div class="disclosure-body">
-                    <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
-                    <div class="field-grid">
-                      <label class="field"><span class="label">OBSTACLE HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" data-number data-min="0" data-max="1465" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                      <label class="field"><span class="label">HORIZONTAL DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" data-number data-min="1" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                    </div>
-                    <div class="oei-comparison" id="obstacle-comparison" hidden>
-                      <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
-                      <dl id="obstacle-gradients" aria-label="Net climb gradient">
-                        <div><dt>AVAILABLE</dt><dd><output id="obstacle-available">—</output></dd></div>
-                        <div><dt>REQUIRED</dt><dd><output id="obstacle-required">—</output></dd></div>
-                      </dl>
-                    </div>
-                  </div></div>
-
-
-    <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>5-8–10 · 5-39/40 EXT · 5-61/62 RET</p><p>REFERENCE ZERO = CORRECTED TOFL. MARGIN IN PP OR DISTANCE, AS APPLICABLE.</p></details>
-  </section>
-  <section id="oei-ceiling-view" aria-label="OEI service ceiling" hidden>
-    <div class="oei-result"><h3>SERVICE CEILING · PRESS ALT</h3><div id="oei-ceiling-value-slot" class="oei-value"><output id="oei-ceiling">—</output></div></div>
-    <div id="oei-ceiling-content"><div class="disclosure-body">
-                    <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
-                    <div class="field-grid">
-                      <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                    </div>
-                  </div></div>
-
-
-    <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>5-67 · TAKEOFF WEIGHT · MAX CONT · VYSE · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p></details>
-  </section>
+  <div hidden><output id="tofl">—</output><output id="margin">—</output></div>
 </section>
 <section id="oei-arrival-review" class="oei-review" aria-labelledby="oei-approach-title" hidden>
   <header class="oei-review-head"><h2 id="oei-approach-title">OEI APPROACH CLIMB</h2><span>PERFORMANCE</span></header>
@@ -254,112 +172,206 @@
 
   <details class="disclosure oei-evidence"><summary>AFM BASIS</summary><p>PROFILE ESTIMATE · DEFAULT 400 FT AGL FOR SIMULATION · FIELD PRESSURE ALTITUDE + HEIGHT AGL · OAT LAPSE 2°C PER 1000 FT.</p><p>5-70 · TAKEOFF POWER · VREF · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p><p>AFM 5-70 NOTES 1–3 · ENGINE ANTI-ICE ON: −0.8 PP; ON WITH NORMAL ICE ACCUMULATION: −4.0 PP TOTAL. ICE WITH ANTI-ICE OFF NOT ASSESSED.</p><p>EST. V/S · AFM GRADIENT × HORIZONTAL TAS AT VREF. IAS ≈ CAS.</p><p>APPROACH CLIMB PERFORMANCE ONLY. MISSED-APPROACH OBSTACLE CLEARANCE NOT ASSESSED.</p></details>
 </section>
-          <div id="takeoff-view" class="phase-layout" data-phase-view>
-            <div class="card-frame phase-card">
-              <section class="data-card takeoff-card" aria-labelledby="takeoff-title">
-                <header class="card-heading">
-                  <h2 id="takeoff-title">TAKEOFF DATA</h2>
-                  <span>RWY <output id="takeoff-card-runway">—</output></span>
-                </header>
-                <div class="card-body">
-                  <dl class="card-column" aria-label="Takeoff speeds">
-                    <div class="card-row card-speed"><dt>V<sub>1</sub></dt><dd><output id="v1">—</output><small>KIAS</small></dd></div>
-                    <div class="card-row card-speed"><dt>V<sub>R</sub></dt><dd><output id="vr">—</output><small>KIAS</small></dd></div>
-                    <div class="card-row card-speed"><dt>V<sub>2</sub></dt><dd><output id="v2">—</output><small>KIAS</small></dd></div>
-                  </dl>
-                  <dl class="card-column" aria-label="Runway performance">
-                    <div class="card-row"><dt>TOFL</dt><dd><output id="tofl">—</output><small data-unit-label="length">ft</small></dd></div>
-                    <div class="card-row"><dt>T/O TORQUE</dt><dd><output id="torque">—</output><small>%</small></dd></div>
-                    <div class="card-row"><dt>RWY MARGIN</dt><dd><output id="margin">—</output><small data-unit-label="length">ft</small></dd></div>
-                  </dl>
+          <div id="takeoff-view" class="f1-grid" data-phase-view>
+            <div hidden><output id="status" class="status"></output></div>
+            <section class="f1-panel">
+              <h2 id="takeoff-conditions">01 · RUNWAY</h2>
+              <label class="field" id="runway-label"><span class="label">T/O RWY</span><input id="runway" maxlength="3" placeholder="—" inputmode="none" data-keyboard="runway"><span class="f1-source" aria-hidden="true"></span></label>
+              <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-round-input="floor" data-input-unit="length" type="text" data-number data-min="1" placeholder="—" inputmode="none" data-keyboard="decimal"><span class="f1-source" aria-hidden="true"></span></label>
+              <label class="field"><span class="label">RWY HDG</span><span class="unit">°T</span><input id="runway-heading" aria-label="Runway heading true" type="text" data-number placeholder="—" inputmode="none" data-keyboard="digits"><span class="f1-source" aria-hidden="true"></span></label>
+              <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" data-number value="0" inputmode="none" data-keyboard="decimal"><span class="f1-source" aria-hidden="true"></span></label>
+            </section>
+            <section class="f1-panel">
+              <h2 id="takeoff-title">TAKEOFF DATA <span>RWY <output id="takeoff-card-runway">—</output></span></h2>
+              <dl class="f1-stats">
+                <div class="metric"><dt>V<sub>1</sub></dt><dd><output id="v1">—</output><small>KIAS</small></dd></div>
+                <div class="metric"><dt>V<sub>R</sub></dt><dd><output id="vr">—</output><small>KIAS</small></dd></div>
+                <div class="metric"><dt>V<sub>2</sub></dt><dd><output id="v2">—</output><small>KIAS</small></dd></div>
+                <div class="metric"><dt>T/O TORQUE</dt><dd><output id="torque">—</output><small>%</small></dd></div>
+              </dl>
+            </section>
+            <section class="f1-panel">
+              <h2>WEIGHT LIMITS</h2>
+              <dl class="f1-stats">
+                <div class="metric"><dt>T/O WEIGHT</dt><dd><output id="f1-weight">—</output><small data-unit-label="weight">lb</small></dd></div>
+                <div class="metric"><dt>CLIMB LIMIT</dt><dd><output id="climb-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
+                <div class="metric"><dt>TIRE LIMIT</dt><dd><output id="tire-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
+                <div class="metric"><dt>LIMITING WT</dt><dd><output id="f1-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
+                <div class="metric"><dt>WT MARGIN</dt><dd><output id="f1-delta">—</output><small data-unit-label="weight">lb</small></dd></div>
+              </dl>
+            </section>
+            <section class="f1-panel">
+              <h2>02 · ATMOSPHERE</h2>
+              <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"><span class="f1-source" aria-hidden="true"></span></label>
+              <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-round-input="round" data-input-unit="length" type="text" data-number data-min="-2000" data-max="10000" placeholder="—" inputmode="none" data-keyboard="decimal"><span class="f1-source" aria-hidden="true"></span></label>
+              <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" data-number placeholder="—" inputmode="none" data-keyboard="wind"><span class="f1-source" aria-hidden="true"></span></label>
+              <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"><span class="f1-source" aria-hidden="true"></span></label>
+            </section>
+            <section class="f1-panel">
+              <h2 id="takeoff-details-title">ADDITIONAL PERFORMANCE</h2>
+              <dl class="f1-stats">
+                <div class="metric"><dt>V<sub>35</sub></dt><dd><output id="v35">—</output><small>KIAS</small></dd></div>
+                <div class="metric"><dt id="takeoff-along-label">ALONG RWY</dt><dd><output id="headwind">—</output><small>kt</small></dd></div>
+                <div class="metric"><dt>CROSSWIND</dt><dd><output id="crosswind">—</output><small>kt</small></dd></div>
+              </dl>
+            </section>
+            <section class="f1-panel">
+              <h2>TWO-ENGINE PERFORMANCE</h2>
+              <dl class="f1-stats">
+                <div class="metric"><dt>RATE</dt><dd><output id="two-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
+                <div class="metric"><dt>GRADIENT</dt><dd><output id="two-gradient">—</output><small>%</small></dd></div>
+              </dl>
+              <h3>REVIEW</h3>
+              <div class="f1-nav">
+                <button type="button" id="f1-oei" aria-controls="oei-departure-review">OEI</button>
+                <button type="button" id="f1-nadp" aria-controls="f1-nadp-data">NADP</button>
+              </div>
+            </section>
+            <section class="f1-panel f1-config">
+              <h2>03 · AIRCRAFT</h2>
+              <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-round-input="ceil" data-input-unit="weight" type="text" data-number data-min="12000" data-max="14900" placeholder="—" inputmode="none" data-keyboard="decimal"><span class="f1-source" aria-hidden="true"></span></label>
+              <fieldset class="control">
+                <legend>FLAPS</legend>
+                <div class="switches">
+                  <label><input name="flaps" type="radio" value="extended" checked><span>EXT</span></label>
+                  <label><input name="flaps" type="radio" value="retracted"><span>RET</span></label>
                 </div>
-              </section>
-              <div class="card-meta"><output id="status" class="status" aria-live="polite">DATA REQUIRED</output></div>
-            </div>
-            <div class="column phase-inputs">
-              <section class="panel" aria-labelledby="takeoff-conditions">
-                <h2 id="takeoff-conditions">CONDITIONS</h2>
-                <div class="field-grid">
-                  <label class="field" id="runway-label"><span class="label">TAKEOFF RWY</span><input id="runway" maxlength="3" placeholder="—" inputmode="none" data-keyboard="runway"></label>
-                  <label class="field"><span class="label">TORA</span><span class="unit" data-unit-label="length">ft</span><input id="tora" data-round-input="floor" data-input-unit="length" type="text" data-number data-min="1" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                  <label class="field"><span class="label">OAT</span><span class="unit">°C</span><input id="oat" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                  <label class="field"><span class="label">PRESS ALT</span><span class="unit" data-unit-label="length">ft</span><input id="altitude" data-round-input="round" data-input-unit="length" type="text" data-number data-min="-2000" data-max="10000" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                  <label class="field"><span class="label">WIND FROM</span><span class="unit">°T</span><input id="wind-direction" type="text" data-number placeholder="—" inputmode="none" data-keyboard="wind"></label>
-                  <label class="field"><span class="label">WIND</span><span class="unit">kt</span><input id="wind-speed" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
-                  <label class="field"><span class="label">RWY HEADING</span><span class="unit">°T</span><input id="runway-heading" type="text" data-number placeholder="—" inputmode="none" data-keyboard="digits"></label>
-                  <label class="field"><span class="label">RWY SLOPE</span><span class="unit">%</span><input id="gradient" aria-label="Runway slope in percent, positive uphill" type="text" data-number value="0" inputmode="none" data-keyboard="decimal"></label>
-                  <label class="field"><span class="label">T/O WEIGHT</span><span class="unit" data-unit-label="weight">lb</span><input id="weight" data-round-input="ceil" data-input-unit="weight" type="text" data-number data-min="12000" data-max="14900" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+              </fieldset>
+              <fieldset class="control">
+                <legend>ANTI-ICE</legend>
+                <div class="switches">
+                  <label><input name="antiIce" type="radio" value="off" checked><span>OFF</span></label>
+                  <label><input name="antiIce" type="radio" value="on"><span>ON</span></label>
                 </div>
-                <div class="control-grid">
+              </fieldset>
+              <fieldset class="control">
+                <legend>ANTI-SKID</legend>
+                <div class="switches">
+                  <label><input name="antiSkid" type="radio" value="on" checked><span>ON</span></label>
+                  <label><input name="antiSkid" type="radio" value="off"><span>OFF</span></label>
+                </div>
+              </fieldset>
+            </section>
+            <section id="oei-departure-review" class="oei-review" aria-labelledby="oei-review-title" hidden>
+              <section class="f1-panel">
+                <h2>DEPARTURE PROFILE</h2>
+                <div class="f1-nav" role="group" aria-label="Departure views">
+                  <button type="button" id="f1-path" aria-pressed="true" aria-controls="oei-trajectory">1=OEI</button>
+                  <button type="button" id="f1-profile" aria-pressed="false" aria-controls="f1-nadp-data">2=NADP</button>
+                  <button type="button" id="f1-afm" aria-haspopup="dialog">3=AFM</button>
+                </div>
+                <div id="f1-nadp-data" hidden aria-labelledby="nadp-title">
+                  <h2 id="nadp-title">NADP · GENERIC</h2>
                   <fieldset class="control">
-                    <legend>FLAPS</legend>
+                    <legend>PROFILE</legend>
                     <div class="switches">
-                      <label><input name="flaps" type="radio" value="extended" checked><span>EXT</span></label>
-                      <label><input name="flaps" type="radio" value="retracted"><span>RET</span></label>
+                      <label><input name="nadp" type="radio" value="standard" checked><span>STD</span></label>
+                      <label><input name="nadp" type="radio" value="nadp1"><span>NADP1</span></label>
+                      <label><input name="nadp" type="radio" value="nadp2"><span>NADP2</span></label>
                     </div>
                   </fieldset>
-                  <fieldset class="control">
-                    <legend>ANTI-ICE</legend>
-                    <div class="switches">
-                      <label><input name="antiIce" type="radio" value="off" checked><span>OFF</span></label>
-                      <label><input name="antiIce" type="radio" value="on"><span>ON</span></label>
+                  <div class="nadp-ruler-layout">
+                    <section class="approach-scale" aria-labelledby="nadp-scale-title">
+                      <h3 id="nadp-scale-title">HEIGHT ABOVE AERODROME</h3>
+                      <div id="nadp-ruler" aria-hidden="true">
+                        <span id="nadp-window" hidden></span>
+                        <span class="approach-tick" id="nadp-tick-top"></span>
+                        <span class="approach-tick" id="nadp-tick-start"></span>
+                        <span class="approach-tick" id="nadp-tick-zero"></span>
+                      </div>
+                    </section>
+                    <div class="approach-readout">
+                      <dl class="approach-speed-readouts" aria-live="polite">
+                        <div><dt>MNOP</dt><dd><output id="profile-mnop">—</output></dd></div>
+                        <div><dt>MNOP START · EARLIEST</dt><dd><output id="profile-start">—</output></dd></div>
+                        <div><dt>ACCELERATION</dt><dd><output id="profile-altitude">—</output></dd></div>
+                      </dl>
                     </div>
-                  </fieldset>
-                  <fieldset class="control">
-                    <legend>ANTI-SKID</legend>
-                    <div class="switches">
-                      <label><input name="antiSkid" type="radio" value="on" checked><span>ON</span></label>
-                      <label><input name="antiSkid" type="radio" value="off"><span>OFF</span></label>
-                    </div>
-                  </fieldset>
-                </div>
-              </section>
-              <section class="panel" aria-labelledby="nadp-title">
-                <h2 id="nadp-title">NADP PROFILE</h2>
-                <fieldset class="control">
-                  <legend>PROFILE</legend>
-                  <div class="switches">
-                    <label><input name="nadp" type="radio" value="standard" checked><span>STANDARD</span></label>
-                    <label><input name="nadp" type="radio" value="nadp1"><span>NADP 1</span></label>
-                    <label><input name="nadp" type="radio" value="nadp2"><span>NADP 2</span></label>
                   </div>
-                </fieldset>
-                <div class="nadp-ruler-layout">
-                  <section class="approach-scale" aria-labelledby="nadp-scale-title">
-                    <h3 id="nadp-scale-title">HEIGHT ABOVE AERODROME</h3>
-                    <div id="nadp-ruler" aria-hidden="true">
-                      <span id="nadp-window" hidden></span>
-                      <span class="approach-tick" id="nadp-tick-top"></span>
-                      <span class="approach-tick" id="nadp-tick-start"></span>
-                      <span class="approach-tick" id="nadp-tick-zero"></span>
-                    </div>
-                  </section>
-                  <div class="approach-readout">
-                    <dl class="approach-speed-readouts" aria-live="polite">
-                      <div><dt>MNOP</dt><dd><output id="profile-mnop">—</output></dd></div>
-                      <div><dt>MNOP START · EARLIEST</dt><dd><output id="profile-start">—</output></dd></div>
-                      <div><dt>ACCELERATION</dt><dd><output id="profile-altitude">—</output></dd></div>
-                    </dl>
-                  </div>
                 </div>
-                <small>GENERIC NADP REFERENCE</small>
+                <div id="oei-trajectory">
+                  <div class="trajectory-caption"><span>NET PATH · NTS</span></div>
+                  <div class="trajectory-plot">
+                    <svg width="100%" height="160" role="img" aria-label="Schematic of initial climb, gear-up climb, level acceleration at 400 feet, and final climb">
+                      <line class="altitude-guide" x1="12%" x2="91%" y1="67" y2="67"/>
+                      <text class="trajectory-guide-text" x="10%" y="58">400 FT AGL</text>
+                      <line class="ground-guide" x1="2%" x2="98%" y1="139" y2="139"/>
+                      <line data-leg="0" x1="2%" x2="25%" y1="139" y2="114"/>
+                      <line data-leg="1" x1="25%" x2="50%" y1="114" y2="67"/>
+                      <line data-leg="2" x1="50%" x2="73%" y1="67" y2="67"/>
+                      <line data-leg="3" x1="73%" x2="97%" y1="67" y2="20"/>
+                      <g id="trajectory-obstacle-pin" hidden>
+                        <line id="trajectory-obstacle-stem" y2="139"/>
+                        <circle id="trajectory-obstacle-tip" r="5"/>
+                      </g>
+                    </svg>
+                    <button type="button" data-step="0" aria-pressed="true" aria-controls="trajectory-detail" aria-label="1 Initial climb">1</button>
+                    <button type="button" data-step="1" aria-pressed="false" aria-controls="trajectory-detail" aria-label="2 Gear-up climb">2</button>
+                    <button type="button" data-step="2" aria-pressed="false" aria-controls="trajectory-detail" aria-label="3 Level acceleration">3</button>
+                    <button type="button" data-step="3" aria-pressed="false" aria-controls="trajectory-detail" aria-label="4 Final climb">4</button>
+                  </div>
+                  <p id="trajectory-pin-label" hidden></p>
+                </div>
+                <section class="approach-scale" id="f1-scale" aria-labelledby="takeoff-ruler-title">
+                  <h3 id="takeoff-ruler-title">NET GAIN PER 1 NM HORIZONTAL</h3>
+                  <div id="takeoff-ruler" aria-hidden="true"><span id="takeoff-available-line" hidden></span><div id="takeoff-ticks"></div></div>
+                </section>
               </section>
-            </div>
-            <div class="column phase-details">
-              <section class="panel" aria-labelledby="takeoff-details-title">
-                <h2 id="takeoff-details-title">ADDITIONAL PERFORMANCE</h2>
-                <dl class="metrics columns-four">
-                  <div class="metric"><dt>V<sub>35</sub></dt><dd><output id="v35">—</output><small>KIAS</small></dd></div>
-                  <div class="metric"><dt id="takeoff-along-label">ALONG RWY</dt><dd><output id="headwind">—</output><small>kt</small></dd></div>
-                  <div class="metric"><dt>CROSSWIND</dt><dd><output id="crosswind">—</output><small>kt</small></dd></div>
-                  <div class="metric"><dt>CLIMB LIMIT</dt><dd><output id="climb-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
-                  <div class="metric"><dt>TIRE LIMIT</dt><dd><output id="tire-limit">—</output><small data-unit-label="weight">lb</small></dd></div>
-                  <div class="metric"><dt>TWO-ENGINE RATE</dt><dd><output id="two-rate">—</output><small data-unit-label="length" data-unit-suffix="/min">ft/min</small></dd></div>
-                  <div class="metric"><dt>TWO-ENGINE GRAD</dt><dd><output id="two-gradient">—</output><small>%</small></dd></div>
-                </dl>
+              <section class="f1-panel">
+                <h2 id="oei-review-title">OEI TAKEOFF</h2>
+                <div hidden><output id="oei-status"></output></div>
+                <nav class="oei-review-nav" aria-label="OEI takeoff views">
+                  <button type="button" aria-controls="oei-path-view" aria-pressed="true" aria-label="FLIGHT PATH">PATH</button>
+                  <button type="button" aria-controls="oei-obstacle-view" aria-pressed="false" aria-label="OBSTACLE">OBST</button>
+                  <button type="button" aria-controls="oei-ceiling-view" aria-pressed="false" aria-label="CEILING">CEIL</button>
+                </nav>
+                <section id="oei-path-view" aria-label="Takeoff net flight path">
+                  <p class="oei-context">INOPERATIVE PROP FEATHERED <span id="oei-flaps-label"></span></p>
+                  <div id="trajectory-detail" class="takeoff-ruler-layout" aria-live="polite">
+                    <div class="approach-readout">
+                      <h3 id="trajectory-step-title">INITIAL CLIMB</h3>
+                      <p id="trajectory-step-config">GEAR DOWN / IN TRANSIT · V₂</p>
+                      <dl class="approach-speed-readouts">
+                        <div><dt id="takeoff-reference-label">V₂ · AFM</dt><dd><output id="takeoff-reference-speed">—</output><small id="takeoff-reference-unit"> KIAS</small></dd></div>
+                        <div id="takeoff-vs-row">
+                          <dt>EST. NET V/S</dt>
+                          <dd><output id="takeoff-estimated-vs" aria-live="polite">—</output> <small id="takeoff-vs-unit">ft/min</small></dd>
+                        </div>
+                        <div><dt id="trajectory-step-measure">NET CLIMB GRAD</dt><dd><span class="oei-value" id="trajectory-step-value"><output id="oei-segment-result">—</output><small id="oei-segment-unit">%</small></span></dd></div>
+                      </dl>
+                      <output id="takeoff-net-gain"></output>
+                    </div>
+                  </div>
+                </section>
+                <section id="oei-obstacle-view" aria-label="Takeoff obstacle check" hidden>
+                  <div class="oei-result"><h3>OBSTACLE CHECK</h3><div id="oei-obstacle-status-slot"><output id="obstacle-status" hidden class="status">NOT ASSESSED</output>
+                      <span id="obstacle-margin-group" class="disclosure-margin" hidden>MARGIN <output id="obstacle-margin" class="disclosure-value" aria-label="Obstacle margin"></output></span></div></div>
+                  <div id="oei-obstacle-content"><div class="disclosure-body">
+                      <h3>FROM BRAKE RELEASE · <span id="obstacle-clearance">35 ft</span> CLEARANCE</h3>
+                      <div class="field-grid">
+                        <label class="field"><span class="label">OBSTACLE HEIGHT</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-height" data-input-unit="length" type="text" data-number data-min="0" data-max="1465" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                        <label class="field"><span class="label">HORIZONTAL DISTANCE</span><span class="unit" data-unit-label="length">ft</span><input id="obstacle-distance" data-input-unit="length" type="text" data-number data-min="1" placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                      </div>
+                      <div class="oei-comparison" id="obstacle-comparison" hidden>
+                        <div><span>SEGMENT</span><output id="obstacle-segment">—</output></div>
+                        <dl id="obstacle-gradients" aria-label="Net climb gradient">
+                          <div><dt>AVAILABLE</dt><dd><output id="obstacle-available">—</output></dd></div>
+                          <div><dt>REQUIRED</dt><dd><output id="obstacle-required">—</output></dd></div>
+                        </dl>
+                      </div>
+                    </div></div>
+                </section>
+                <section id="oei-ceiling-view" aria-label="OEI service ceiling" hidden>
+                  <div class="oei-result"><h3>SERVICE CEILING · PRESS ALT</h3><div id="oei-ceiling-value-slot" class="oei-value"><output id="oei-ceiling">—</output></div></div>
+                  <div id="oei-ceiling-content"><div class="disclosure-body">
+                      <h3>CLIMB RATE AT CEILING · <span id="ceiling-climb-rate">50 ft/min</span></h3>
+                      <div class="field-grid">
+                        <label class="field"><span class="label">OAT AT CEILING</span><span class="unit">°C</span><input id="ceiling-oat" type="text" data-number placeholder="—" inputmode="none" data-keyboard="decimal"></label>
+                      </div>
+                    </div></div>
+                </section>
               </section>
-
-            </div>
+            </section>
           </div>
 
           <div id="cruise-view" class="phase-layout cruise-layout" data-phase-view hidden>
@@ -1060,6 +1072,30 @@
         <time data-utc-clock aria-label="UTC time">--:--:-- UTC</time>
       </footer>
     </div>
+  <dialog id="f1-dialog" aria-labelledby="f1-title">
+    <h2 id="f1-title"></h2>
+    <section id="f1-message" aria-live="polite">
+      <h3 id="f1-code"></h3>
+      <p id="f1-reason"></p>
+      <p id="f1-action"></p>
+    </section>
+    <section id="f1-basis" hidden>
+      <h3>RUNWAY / WEIGHT</h3>
+      <p>UTILIZATION = TOFL / TORA · DISPLAYED DISTANCES. * DERIVED RECIPROCAL. COURSES MAGNETIC · INPUTS TRUE.</p>
+      <p>LIMITING WT = MINIMUM OF THE MODEL WEIGHT CAP, CLIMB AND TIRE LIMITS. NOT A RUNWAY WEIGHT LIMIT. CHECK RUNWAY AND OBSTACLES SEPARATELY.</p>
+      <p>AUTO = UPLINK · MAN = MANUAL / DEFAULT.</p>
+      <h3>OEI FLIGHT PATH</h3><p>EXT 5-36–38 / 5-41 · RET 5-58–60 / 5-63</p><p>EST. NET V/S · NET GRADIENT × ESTIMATED ALONG-TRACK GROUND SPEED. FIELD OAT · IAS ≈ CAS.</p><p>FINAL: BLUE LINE REFERENCE (AFM 3-3, 14900 LB) AT FIELD PRESS ALT + 400 FT.</p>
+      <h3>OBSTACLE</h3><p>5-8–10 · 5-39/40 EXT · 5-61/62 RET</p><p>REFERENCE ZERO = CORRECTED TOFL. MARGIN IN PP OR DISTANCE, AS APPLICABLE.</p>
+      <h3>SERVICE CEILING</h3><p>5-67 · TAKEOFF WEIGHT · MAX CONT · VYSE · GEAR / FLAPS UP · INOPERATIVE PROP FEATHERED</p>
+      <h3>NADP</h3><p>GENERIC NADP REFERENCE</p>
+    </section>
+    <div class="f1-nav">
+      <button type="button" id="f1-prev">PREV</button>
+      <button type="button" id="f1-next">NEXT</button>
+      <button type="button" id="f1-close" autofocus>ACK</button>
+    </div>
+  </dialog>
+
   <dialog id="efb-alert" aria-labelledby="efb-alert-title" aria-describedby="efb-alert-reason">
     <h3 id="efb-alert-title" data-alert-field></h3>
     <p><strong>REASON</strong> <span id="efb-alert-reason" data-alert-field></span></p>
